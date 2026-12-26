@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
   Visual Studio — Portable Global Skill Sync Script (Windows)
 .DESCRIPTION
