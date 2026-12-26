@@ -52,10 +52,10 @@ def plot_hq_diagnostic():
 
     # Throttling loss vertical drop at Q = 1200 gpm (367 ft -> 140 ft, ΔH = 227 ft)
     ax.annotate("", xy=(1200, 142), xytext=(1200, 365),
-                arrowprops=dict(arrowstyle="<->", color="#D97706", lw=2.2))
-    ax.fill_between([1080, 1320], [140, 140], [367, 367], color="#FEF3C7", alpha=0.55, zorder=1)
-    ax.text(1360, 255, "Pertes par laminage\nΔH = 227 ft\n(vanne étranglée)", fontsize=9.2, fontweight="bold",
-            color="#B45309", bbox=dict(boxstyle="round,pad=0.35", facecolor="#FFFBEB", edgecolor="#D97706", lw=1.0))
+                arrowprops=dict(arrowstyle="<->", color="#C2410C", lw=2.2))
+    ax.fill_between([1090, 1310], [140, 140], [367, 367], color="#FFEDD5", alpha=0.6, zorder=1)
+    ax.text(160, 248, "Pertes par laminage\nΔH = 227 ft\n(vanne étranglée)", fontsize=9.0, fontweight="bold",
+            color="#9A3412", bbox=dict(boxstyle="round,pad=0.35", facecolor="#FFF7ED", edgecolor="#C2410C", lw=1.0))
 
     # Key operating points
     ax.scatter([1200, 1200, 1200], [367, 162, 140], color=["#DC2626", "#059669", "#0284C7"], s=60, zorder=6)

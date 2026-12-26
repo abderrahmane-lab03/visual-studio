@@ -1,4 +1,4 @@
-# Visual Studio (`visual-studio`) — Production Engineering Presentation System (v2.0)
+# Visual Studio (`visual-studio`) — Production Engineering Presentation System (v3.1)
 
 **Visual Studio** is a production-grade Google Antigravity skill for Windows that transforms engineering reports, technical PDFs, CAD/FEA/Simulink outputs, scientific datasets, and calculations into polished, **editable 16:9 PowerPoint (`.pptx`)** presentations with project-specific visual identity, 9-domain vector diagrams, scientific verification, adaptive modes, manual click-only native animations, and presenter rehearsal coaching.
 
@@ -29,32 +29,35 @@ powershell -ExecutionPolicy Bypass -File scripts/sync-skill.ps1
 ## 2. Full End-to-End CLI Pipeline
 
 ```powershell
+# 0. Extract authentic high-res photos/figures from source PDFs
+python scripts/extract-pdf-assets.py --pdf "<source.pdf>" --out examples/my-study/assets/extracted
+
 # 1. Generate a fresh project-design-brief.json BEFORE authoring deck.json (avoiding prior theme)
 node scripts/plan-deck.mjs --project-id my-study --title "My Engineering Study" --domain pumping --mode industrial-energy-audit --avoid-theme keynote-light --out examples/my-study/project-design-brief.json
 
-# 2. Generate theme-matched engineering vector SVG diagrams
-python scripts/generate-diagrams.py --all --out assets/diagrams --brief examples/my-study/project-design-brief.json
+# 2. Generate project-isolated engineering vector SVG diagrams (never overwriting shared assets/diagrams)
+python scripts/generate-diagrams.py --all --out examples/my-study/diagrams --brief examples/my-study/project-design-brief.json
 
 # 3. Render equations & publication-grade Matplotlib figures matched to the brief
-python scripts/render-equations.py --spec examples/nrel-5mw-dfig/equations.json --out examples/nrel-5mw-dfig/equations --brief examples/nrel-5mw-dfig/project-design-brief.json
-python scripts/generate-figures.py --out examples/nrel-5mw-dfig/figures --brief examples/nrel-5mw-dfig/project-design-brief.json
+python scripts/render-equations.py --spec examples/my-study/equations.json --out examples/my-study/equations --brief examples/my-study/project-design-brief.json
+python scripts/generate-figures.py --out examples/my-study/figures --brief examples/my-study/project-design-brief.json
 
 # 4. Run independent scientific recalculation & provenance verification
-python scripts/verify-science.py --project examples/nrel-5mw-dfig
+python scripts/verify-science.py --project examples/my-study
 
-# 5. Build editable PowerPoint (.pptx) & inject manual click-only native PowerPoint animations (bar-by-bar charts!)
-node scripts/build-deck.mjs --deck examples/y12-pumping-audit/deck.json --brief examples/y12-pumping-audit/project-design-brief.json --out examples/y12-pumping-audit/Y12-Pumping-Audit.pptx
-powershell -ExecutionPolicy Bypass -File scripts/apply-animations.ps1 -PptxPath examples/y12-pumping-audit/Y12-Pumping-Audit.pptx
+# 5. Build editable PowerPoint (.pptx) & inject smart restrained native PowerPoint animations (bar-by-bar charts!)
+node scripts/build-deck.mjs --deck examples/my-study/deck.json --brief examples/my-study/project-design-brief.json --out examples/my-study/My-Study.pptx
+powershell -ExecutionPolicy Bypass -File scripts/apply-animations.ps1 -PptxPath examples/my-study/My-Study.pptx
 
 # 6. Generate presenter rehearsal guide & engineering jury Q&A
-python scripts/generate-rehearsal.py --deck examples/y12-pumping-audit/deck.json --provenance examples/y12-pumping-audit/provenance.json --out examples/y12-pumping-audit/rehearsal-guide.md --target-min 12
+python scripts/generate-rehearsal.py --deck examples/my-study/deck.json --provenance examples/my-study/provenance.json --out examples/my-study/rehearsal-guide.md --target-min 15
 
 # 7. Run automated Node + Python unit tests & full QA + auto-discovered anti-clone audit
 npm test
-python scripts/audit-pptx.py examples/y12-pumping-audit/Y12-Pumping-Audit.pptx --spec examples/y12-pumping-audit/deck.json --brief examples/y12-pumping-audit/project-design-brief.json --provenance examples/y12-pumping-audit/provenance.json --compare-dir examples
+python scripts/audit-pptx.py examples/my-study/My-Study.pptx --spec examples/my-study/deck.json --brief examples/my-study/project-design-brief.json --provenance examples/my-study/provenance.json --compare-dir examples
 
 # 8. Export PDF, per-slide PNGs, and contact sheet via PowerPoint COM
-powershell -ExecutionPolicy Bypass -File scripts/render-preview.ps1 -PptxPath examples/y12-pumping-audit/Y12-Pumping-Audit.pptx -OutDir examples/y12-pumping-audit/renders
+powershell -ExecutionPolicy Bypass -File scripts/render-preview.ps1 -PptxPath examples/my-study/My-Study.pptx -OutDir examples/my-study/renders
 ```
 
 ---

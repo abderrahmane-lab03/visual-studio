@@ -1,0 +1,45 @@
+{
+  "source_pdf": "C:\\Users\\hakuna\\Downloads\\Modélisation électromécanique d'une éolienne .pdf",
+  "images": [
+    {
+      "file": "p01_img01_399x325.png",
+      "page": 1,
+      "width": 399,
+      "height": 325,
+      "aspect": 1.23,
+      "bytes": 31023
+    },
+    {
+      "file": "p01_img03_972x972.png",
+      "page": 1,
+      "width": 972,
+      "height": 972,
+      "aspect": 1.0,
+      "bytes": 1828150
+    },
+    {
+      "file": "p03_img01_1431x736.png",
+      "page": 3,
+      "width": 1431,
+      "height": 736,
+      "aspect": 1.94,
+      "bytes": 671318
+    },
+    {
+      "file": "p04_img01_453x258.png",
+      "page": 4,
+      "width": 453,
+      "height": 258,
+      "aspect": 1.76,
+      "bytes": 32005
+    },
+    {
+      "file": "p04_img02_1037x778.png",
+      "page": 4,
+      "width": 1037,
+      "height": 778,
+      "aspect": 1.33,
+      "bytes": 233943
+    }
+  ]
+}

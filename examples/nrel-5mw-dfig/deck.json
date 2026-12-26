@@ -25,12 +25,7 @@
         "school": "École Nationale des Sciences Appliquées d'Al Hoceïma",
         "department": "Département : Génie Civil, Énergétique et Environnement",
         "program": "Filière : Génie Énergétique et Énergies Renouvelables",
-        "imageSlot": {
-          "badge": "Image à insérer",
-          "title": "Photo réelle d'une éolienne offshore 5 MW ou vue CAO",
-          "searchHint": "NREL 5MW offshore wind turbine photo or CAD render",
-          "ratio": "1:1 ou 4:3 · ≥ 1200 px"
-        },
+        "visualPath": "assets/extracted/p01_img03_972x972.png",
         "metaItems": [
           {
             "label": "Présenté par",
@@ -157,34 +152,14 @@
         "equations": [
           {
             "title": "Puissance cinétique disponible",
+            "imagePath": "equations/eq_p_wind.png",
             "tone": "baseline",
-            "runs": [
-              { "text": "P", "italic": true },
-              { "text": "vent", "sub": true },
-              { "text": " = ½ · ρ · " },
-              { "text": "A", "italic": true },
-              { "text": " · " },
-              { "text": "v", "italic": true },
-              { "text": "3", "sup": true }
-            ],
             "note": "Flux cinétique traversant le disque balayé A = πR²"
           },
           {
             "title": "Puissance aérodynamique captée",
+            "imagePath": "equations/eq_p_aero.png",
             "tone": "primary",
-            "runs": [
-              { "text": "P", "italic": true },
-              { "text": "aéro", "sub": true },
-              { "text": " = ½ · ρ · " },
-              { "text": "A", "italic": true },
-              { "text": " · " },
-              { "text": "v", "italic": true },
-              { "text": "3", "sup": true },
-              { "text": " · " },
-              { "text": "C", "italic": true },
-              { "text": "p", "sub": true, "italic": true },
-              { "text": "(λ, β)" }
-            ],
             "note": "Fraction extraite pilotée par Cₚ(λ, β) ≤ 16/27"
           }
         ],
@@ -248,14 +223,7 @@
       "props": {
         "visualPath": "figures/nrel_cp_lambda_beta.png",
         "equationTitle": "Vitesse spécifique en bout de pale",
-        "equationRuns": [
-          { "text": "λ = (" },
-          { "text": "R", "italic": true },
-          { "text": " · ω" },
-          { "text": "r", "sub": true, "italic": true },
-          { "text": ") / " },
-          { "text": "v", "italic": true }
-        ],
+        "equationImagePath": "equations/eq_lambda.png",
         "callouts": [
           {
             "badge": "Optimum",
@@ -416,21 +384,21 @@
         "bottomCards": [
           {
             "badge": "Hyposynchrone",
-            "condition": "s > 0 · ωg < ωs",
+            "condition": "s > 0 · ω < ωₛ",
             "title": "Le rotor absorbe du réseau",
             "detail": "Vents faibles : le convertisseur injecte la puissance de glissement au rotor.",
             "tone": "primary"
           },
           {
             "badge": "Synchrone",
-            "condition": "s = 0 · ωg = ωs",
+            "condition": "s = 0 · ω = ωₛ",
             "title": "Échange rotorique nul",
             "detail": "Transit actif assuré quasi exclusivement par le stator vers le réseau.",
             "tone": "baseline"
           },
           {
             "badge": "Hypersynchrone",
-            "condition": "s < 0 · ωg > ωs",
+            "condition": "s < 0 · ω > ωₛ",
             "title": "Stator et rotor produisent",
             "detail": "Vents forts : la voie rotorique renvoie la puissance de glissement au réseau.",
             "tone": "positive"

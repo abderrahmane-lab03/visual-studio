@@ -240,16 +240,16 @@ export function statementSlide(slide, data, ctx, opts = {}) {
   addChrome(slide, data, ctx, { hideHeader: Boolean(opts.hideHeader) });
 
   const pal = resolveTone(opts.tone || 'positive', colors);
-  const heroY = opts.hideHeader ? 1.45 : 1.72;
+  const heroY = opts.hideHeader ? 1.18 : 1.58;
 
   if (opts.eyebrow) {
     slide.addText(opts.eyebrow, {
       x: grid.marginX,
-      y: heroY - 0.42,
+      y: heroY - 0.38,
       w: grid.contentWidth,
       h: 0.3,
       fontFace: typography.fontFamily,
-      fontSize: 12,
+      fontSize: 12.5,
       bold: true,
       color: pal.fg,
       align: 'center',
@@ -263,7 +263,7 @@ export function statementSlide(slide, data, ctx, opts = {}) {
     w: grid.contentWidth,
     h: 2.1,
     fontFace: typography.fontFamily,
-    fontSize: opts.fontSize ?? 84,
+    fontSize: opts.fontSize ?? 92,
     bold: true,
     color: pal.fg,
     align: 'center',
@@ -273,10 +273,10 @@ export function statementSlide(slide, data, ctx, opts = {}) {
 
   if (opts.substatement) {
     slide.addText(opts.substatement, {
-      x: grid.marginX + 1.2,
-      y: heroY + 2.15,
-      w: grid.contentWidth - 2.4,
-      h: 0.85,
+      x: grid.marginX + 1.0,
+      y: heroY + 2.12,
+      w: grid.contentWidth - 2.0,
+      h: 0.78,
       fontFace: typography.fontFamily,
       fontSize: 18,
       bold: true,
@@ -290,25 +290,25 @@ export function statementSlide(slide, data, ctx, opts = {}) {
   // Optional 3 borderless supporting metrics along the bottom
   const metrics = (opts.metrics || []).slice(0, 3);
   if (metrics.length > 0) {
-    const my = 5.25;
+    const my = 4.78;
     slide.addShape('line', {
-      x: grid.marginX + 0.6,
-      y: my - 0.22,
-      w: grid.contentWidth - 1.2,
+      x: grid.marginX + 0.5,
+      y: my - 0.24,
+      w: grid.contentWidth - 1.0,
       h: 0,
       line: { color: colors.borderSubtle, pt: 0.75 },
     });
-    const cw = (grid.contentWidth - 1.2) / metrics.length;
+    const cw = (grid.contentWidth - 1.0) / metrics.length;
     metrics.forEach((m, i) => {
-      const mx = grid.marginX + 0.6 + i * cw;
+      const mx = grid.marginX + 0.5 + i * cw;
       const mp = resolveTone(m.tone || 'primary', colors);
       slide.addText(m.value || '', {
         x: mx,
         y: my,
         w: cw - 0.2,
-        h: 0.6,
+        h: 0.68,
         fontFace: typography.fontFamily,
-        fontSize: 28,
+        fontSize: 33,
         bold: true,
         color: mp.fg,
         align: 'center',
@@ -316,11 +316,11 @@ export function statementSlide(slide, data, ctx, opts = {}) {
       });
       slide.addText(m.label || '', {
         x: mx,
-        y: my + 0.64,
+        y: my + 0.74,
         w: cw - 0.2,
         h: 0.55,
         fontFace: typography.fontFamily,
-        fontSize: 11,
+        fontSize: 11.5,
         color: colors.textSecondary,
         align: 'center',
         margin: 0,
@@ -341,8 +341,9 @@ export function editorialColumns(slide, data, ctx, opts = {}) {
   const n = Math.max(1, cols.length);
   const gap = 0.42;
   const cw = (grid.contentWidth - gap * (n - 1)) / n;
-  const y = grid.bodyZone.y + 0.25;
-  const h = grid.bodyZone.h - 0.5;
+  const hasBanner = Boolean(opts.bottomBanner);
+  const y = grid.bodyZone.y + 0.22;
+  const h = hasBanner ? 3.55 : grid.bodyZone.h - 0.44;
 
   cols.forEach((col, i) => {
     const cx = grid.marginX + i * (cw + gap);
@@ -351,9 +352,9 @@ export function editorialColumns(slide, data, ctx, opts = {}) {
     if (i > 0) {
       slide.addShape('line', {
         x: cx - gap / 2,
-        y: y + 0.1,
+        y: y + 0.08,
         w: 0,
-        h: h - 0.2,
+        h: h - 0.16,
         line: { color: colors.borderSubtle, pt: 0.75 },
       });
     }
@@ -383,9 +384,9 @@ export function editorialColumns(slide, data, ctx, opts = {}) {
 
     slide.addText(col.title || '', {
       x: cx,
-      y: y + 0.94,
+      y: y + 0.92,
       w: cw,
-      h: 0.72,
+      h: 0.56,
       fontFace: typography.fontFamily,
       fontSize: 16,
       bold: true,
@@ -396,9 +397,9 @@ export function editorialColumns(slide, data, ctx, opts = {}) {
 
     slide.addText(col.detail || '', {
       x: cx,
-      y: y + 1.78,
+      y: y + 1.56,
       w: cw,
-      h: h - 1.9,
+      h: h - 1.66,
       fontFace: typography.fontFamily,
       fontSize: 12,
       color: colors.textSecondary,
@@ -406,6 +407,51 @@ export function editorialColumns(slide, data, ctx, opts = {}) {
       margin: 0,
     });
   });
+
+  if (hasBanner) {
+    const b = opts.bottomBanner;
+    const by = y + h + 0.28;
+    const bh = grid.bodyZone.maxY - by;
+    const pal = resolveTone(b.tone || 'primary', colors);
+    slide.addShape('roundRect', {
+      x: grid.marginX,
+      y: by,
+      w: grid.contentWidth,
+      h: bh,
+      rectRadius: 0.08,
+      fill: { color: colors.surfaceSubtle },
+      line: { color: colors.border, pt: 0.75 },
+    });
+    slide.addShape('rect', {
+      x: grid.marginX,
+      y: by + 0.14,
+      w: 0.08,
+      h: bh - 0.28,
+      fill: { color: pal.fg },
+      line: { color: pal.fg, pt: 0 },
+    });
+    slide.addText(b.title || '', {
+      x: grid.marginX + 0.26,
+      y: by + 0.14,
+      w: grid.contentWidth - 0.5,
+      h: 0.34,
+      fontFace: typography.fontFamily,
+      fontSize: 13,
+      bold: true,
+      color: pal.fg,
+      margin: 0,
+    });
+    slide.addText(b.detail || '', {
+      x: grid.marginX + 0.26,
+      y: by + 0.5,
+      w: grid.contentWidth - 0.5,
+      h: bh - 0.62,
+      fontFace: typography.fontFamily,
+      fontSize: 11.5,
+      color: colors.textPrimary,
+      margin: 0,
+    });
+  }
 }
 
 /**
@@ -476,9 +522,10 @@ export function horizontalFlow(slide, data, ctx, opts = {}) {
 
   const steps = (opts.steps || []).slice(0, 5);
   const n = Math.max(1, steps.length);
-  const gap = 0.38;
+  const gap = 0.36;
   const sw = (grid.contentWidth - gap * (n - 1)) / n;
-  const cy = grid.bodyZone.y + 0.85;
+  const hasBar = Boolean(opts.breakdownBar);
+  const cy = grid.bodyZone.y + (hasBar ? 0.32 : 0.85);
 
   steps.forEach((st, i) => {
     const sx = grid.marginX + i * (sw + gap);
@@ -487,18 +534,18 @@ export function horizontalFlow(slide, data, ctx, opts = {}) {
     slide.addShape('ellipse', {
       x: sx,
       y: cy,
-      w: 0.52,
-      h: 0.52,
+      w: 0.56,
+      h: 0.56,
       fill: { color: pal.fg },
       line: { color: pal.fg, pt: 0 },
     });
     slide.addText(String(i + 1), {
       x: sx,
       y: cy,
-      w: 0.52,
-      h: 0.52,
+      w: 0.56,
+      h: 0.56,
       fontFace: typography.fontFamily,
-      fontSize: 14,
+      fontSize: 15,
       bold: true,
       color: 'FFFFFF',
       align: 'center',
@@ -508,21 +555,21 @@ export function horizontalFlow(slide, data, ctx, opts = {}) {
 
     if (i < n - 1) {
       slide.addShape('line', {
-        x: sx + 0.62,
-        y: cy + 0.26,
-        w: sw + gap - 0.72,
+        x: sx + 0.68,
+        y: cy + 0.28,
+        w: sw + gap - 0.82,
         h: 0,
-        line: { color: colors.border, pt: 1.5, endArrowType: 'triangle' },
+        line: { color: colors.textMuted, pt: 1.75, endArrowType: 'triangle' },
       });
     }
 
     slide.addText(st.title || '', {
       x: sx,
-      y: cy + 0.72,
+      y: cy + 0.74,
       w: sw,
-      h: 0.6,
+      h: 0.52,
       fontFace: typography.fontFamily,
-      fontSize: 14.5,
+      fontSize: 15,
       bold: true,
       color: colors.textPrimary,
       margin: 0,
@@ -530,15 +577,91 @@ export function horizontalFlow(slide, data, ctx, opts = {}) {
 
     slide.addText(st.detail || '', {
       x: sx,
-      y: cy + 1.38,
+      y: cy + 1.32,
       w: sw,
-      h: 1.9,
+      h: hasBar ? 1.15 : 1.9,
       fontFace: typography.fontFamily,
-      fontSize: 11.2,
+      fontSize: 11.5,
       color: colors.textSecondary,
       margin: 0,
     });
   });
+
+  // Optional editable horizontal stacked energy/head breakdown bar filling the lower half
+  if (hasBar) {
+    const bar = opts.breakdownBar;
+    const by = cy + 2.75;
+    const bh = grid.bodyZone.maxY - by;
+    slide.addShape('roundRect', {
+      x: grid.marginX,
+      y: by,
+      w: grid.contentWidth,
+      h: bh,
+      rectRadius: 0.08,
+      fill: { color: colors.surface },
+      line: { color: colors.border, pt: 0.75 },
+    });
+    slide.addText(bar.title || '', {
+      x: grid.marginX + 0.26,
+      y: by + 0.18,
+      w: grid.contentWidth - 0.52,
+      h: 0.34,
+      fontFace: typography.fontFamily,
+      fontSize: 13,
+      bold: true,
+      color: colors.textPrimary,
+      margin: 0,
+    });
+
+    const segs = bar.segments || [];
+    const total = segs.reduce((acc, s) => acc + (s.value || 0), 0) || 1;
+    const trackX = grid.marginX + 0.26;
+    const trackY = by + 0.64;
+    const trackW = grid.contentWidth - 0.52;
+    const trackH = 0.64;
+    let curX = trackX;
+
+    segs.forEach((seg) => {
+      const segW = (seg.value / total) * trackW;
+      const pal = resolveTone(seg.tone || 'primary', colors);
+      slide.addShape('rect', {
+        x: curX,
+        y: trackY,
+        w: segW,
+        h: trackH,
+        fill: { color: pal.fg },
+        line: { color: 'FFFFFF', pt: 1.0 },
+      });
+      slide.addText(seg.label || '', {
+        x: curX + 0.06,
+        y: trackY,
+        w: segW - 0.12,
+        h: trackH,
+        fontFace: typography.fontFamily,
+        fontSize: 11.5,
+        bold: true,
+        color: 'FFFFFF',
+        align: 'center',
+        valign: 'middle',
+        margin: 0,
+      });
+      curX += segW;
+    });
+
+    if (bar.caption) {
+      slide.addText(bar.caption, {
+        x: trackX,
+        y: trackY + trackH + 0.16,
+        w: trackW,
+        h: 0.34,
+        fontFace: typography.fontFamily,
+        fontSize: 10.5,
+        color: colors.textSecondary,
+        align: 'center',
+        margin: 0,
+      });
+    }
+  }
 }
 
 /**
@@ -634,10 +757,11 @@ export function contrastBand(slide, data, ctx, opts = {}) {
   });
   (right.metrics || []).slice(0, 4).forEach((m, idx) => {
     const my = 2.55 + idx * 1.02;
+    const hasDelta = Boolean(m.delta);
     slide.addText(m.value || '', {
       x: rx,
       y: my,
-      w: rw,
+      w: hasDelta ? rw - 1.65 : rw,
       h: 0.48,
       fontFace: typography.fontFamily,
       fontSize: 26,
@@ -645,6 +769,9 @@ export function contrastBand(slide, data, ctx, opts = {}) {
       color: idx === 0 ? rp.fg : colors.textPrimary,
       margin: 0,
     });
+    if (hasDelta) {
+      addPill(slide, m.delta, { x: rx + rw - 1.55, y: my + 0.08, w: 1.55, h: 0.32, tone: m.deltaTone || 'positive' }, tokens);
+    }
     slide.addText(m.label || '', {
       x: rx,
       y: my + 0.48,

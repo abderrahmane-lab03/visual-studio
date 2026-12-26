@@ -331,6 +331,10 @@ def audit_pptx(pptx_path: Path, spec_path: Path = None, provenance_path: Path = 
             if tok not in ("NREL_5MW",):
                 errors.append(f"Slide {s_idx}: raw underscore token '{tok}' in visible slide text")
                 markup_errs += 1
+        if "Image à insérer" in joined and spec_path:
+            ext_dir = spec_path.parent / "assets" / "extracted"
+            if ext_dir.exists() and any(ext_dir.glob("*.png")):
+                warnings.append(f"Slide {s_idx}: 'Image à insérer' placeholder remains while extracted real photos exist in {ext_dir.name}/")
 
     record("Speaker notes on all slides", "PASS" if notes_errs == 0 else "FAIL", f"{len(slides) - notes_errs}/{len(slides)}")
     record("Shape bounds inside 16:9 canvas", "PASS" if bounds_errs == 0 else "FAIL", f"{bounds_errs} violations")
