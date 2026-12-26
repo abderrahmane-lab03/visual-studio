@@ -245,13 +245,12 @@ for name in list(buf_files.keys()):
         bld_lst = etree.SubElement(timing, f"{{{P_NS}}}bldLst")
 
     # Find highest existing cTn id
-    max_id = max([int(el.get("id", "0")) for el in timing.xpath(".//p:cTn[@id]", namespaces=NS)] + [100])
+    id_box = [max([int(el.get("id", "0")) for el in timing.xpath(".//p:cTn[@id]", namespaces=NS)] + [100])]
 
     def renumber_ids(node):
-        nonlocal max_id
         for ctn in node.xpath(".//p:cTn[@id]", namespaces=NS):
-            max_id += 1
-            ctn.set("id", str(max_id))
+            id_box[0] += 1
+            ctn.set("id", str(id_box[0]))
 
     main_seq_ch = timing.xpath(".//p:seq/p:cTn[@nodeType='mainSeq']/p:childTnLst", namespaces=NS)
     if not main_seq_ch:
