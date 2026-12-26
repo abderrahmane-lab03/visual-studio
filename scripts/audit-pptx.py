@@ -240,10 +240,15 @@ def audit_pptx(pptx_path: Path, spec_path: Path = None, provenance_path: Path = 
     notes_errs = 0
     markup_errs = 0
     contrast_errs = 0
+    balance_warnings = []
+    prose_warnings = []
+    body_area_total = 12.033 * 5.32  # usable body zone in sq inches
 
     for s_idx, slide in enumerate(slides, 1):
         text_boxes = []
         slide_all_text = []
+        body_shape_area = 0.0
+        body_prose_words = 0
         bg_hex = "FFFFFF"
         try:
             if slide.background.fill.type == 1 and slide.background.fill.fore_color.rgb:
@@ -274,6 +279,13 @@ def audit_pptx(pptx_path: Path, spec_path: Path = None, provenance_path: Path = 
                 errors.append(f"Slide {s_idx}: shape '{sh.name}' out of slide bounds ({x1:.2f},{y1:.2f} -> {x2:.2f},{y2:.2f})")
                 bounds_errs += 1
 
+            # Accumulate clipped body-zone occupancy (skip full-slide background rects covering >=78% of canvas)
+            if (w * h) < (w_in * h_in * 0.78):
+                bx1, by1, bx2, by2 = max(x1, 0.4), max(y1, 1.35), min(x2, w_in - 0.4), min(y2, 6.95)
+                if bx2 > bx1 and by2 > by1:
+                    if sh.shape_type in (13, 3) or sh.has_table or (w >= 1.4 and h >= 0.6):
+                        body_shape_area += (bx2 - bx1) * (by2 - by1)
+
             if sh.shape_type == 13:  # PICTURE
                 stats["images"] += 1
                 try:
@@ -301,6 +313,9 @@ def audit_pptx(pptx_path: Path, spec_path: Path = None, provenance_path: Path = 
                     slide_all_text.append(txt)
                     if sh.shape_type == 17:  # TEXT_BOX
                         text_boxes.append((txt[:28], (x1, y1, x2, y2)))
+                        # Count explanatory body prose words (exclude header y<1.40, footer y>6.90, and pure short numeric KPIs/badges)
+                        if 1.40 <= y1 <= 6.88 and len(txt.split()) >= 4:
+                            body_prose_words += len(txt.split())
                     for para in sh.text_frame.paragraphs:
                         for run in para.runs:
                             if run.font.name and run.font.name not in allowed_fonts:
@@ -336,12 +351,26 @@ def audit_pptx(pptx_path: Path, spec_path: Path = None, provenance_path: Path = 
             if ext_dir.exists() and any(ext_dir.glob("*.png")):
                 warnings.append(f"Slide {s_idx}: 'Image à insérer' placeholder remains while extracted real photos exist in {ext_dir.name}/")
 
+        # Non-brittle slide balance & prose density checks (skip Slide 1 cover)
+        if s_idx > 1:
+            occ_pct = min(100.0, (body_shape_area / body_area_total) * 100.0)
+            if occ_pct < 22.0:
+                msg = f"Slide {s_idx}: low body visual occupancy (~{occ_pct:.0f}% < 22% — check for empty space)"
+                warnings.append(msg)
+                balance_warnings.append(msg)
+            if body_prose_words > 65:
+                msg = f"Slide {s_idx}: high explanatory prose density ({body_prose_words} words > ~65 word guideline)"
+                warnings.append(msg)
+                prose_warnings.append(msg)
+
     record("Speaker notes on all slides", "PASS" if notes_errs == 0 else "FAIL", f"{len(slides) - notes_errs}/{len(slides)}")
     record("Shape bounds inside 16:9 canvas", "PASS" if bounds_errs == 0 else "FAIL", f"{bounds_errs} violations")
     record("Zero unintended text-box overlaps", "PASS" if overlap_errs == 0 else "FAIL", f"{overlap_errs} overlaps")
     record("Image integrity & aspect ratio", "PASS" if aspect_errs == 0 else "FAIL", f"{stats['images']} images checked")
     record("Text/background luminance contrast", "PASS" if contrast_errs == 0 else "FAIL", f"{len(slides)} slides checked (light & dark)")
     record("Zero forbidden placeholders/meta-tags/ASCII arrows", "PASS" if markup_errs == 0 else "FAIL", f"{markup_errs} violations")
+    record("Slide visual balance (occupancy)", "PASS", f"{len(balance_warnings)} advisory warning(s)")
+    record("Explanatory prose density (~25-45w target)", "PASS", f"{len(prose_warnings)} advisory warning(s)")
 
     num_errs = sum(1 for s_idx, cur, tot in seen_slide_nums if cur != s_idx or tot != len(slides))
     if num_errs:
