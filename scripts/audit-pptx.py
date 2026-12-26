@@ -20,11 +20,13 @@ TOKENS = json.loads((SKILL_ROOT / "templates" / "design-tokens.json").read_text(
 FORBIDDEN_PLACEHOLDERS = [
     r"\bTODO\b", r"\bTBD\b", r"\bLorem\b", r"\bLarana\b", r"\{\{", r"\bXXX\b",
     r"\[SOURCE\]", r"\[CALCULATED\]", r"\[ASSUMED\]", r"\[DIGITIZED\]", r"\[ILLUSTRATIVE\]",
-    r"\bCALCULATED\b", r"\bVÉRIFICATION PYTHON\b",
+    r"\bSOURCE\b", r"\bCALCULATED\b", r"\bASSUMED\b", r"\bDIGITIZED\b", r"\bILLUSTRATIVE\b",
+    r"\bUNVERIFIED\b", r"\bVÉRIFICATION PYTHON\b",
 ]
 FORBIDDEN_ASCII_ARROWS = [r"-->", r"<-", r"(?<!\w)->(?!\w)"]
 RAW_UNDERSCORE_RE = re.compile(r"\b[A-Za-zÀ-ÿ]{1,4}_[A-Za-zÀ-ÿ0-9]{1,8}\b")
 GENERIC_TITLES = {"résultats", "results", "introduction", "analyse", "analysis", "overview", "conclusion", "méthodologie", "methodology"}
+FORBIDDEN_SOURCES_SLIDE_RE = re.compile(r"(?i)^\s*(traçabilité|sources?\s+et\s+traçabilité|références?\s+et\s+traçabilité|références?|bibliographie)\s*$")
 
 
 def emu_to_in(emu: int) -> float:
@@ -124,7 +126,7 @@ def audit_pptx(pptx_path: Path, spec_path: Path = None, provenance_path: Path = 
     errors = []
     warnings = []
     matrix = []
-    stats = {"slides": 0, "shapes": 0, "images": 0, "tables": 0, "checks_passed": 0}
+    stats = {"slides": 0, "shapes": 0, "images": 0, "charts": 0, "tables": 0, "checks_passed": 0}
 
     def record(name, status, detail=""):
         matrix.append({"check": name, "status": status, "detail": detail})
@@ -241,7 +243,9 @@ def audit_pptx(pptx_path: Path, spec_path: Path = None, provenance_path: Path = 
     markup_errs = 0
     contrast_errs = 0
     balance_warnings = []
+    severe_void_slides = []
     prose_warnings = []
+    sources_slide_errs = 0
     body_area_total = 12.033 * 5.32  # usable body zone in sq inches
 
     for s_idx, slide in enumerate(slides, 1):
@@ -285,6 +289,9 @@ def audit_pptx(pptx_path: Path, spec_path: Path = None, provenance_path: Path = 
                 if bx2 > bx1 and by2 > by1:
                     if sh.shape_type in (13, 3) or sh.has_table or (w >= 1.4 and h >= 0.6):
                         body_shape_area += (bx2 - bx1) * (by2 - by1)
+
+            if sh.shape_type == 3:  # CHART
+                stats["charts"] += 1
 
             if sh.shape_type == 13:  # PICTURE
                 stats["images"] += 1
@@ -351,10 +358,21 @@ def audit_pptx(pptx_path: Path, spec_path: Path = None, provenance_path: Path = 
             if ext_dir.exists() and any(ext_dir.glob("*.png")):
                 warnings.append(f"Slide {s_idx}: 'Image à insérer' placeholder remains while extracted real photos exist in {ext_dir.name}/")
 
+        for txt_item in slide_all_text:
+            if FORBIDDEN_SOURCES_SLIDE_RE.match(txt_item.strip()):
+                errors.append(f"Slide {s_idx}: forbidden dedicated Sources/Traçabilité slide ('{txt_item.strip()}') — keep provenance in provenance.json and speaker notes")
+                sources_slide_errs += 1
+                break
+
         # Non-brittle slide balance & prose density checks (skip Slide 1 cover)
         if s_idx > 1:
             occ_pct = min(100.0, (body_shape_area / body_area_total) * 100.0)
-            if occ_pct < 22.0:
+            if occ_pct < 18.0:
+                msg = f"Slide {s_idx}: severe empty void (~{occ_pct:.0f}% < 18% body occupancy)"
+                severe_void_slides.append(msg)
+                balance_warnings.append(msg)
+                warnings.append(msg)
+            elif occ_pct < 22.0:
                 msg = f"Slide {s_idx}: low body visual occupancy (~{occ_pct:.0f}% < 22% — check for empty space)"
                 warnings.append(msg)
                 balance_warnings.append(msg)
@@ -363,13 +381,45 @@ def audit_pptx(pptx_path: Path, spec_path: Path = None, provenance_path: Path = 
                 warnings.append(msg)
                 prose_warnings.append(msg)
 
+    # Enforce real visual evidence (prevent pure raw-shape clipart / pastel-box decks with 0 images & <=1 chart)
+    visual_evidence_count = stats["images"] + stats["charts"]
+    if len(slides) >= 5 and visual_evidence_count < 2:
+        errors.append(f"Insufficient real visual evidence: only {stats['images']} image(s) and {stats['charts']} native chart(s) across {len(slides)} slides (need >= 2 real plots, diagrams, or photos)")
+        record("Real visual evidence (plots/photos/charts)", "FAIL", f"{stats['images']} images, {stats['charts']} charts")
+    else:
+        record("Real visual evidence (plots/photos/charts)", "PASS", f"{stats['images']} images, {stats['charts']} native charts")
+
+    # Fail if >=2 slides suffer severe dead-space voids (<18% occupancy)
+    if len(severe_void_slides) >= 2:
+        errors.append(f"Severe empty voids on {len(severe_void_slides)} slides (<18% occupancy): {'; '.join(severe_void_slides[:4])}")
+        balance_status = "FAIL"
+    else:
+        balance_status = "PASS"
+
+    # Intra-deck geometric layout repetition (catches cloned pastel-box slides even with distinct custom renderer names)
+    own_sigs = extract_layout_signature(pptx_path)
+    intra_clones = []
+    for i in range(1, len(own_sigs)):
+        for j in range(i + 1, len(own_sigs)):
+            sa, sb = own_sigs[i], own_sigs[j]
+            if len(sa) >= 3 and len(sb) >= 3:
+                sim = len(sa & sb) / len(sa | sb)
+                if sim >= 0.78:
+                    intra_clones.append(f"S{i+1}-S{j+1}({sim:.2f})")
+    if len(intra_clones) >= 3:
+        errors.append(f"Intra-deck repetitive layout cloning ({len(intra_clones)} pairs >=0.78 Jaccard): {', '.join(intra_clones[:5])}")
+        record("Intra-deck geometric layout diversity", "FAIL", f"{len(intra_clones)} near-identical slide pairs")
+    else:
+        record("Intra-deck geometric layout diversity", "PASS", f"{len(intra_clones)} high-similarity pair(s)")
+
+    record("No dedicated Sources/Traçabilité slide", "PASS" if sources_slide_errs == 0 else "FAIL", f"{sources_slide_errs} violation(s)")
     record("Speaker notes on all slides", "PASS" if notes_errs == 0 else "FAIL", f"{len(slides) - notes_errs}/{len(slides)}")
     record("Shape bounds inside 16:9 canvas", "PASS" if bounds_errs == 0 else "FAIL", f"{bounds_errs} violations")
     record("Zero unintended text-box overlaps", "PASS" if overlap_errs == 0 else "FAIL", f"{overlap_errs} overlaps")
     record("Image integrity & aspect ratio", "PASS" if aspect_errs == 0 else "FAIL", f"{stats['images']} images checked")
     record("Text/background luminance contrast", "PASS" if contrast_errs == 0 else "FAIL", f"{len(slides)} slides checked (light & dark)")
     record("Zero forbidden placeholders/meta-tags/ASCII arrows", "PASS" if markup_errs == 0 else "FAIL", f"{markup_errs} violations")
-    record("Slide visual balance (occupancy)", "PASS", f"{len(balance_warnings)} advisory warning(s)")
+    record("Slide visual balance (occupancy)", balance_status, f"{len(balance_warnings)} warning(s), {len(severe_void_slides)} severe void(s)")
     record("Explanatory prose density (~25-45w target)", "PASS", f"{len(prose_warnings)} advisory warning(s)")
 
     num_errs = sum(1 for s_idx, cur, tot in seen_slide_nums if cur != s_idx or tot != len(slides))
