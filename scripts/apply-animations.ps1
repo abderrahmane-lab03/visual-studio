@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
   Visual Studio (v3.0) — Smart Restrained PowerPoint Animation Engine (Manual Click Only)
 .DESCRIPTION
