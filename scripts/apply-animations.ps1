@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   Visual Studio — Native Microsoft PowerPoint Progressive Animation & Transition Engine
 .DESCRIPTION
@@ -28,9 +28,12 @@ if (-not ($pptExe -and (Test-Path $pptExe))) {
 # PowerPoint COM constants
 $ppEffectFadeSmoothly = 3849
 $msoAnimEffectFade = 10
+$msoAnimEffectWipe = 22
+$msoAnimDirectionLeft = 4
+$msoAnimDirectionUp = 1
 $msoAnimTriggerOnPageClick = 1
 $msoAnimTriggerWithPrevious = 2
-$msoAnimTriggerAfterPrevious = 3
+$msoPicture = 13
 
 $ppt = $null
 $pres = $null
@@ -131,9 +134,19 @@ try {
       $firstInGroup = $true
       foreach ($item in $g.Items) {
         $trigger = if ($firstInGroup) { $msoAnimTriggerOnPageClick } else { $msoAnimTriggerWithPrevious }
-        $eff = $seq.AddEffect($item.Shape, $msoAnimEffectFade, 0, $trigger)
-        $eff.Timing.TriggerDelayTime = [single]0
-        $eff.Timing.Duration = [single]$EffectSec
+        $sh = $item.Shape
+        $isGraphOrVisual = ($sh.Type -eq $msoPicture -and $sh.Width -gt 220) -or ($sh.HasChart -eq -1)
+        if ($isGraphOrVisual) {
+          # Graphs & charts draw cleanly with a directional Wipe (Left->Right) on click
+          $eff = $seq.AddEffect($sh, $msoAnimEffectWipe, 0, $trigger)
+          $eff.EffectParameters.Direction = $msoAnimDirectionLeft
+          $eff.Timing.TriggerDelayTime = [single]0
+          $eff.Timing.Duration = [single]0.55
+        } else {
+          $eff = $seq.AddEffect($sh, $msoAnimEffectFade, 0, $trigger)
+          $eff.Timing.TriggerDelayTime = [single]0
+          $eff.Timing.Duration = [single]$EffectSec
+        }
         if ($firstInGroup) {
           $slideClicks++
           $totalClicks++
