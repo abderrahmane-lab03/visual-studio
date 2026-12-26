@@ -13,18 +13,17 @@ description: >-
 
 **Visual Studio** produces editable, 16:9 widescreen (`13.333 in × 7.5 in`) engineering PowerPoint decks grounded in **Apple Keynote** clarity and strict **scientific provenance**.
 
-## Creative Freedom & Art-Direction-First Workflow (v2.1)
+## Creative Freedom & Guiding Principles (v3.0)
 
-**Every new project must look custom art-directed for its own engineering domain — never a clone of a previous deck.**
-1. **Light Canvas Only (No Dark Colors / No Dark Slides):** Always use bright, airy light surfaces (`#FFFFFF`, `#F5F5F7`, `#FAF9F6`, `#F8FAFC`, `#F4F6F9`, `#EDF2F7`) across every slide—never dark, black, or navy slide backgrounds. Choose a distinct light archetype (`keynote-light`, `swiss-editorial`, `industrial-contrast`, `scientific-monograph`, `studio-dark` pearl light) + domain accent palette inside `project-design-brief.json` (`scripts/plan-deck.mjs --avoid-theme <prior>`).
-2. **Compose bespoke slides (`custom-slides.mjs` + `templates/layout-primitives.mjs`):** Author custom slide renderers using the 8 composable primitives (`fullBleedHero`, `asymmetricSplit`, `statementSlide`, `editorialColumns`, `annotatedCanvas`, `horizontalFlow`, `contrastBand`, `compactDataStrip`) for at least the **Cover, Hero Visual, Primary Findings, and Closing slides** so boxed card grids never exceed 35% of the deck. Use `01..17` patterns only as theme-aware fallbacks.
-3. **Theme-match all figures & equations:** Pass `--theme dark|light` and `--accent <hex>` to `generate-figures.py` and `render-equations.py`.
-4. **Core non-negotiable standards:**
-   - **Academic cover (`academic-defense`):** Official UAE / ENSAH 3-column logo header + main title only + real-world photo or `imageSlot` (never a statistical chart, graph, or data figure on Slide 1!) + bottom metadata strip (`Présenté par` | `Encadré par` | `Année universitaire`) when authentic logos exist; industrial/executive modes use crisp light covers.
-   - **Plan slide (`17-plan`):** Included when `meta.requirePlan` is true (`academic-defense` default), optional in other modes.
-   - **Tables, case & cleanliness:** Centered & highlighted tables, proper grammatical sentence case (no arbitrary ALL CAPS), zero visible internal meta-tags (`SOURCE`, `CALCULATED`, `VÉRIFICATION PYTHON`), `imageSlot` for real photos/CAD/captures better sourced by the user, and close on a substantive **Conclusion** slide (never a forced References slide).
-   - **Smart Restrained Animations (Never Animate Every Text Box):** Only animate where progressive reveal genuinely improves storytelling (`scripts/apply-animations.ps1`): native charts animate bar-by-bar (`ByCategory`, Wipe upward) on click, complex scientific plots get a single clean Wipe reveal, and pure text/KPI/Plan/Cover slides display cleanly with **0 clicks** (`AdvanceOnTime = false` always).
-   - **Post-processing & anti-clone QA:** Always run `scripts/apply-animations.ps1` (manual click-only reveals, directional left-to-right `Wipe` animation on graphs/charts, `Fade` on text/cards, `AdvanceOnTime = false`), `scripts/audit-pptx.py --compare-pptx <prior.pptx>` (checks contrast, `<= 35%` boxed grids, `>= 4` composition families, and anti-clone similarity), and `scripts/render-preview.ps1` + visual inspection of `contact-sheet.png`.
+**Treat this skill as a creative engineering toolkit and quality guide — not a rigid checklist or obligation.** For every new project, you have **full creative freedom** to invent fresh layouts, visual metaphors, bespoke slides (`custom-slides.mjs`), and tailored narrative arcs that best serve the specific engineering story, as long as your creative choices stay aligned with these lightweight guardrails:
+1. **Light, clean & projector-ready:** Keep slide backgrounds bright and airy (`#FFFFFF`, `#F5F5F7`, `#FAF9F6`, `#F8FAFC`, `#F4F6F9`, `#EDF2F7` — no dark slide backgrounds). Pick or adapt any of the 5 light archetypes in `templates/themes/` or craft a fresh light palette in `project-design-brief.json`.
+2. **Compose freely (`layout-primitives.mjs` + `custom-slides.mjs` + `01..17`):** Mix composable primitives, write custom project slides, or borrow from the 17 starter patterns—whatever communicates the physics and data most clearly. Avoid repetitive boxed card grids.
+3. **Core user preferences (respect naturally):**
+   - **Academic cover (`academic-defense`):** Official UAE / ENSAH 3-column logo header + main title only + real-world photo or `imageSlot` (never a statistical chart or data graph on Slide 1) + bottom metadata strip (`Présenté par` | `Encadré par` | `Année universitaire`) when authentic logos exist.
+   - **Plan & Closing:** Include a Plan slide when helpful/requested (`academic-defense` default), and close on a substantive **Conclusion** rather than a forced References slide.
+   - **Craft & Honesty:** Centered & highlighted tables, natural grammatical sentence case (no arbitrary ALL CAPS), zero visible internal meta-tags (`SOURCE`, `CALCULATED`, `VÉRIFICATION PYTHON`), `imageSlot` for real photos/CAD/captures better sourced by the user, and zero fabricated measurements or simulation time-series.
+   - **Smart Restrained Animations:** Animate only when it adds clarity (`scripts/apply-animations.ps1`: bar-by-bar `ByCategory` on native charts, clean Wipe on key plots, `0` clicks on text/Plan/Cover slides, always manual click-only with `AdvanceOnTime = false`).
+   - **Visual QA:** Run `scripts/audit-pptx.py` and visually inspect `contact-sheet.png` via `scripts/render-preview.ps1` before delivering.
 
 ### Authentic Engineering Presentation — Anti-Generic Design Rules
 
