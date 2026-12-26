@@ -1,0 +1,651 @@
+{
+  "meta": {
+    "title": "Modélisation électromécanique d'une éolienne NREL 5 MW à génératrice MADA (DFIG)",
+    "subtitle": "De la capture aérodynamique à l'analyse dynamique sous MATLAB/Simulink",
+    "language": "fr",
+    "author": "EL HAIMAR Abderrahmane",
+    "supervisor": "Pr. SAIDI HASSANI ALAOUI Mohamed",
+    "institution": "Université Abdelmalek Essaâdi — ENSA Al Hoceïma",
+    "department": "Département Génie Civil, Énergétique et Environnement · Filière GEER",
+    "date": "Année universitaire 2026–2027",
+    "mode": "academic-defense",
+    "requirePlan": true,
+    "targetDurationMin": 20,
+    "provenanceFile": "provenance.json"
+  },
+  "slides": [
+    {
+      "id": "s01-title",
+      "pattern": "01-title",
+      "title": "Modélisation électromécanique d'une éolienne NREL 5 MW DFIG",
+      "notes": "Diapositive de couverture académique (ENSA Al Hoceïma, Filière Génie Énergétique et Énergies Renouvelables). Présenter le périmètre : modélisation complète de l'éolienne de référence NREL 5 MW couplée à une génératrice asynchrone à double alimentation (MADA/DFIG) et évaluation critique des scénarios de vent S1 à S4 issus du rapport source.",
+      "props": {
+        "mode": "academic",
+        "university": "Université Abdelmalek Essaadi",
+        "school": "École Nationale des Sciences Appliquées d'Al Hoceïma",
+        "department": "Département : Génie Civil, Énergétique et Environnement",
+        "program": "Filière : Génie Énergétique et Énergies Renouvelables",
+        "visualPath": "figures/nrel_turbine_profile.png",
+        "metaItems": [
+          {
+            "label": "Présenté par",
+            "value": "EL HAIMAR Abderrahmane"
+          },
+          {
+            "label": "Encadré par",
+            "value": "Pr. SAIDI HASSANI ALAOUI Mohamed"
+          },
+          {
+            "label": "Année universitaire",
+            "value": "2026–2027"
+          }
+        ]
+      }
+    },
+    {
+      "id": "s02-plan",
+      "pattern": "17-plan",
+      "kicker": "Plan de présentation",
+      "title": "Plan de l'étude électromécanique NREL 5 MW DFIG",
+      "footerSource": "Structure séquentielle corrigée (01 à 06) · Modélisation électromécanique NREL 5 MW DFIG",
+      "notes": "Plan structuré de la soutenance en six axes séquentiels (01 à 06), corrigeant le saut de numérotation observé sur le plan du PDF source (où l'axe 03 avait été omis entre 02 et 04). Présenter brièvement le fil conducteur : système de référence, modélisation aérodynamique, conversion MADA, architecture Simulink, résultats et limites, puis conclusions et traçabilité.",
+      "props": {
+        "sections": [
+          {
+            "title": "Système de référence NREL 5 MW",
+            "detail": "Paramètres nominaux et géométrie vérifiée du rotor.",
+            "slidesHint": "Diapo 03",
+            "tone": "primary"
+          },
+          {
+            "title": "Modélisation aérodynamique",
+            "detail": "Puissance captée, vitesse spécifique λ et courbes Cₚ(λ, β).",
+            "slidesHint": "Diapos 04–05",
+            "tone": "teal"
+          },
+          {
+            "title": "Conversion MADA (DFIG)",
+            "detail": "Architecture stator/rotor et trois régimes de glissement.",
+            "slidesHint": "Diapo 06",
+            "tone": "primary"
+          },
+          {
+            "title": "Architecture MATLAB/Simulink",
+            "detail": "Couplage aérodynamique, arbre 1 masse, DFIG d-q et commandes.",
+            "slidesHint": "Diapo 07",
+            "tone": "teal"
+          },
+          {
+            "title": "Résultats S1–S4 & limites",
+            "detail": "Réponses établies, dépassement S2 (5,64 MW) et hypothèses.",
+            "slidesHint": "Diapos 08–09",
+            "tone": "caution"
+          },
+          {
+            "title": "Conclusions & perspectives",
+            "detail": "Acquis du modèle électromécanique et feuille de route priorisée.",
+            "slidesHint": "Diapo 10",
+            "tone": "positive"
+          }
+        ]
+      }
+    },
+    {
+      "id": "s03-nrel-specs",
+      "pattern": "07-bento-overview",
+      "kicker": "01 / Système de référence",
+      "title": "La turbine NREL 5 MW ancre le modèle sur six paramètres nominaux",
+      "footerSource": "Source : Jonkman et al., NREL/TP-500-38060",
+      "notes": "Paramètres nominaux vérifiés à partir du tableau p. 3 du PDF source. Vérification géométrique importante : la Figure 1 du PDF source indique par erreur 'Rayon du moyeu : 3 m' avec une longueur de pale de 61,5 m et un diamètre rotor de 126 m (R = 63 m). En réalité, R − L_pale = 63 − 61,5 = 1,5 m : le rayon du moyeu est 1,5 m et son diamètre est 3 m (confirmé par Jonkman et al., 2009). Vitesse génératrice nominale calculée : Ng = 97 × 12,1 = 1 173,7 tr/min.",
+      "props": {
+        "layout": "kpi-visual",
+        "visualPath": "figures/nrel_turbine_profile.png",
+        "visualCaption": "Profil géométrique à l'échelle — NREL 5 MW (rayon moyeu vérifié : 1,5 m)",
+        "cards": [
+          {
+            "value": "5 MW",
+            "label": "Puissance nominale",
+            "sublabel": "Cible électrique réseau",
+            "tone": "primary"
+          },
+          {
+            "value": "126 m",
+            "label": "Diamètre du rotor",
+            "sublabel": "Rayon R = 63 m · Pale 61,5 m",
+            "tone": "teal"
+          },
+          {
+            "value": "90 m",
+            "label": "Hauteur du moyeu",
+            "sublabel": "Base tour au sol : 0 m",
+            "tone": "primary"
+          },
+          {
+            "value": "11,4 m/s",
+            "label": "Vent nominal",
+            "sublabel": "Point d'entrée en régulation",
+            "tone": "positive"
+          },
+          {
+            "value": "12,1 tr/min",
+            "label": "Vitesse rotor nominale",
+            "sublabel": "ωᵣ = 1,267 rad/s · λ ≈ 7,00",
+            "tone": "teal"
+          },
+          {
+            "value": "G = 97",
+            "label": "Rapport multiplicateur",
+            "sublabel": "Génératrice : 1 173,7 tr/min",
+            "tone": "baseline"
+          }
+        ]
+      }
+    },
+    {
+      "id": "s03-aero-equations",
+      "pattern": "05-governing-equation",
+      "kicker": "02 / Modèle aérodynamique",
+      "title": "La puissance captée évolue comme le cube de la vitesse du vent",
+      "footerSource": "Modèle aérodynamique · Conditions standard ISO (ρ = 1,225 kg/m³)",
+      "notes": "Formules fondamentales de l'extraction éolienne (PDF p. 4). La puissance cinétique disponible dans la veine d'air vaut P_vent = 0,5 * rho * A * v^3. Au point nominal (D = 126 m => A = pi * 63^2 = 12 469 m², v = 11,4 m/s, et en supposant rho = 1,225 kg/m³ en conditions ISO niveau de la mer), on obtient P_vent = 11,31 MW. En appliquant Cp,max = 0,4659, la puissance aérodynamique captée atteint 5,27 MW, cohérente avec 5,0 MW électriques après rendement mécanique/électrique (~95 %).",
+      "props": {
+        "equations": [
+          {
+            "title": "Puissance cinétique disponible",
+            "imagePath": "equations/eq_p_wind.png",
+            "tone": "baseline",
+            "note": "Flux cinétique traversant le disque balayé A = πR²"
+          },
+          {
+            "title": "Puissance aérodynamique captée",
+            "imagePath": "equations/eq_p_aero.png",
+            "tone": "primary",
+            "note": "Fraction extraite pilotée par Cₚ(λ, β) ≤ 16/27"
+          }
+        ],
+        "variablesTitle": "Grandeurs physiques, unités SI et valeurs nominales",
+        "variables": [
+          {
+            "symbol": "ρ",
+            "name": "Masse volumique de l'air (ISO)",
+            "unit": "kg/m³",
+            "value": "1,225"
+          },
+          {
+            "symbol": "A",
+            "name": "Surface balayée (πR²)",
+            "unit": "m²",
+            "value": "12 469"
+          },
+          {
+            "symbol": "v",
+            "name": "Vitesse du vent nominale",
+            "unit": "m/s",
+            "value": "11,4",
+            "highlight": true
+          },
+          {
+            "symbol": "Cₚ(λ, β)",
+            "name": "Coefficient de puissance",
+            "unit": "sans unité",
+            "value": "≤ 0,4659",
+            "highlight": true
+          }
+        ],
+        "numericalCheck": {
+          "badge": "Point nominal",
+          "tone": "positive",
+          "title": "Application numérique",
+          "items": [
+            {
+              "label": "Surface balayée A = π × 63²",
+              "value": "12 469 m²"
+            },
+            {
+              "label": "Puissance vent disponible",
+              "value": "11,31 MW"
+            },
+            {
+              "label": "Puissance aéro à Cₚ,max",
+              "value": "5,27 MW"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "s04-cp-sensitivity",
+      "pattern": "11-sensitivity-analysis",
+      "kicker": "02 / Modèle aérodynamique",
+      "title": "Le calage β réduit Cₚ pour écrêter la puissance par vent fort",
+      "footerSource": "Cₚ,max = 0,4659 à λ = 7,5 et β = 0° · Limite de Betz = 16/27",
+      "notes": "Analyse paramétrique du coefficient de puissance Cp(lambda, beta). Le PDF source (p. 5, Fig. 2) documente un maximum Cp,max = 0,4659 à lambda = 7,5 et beta = 0°, soit 78,6 % de la limite théorique de Betz (16/27 = 0,5926). Les courbes tracées ici proviennent d'un modèle analytique standard calibré exactement sur ce pic source pour illustrer la sensibilité à l'angle de calage beta (0° à 20°). Au régime nominal (11,4 m/s, 12,1 tr/min), lambda_nom = 7,00.",
+      "props": {
+        "visualPath": "figures/nrel_cp_lambda_beta.png",
+        "equationTitle": "Vitesse spécifique en bout de pale",
+        "equationImagePath": "equations/eq_lambda.png",
+        "callouts": [
+          {
+            "badge": "Optimum",
+            "tone": "primary",
+            "title": "Cₚ,max = 0,4659 à λ = 7,5",
+            "detail": "Atteint à β = 0°, soit 78,6 % de la limite de Betz (0,5926)."
+          },
+          {
+            "badge": "Point nominal",
+            "tone": "teal",
+            "title": "λ nominal ≈ 7,00",
+            "detail": "À v = 11,4 m/s et 12,1 tr/min, proche du rendement optimal."
+          },
+          {
+            "badge": "Commande pitch",
+            "tone": "caution",
+            "title": "Effacement progressif (β > 0°)",
+            "detail": "Augmenter β réduit l'incidence et limite la puissance captée."
+          }
+        ]
+      }
+    },
+    {
+      "id": "s05-dfig-architecture",
+      "pattern": "03-hero-visual",
+      "kicker": "03 / Conversion électromécanique",
+      "title": "La MADA répartit la puissance entre stator direct et convertisseur rotor",
+      "footerSource": "Génératrice asynchrone à double alimentation (MADA / DFIG)",
+      "notes": "Principe de la génératrice asynchrone à double alimentation (MADA / DFIG, PDF p. 7–8). Le stator est raccordé directement au réseau électrique, tandis que le rotor bobiné est alimenté via deux convertisseurs dos à dos (RSC côté rotor, GSC côté réseau) reliés par un bus continu. Cette architecture ne dimensionne les convertisseurs que pour la puissance de glissement (environ 25 à 30 % de la puissance nominale). Le signe du glissement s = (omega_s - omega_g) / omega_s définit trois régimes : hyposynchrone (s > 0, rotor absorbe), synchrone (s = 0), hypersynchrone (s < 0, rotor injecte).",
+      "props": {
+        "editableDiagram": {
+          "nodes": [
+            {
+              "x": 0.01,
+              "y": 0.24,
+              "w": 0.14,
+              "h": 0.36,
+              "title": "Rotor éolien",
+              "sub": "D = 126 m\n12,1 tr/min",
+              "tone": "baseline",
+              "filled": true
+            },
+            {
+              "x": 0.19,
+              "y": 0.24,
+              "w": 0.14,
+              "h": 0.36,
+              "title": "Multiplicateur",
+              "sub": "Rapport G = 97\n1 173,7 tr/min",
+              "tone": "baseline",
+              "filled": true
+            },
+            {
+              "x": 0.38,
+              "y": 0.12,
+              "w": 0.22,
+              "h": 0.44,
+              "title": "Génératrice MADA",
+              "sub": "Stator direct + Rotor bobiné",
+              "tone": "primary",
+              "filled": true,
+              "emphasis": true
+            },
+            {
+              "x": 0.80,
+              "y": 0.12,
+              "w": 0.19,
+              "h": 0.44,
+              "title": "Réseau électrique",
+              "sub": "50 Hz · Puissance exportée",
+              "tone": "positive",
+              "filled": true,
+              "emphasis": true
+            },
+            {
+              "x": 0.40,
+              "y": 0.68,
+              "w": 0.15,
+              "h": 0.28,
+              "title": "RSC",
+              "sub": "Côté rotor",
+              "tone": "teal",
+              "filled": true
+            },
+            {
+              "x": 0.60,
+              "y": 0.68,
+              "w": 0.15,
+              "h": 0.28,
+              "title": "GSC",
+              "sub": "Côté réseau",
+              "tone": "teal",
+              "filled": true
+            }
+          ],
+          "connectors": [
+            {
+              "x1": 0.15,
+              "y1": 0.42,
+              "x2": 0.19,
+              "y2": 0.42,
+              "tone": "baseline"
+            },
+            {
+              "x1": 0.33,
+              "y1": 0.42,
+              "x2": 0.38,
+              "y2": 0.42,
+              "tone": "baseline"
+            },
+            {
+              "x1": 0.60,
+              "y1": 0.30,
+              "x2": 0.80,
+              "y2": 0.30,
+              "tone": "primary",
+              "label": "Stator direct (Pₛ)",
+              "ly": 0.21
+            },
+            {
+              "x1": 0.475,
+              "y1": 0.56,
+              "x2": 0.475,
+              "y2": 0.68,
+              "tone": "teal",
+              "bidirectional": true
+            },
+            {
+              "x1": 0.55,
+              "y1": 0.82,
+              "x2": 0.60,
+              "y2": 0.82,
+              "tone": "teal",
+              "bidirectional": true,
+              "label": "Bus DC",
+              "ly": 0.72
+            },
+            {
+              "x1": 0.75,
+              "y1": 0.82,
+              "x2": 0.895,
+              "y2": 0.82,
+              "tone": "teal",
+              "bidirectional": true,
+              "label": "Voie rotor (Pᵣ)",
+              "ly": 0.92
+            },
+            {
+              "x1": 0.895,
+              "y1": 0.82,
+              "x2": 0.895,
+              "y2": 0.56,
+              "tone": "teal",
+              "bidirectional": true
+            }
+          ]
+        },
+        "bottomCards": [
+          {
+            "badge": "Hyposynchrone",
+            "condition": "s > 0 · ωg < ωs",
+            "title": "Le rotor absorbe du réseau",
+            "detail": "Vents faibles : le convertisseur injecte la puissance de glissement au rotor.",
+            "tone": "primary"
+          },
+          {
+            "badge": "Synchrone",
+            "condition": "s = 0 · ωg = ωs",
+            "title": "Échange rotorique nul",
+            "detail": "Transit actif assuré quasi exclusivement par le stator vers le réseau.",
+            "tone": "baseline"
+          },
+          {
+            "badge": "Hypersynchrone",
+            "condition": "s < 0 · ωg > ωs",
+            "title": "Stator et rotor produisent",
+            "detail": "Vents forts : la voie rotorique renvoie la puissance de glissement au réseau.",
+            "tone": "positive"
+          }
+        ]
+      }
+    },
+    {
+      "id": "s06-simulink-arch",
+      "pattern": "08-methodology-assumptions",
+      "kicker": "04 / Implémentation MATLAB/Simulink",
+      "title": "L'architecture couple modèle aérodynamique, arbre 1 masse et DFIG d-q",
+      "footerSource": "Implémentation MATLAB/Simulink · Commande pitch reliée au rotor aérodynamique",
+      "notes": "Synthèse des sous-systèmes Simulink documentés aux pages 9 à 13 du PDF source (Wind_Profile, Wind_and_Aerodynamics, Mechanical_Drivetrain, DFIG_Generator_dq, Pitch_Controller, DFIG_Torque_Controller). Correction physique majeure par rapport à la Figure 7 du PDF source : sur le schéma original, la flèche 'Commande de pitch' pointait à tort vers la génératrice DFIG. Elle est ici reconnectée à sa cible physique réelle, le Modèle aérodynamique (variation de l'angle de calage beta des pales), tandis que la Commande de couple agit sur la DFIG.",
+      "props": {
+        "blocks": [
+          {
+            "title": "Profil de vent",
+            "sub": "Entrée v(t)\nS1 à S4",
+            "tone": "baseline"
+          },
+          {
+            "title": "Modèle aérodynamique",
+            "sub": "Cₚ(λ, β) → Pₐₑᵣₒ\nCouple rotor",
+            "tone": "primary",
+            "emphasis": true
+          },
+          {
+            "title": "Transmission mécanique",
+            "sub": "Modèle 1 masse\nRapport G = 97",
+            "tone": "baseline"
+          },
+          {
+            "title": "Génératrice DFIG",
+            "sub": "Modèle électrique\nrepère d-q",
+            "tone": "teal",
+            "emphasis": true
+          },
+          {
+            "title": "Sorties & Mesures",
+            "sub": "Pₑ, ωg, β\nExport résultats",
+            "tone": "positive"
+          }
+        ],
+        "feedbackLoops": [
+          {
+            "title": "Commande de pitch",
+            "sub": "Régule β sur le rotor (câblage corrigé)",
+            "targetIndex": 1,
+            "sourceIndex": 4,
+            "tone": "primary"
+          },
+          {
+            "title": "Commande de couple",
+            "sub": "Régule couple électromagnétique DFIG",
+            "targetIndex": 3,
+            "sourceIndex": 4,
+            "tone": "teal"
+          }
+        ],
+        "assumptions": [
+          {
+            "tag": "Mécanique",
+            "tone": "baseline",
+            "title": "Transmission 1 masse",
+            "detail": "Inertie équivalente unique sans torsion d'arbre."
+          },
+          {
+            "tag": "Électrique",
+            "tone": "teal",
+            "title": "DFIG en repère d-q",
+            "detail": "Équations stator/rotor découplées, sans pertes fer."
+          },
+          {
+            "tag": "Convertisseurs",
+            "tone": "caution",
+            "title": "RSC / GSC simplifiés",
+            "detail": "Pas de commutation MLI ni de dynamique bus DC."
+          },
+          {
+            "tag": "Commande",
+            "tone": "primary",
+            "title": "Double régulation",
+            "detail": "Couple sous nominal ; pitch β au-dessus de 11,4 m/s."
+          }
+        ]
+      }
+    },
+    {
+      "id": "s07-results-s1-s4",
+      "pattern": "10-results-dashboard",
+      "kicker": "05 / Résultats de simulation",
+      "title": "Le pitch stabilise 5,0 MW en S3–S4 mais laisse un dépassement en S2",
+      "footerSource": "Résultats Simulink en régime établi · Scénarios de vent S1 à S4",
+      "notes": "Synthèse strictement fidèle des quatre scénarios de vent simulés sous Simulink (PDF source p. 14–16). Aucune série temporelle n'a été inventée : seuls les régimes établis documentés dans les graphiques et la conclusion du PDF sont comparés. S1 (vent constant 10,6 m/s) se stabilise vers 4,14 MW avec beta ~ 0,06°. S2 (échelon 11,4 -> 12,0 m/s) se stabilise à 5,64 MW (+12,8 % au-dessus de la cible 5,00 MW) avec beta ~ 1,4°. S3 (échelon 11,4 -> 15,0 m/s) et S4 (rampe 11,4 -> 15,0 m/s) régulent correctement autour de 5,00 MW grâce à un calage soutenu (beta ~ 10,4° à 10,5°).",
+      "props": {
+        "mode": "plots-and-table",
+        "visualPath": "figures/nrel_scenarios_s1_s4.png",
+        "summaryHeaders": [
+          "Scénario",
+          "Profil de vent",
+          "P exportée établie",
+          "Angle β établi",
+          "Comportement observé"
+        ],
+        "colW": [
+          1.15,
+          2.55,
+          2.05,
+          1.65,
+          4.63
+        ],
+        "summaryRows": [
+          {
+            "tone": "primary",
+            "cells": [
+              "S1",
+              "Vent constant 10,6 m/s",
+              "~4,14 MW",
+              "~0,06°",
+              "Sous-nominal, pas d'écrêtage requis"
+            ]
+          },
+          {
+            "tone": "negative",
+            "cells": [
+              "S2",
+              "Échelon 11,4 → 12,0 m/s",
+              "5,64 MW (+12,8 %)",
+              "~1,4°",
+              "Dépassement durable au-dessus de 5,00 MW"
+            ]
+          },
+          {
+            "tone": "positive",
+            "cells": [
+              "S3",
+              "Échelon 11,4 → 15,0 m/s",
+              "~5,00 MW",
+              "~10,4°",
+              "Régulation active conforme à la cible"
+            ]
+          },
+          {
+            "tone": "positive",
+            "cells": [
+              "S4",
+              "Rampe 11,4 → 15,0 m/s",
+              "~5,00 MW",
+              "~10,5°",
+              "Suivi progressif sans dépassement établi"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "s08-limitations",
+      "pattern": "13-limitations-uncertainty",
+      "kicker": "05 / Analyse critique & limites",
+      "title": "Le dépassement de 5,64 MW en S2 révèle un réglage incomplet de la boucle",
+      "footerSource": "Analyse critique des régimes transitoires et hypothèses du modèle",
+      "notes": "L'intégrité d'ingénierie impose de mettre en avant les limites du modèle. Le dépassement confirmé en S2 (5,64 MW contre 5,00 MW visés, soit +12,8 % calculés) indique que le régulateur de calage et le limiteur de puissance n'écrêtent pas suffisamment juste au-dessus du vent nominal (12,0 m/s). S'ajoutent trois limites structurelles : modèle mécanique à 1 masse (ignore les modes de torsion), convertisseurs RSC/GSC non modélisés en détail, et absence de validation quantitative directe contre le benchmark FAST/OpenFAST de Jonkman et al.",
+      "props": {
+        "highlightAlert": {
+          "badge": "Dépassement S2",
+          "tone": "negative",
+          "value": "5,64 MW",
+          "delta": "+12,8 % au-dessus de la cible",
+          "targetLabel": "Puissance nominale visée",
+          "targetValue": "5,00 MW",
+          "detail": "À 12,0 m/s, l'angle β (~1,4°) reste insuffisant pour ramener la puissance exportée à 5,00 MW."
+        },
+        "limitations": [
+          {
+            "title": "Absence de limitation active stricte à 5 MW",
+            "status": "À corriger",
+            "tone": "negative",
+            "detail": "Zone de transition 11,4–12,5 m/s sensible au gain du pitch."
+          },
+          {
+            "title": "Transmission mécanique simplifiée (1 masse)",
+            "status": "Hypothèse",
+            "tone": "caution",
+            "detail": "Néglige les oscillations de torsion arbre lent / arbre rapide."
+          },
+          {
+            "title": "Convertisseurs RSC/GSC non détaillés",
+            "status": "Hors périmètre",
+            "tone": "caution",
+            "detail": "Dynamique bus DC, harmoniques et tenue aux creux non modélisés."
+          },
+          {
+            "title": "Validation externe NREL/FAST non effectuée",
+            "status": "En attente",
+            "tone": "baseline",
+            "detail": "Comparaison quantitative requise face au rapport Jonkman (2009)."
+          }
+        ]
+      }
+    },
+    {
+      "id": "s09-conclusion",
+      "pattern": "15-conclusion-next-steps",
+      "kicker": "06 / Conclusions & perspectives",
+      "title": "Un modèle fonctionnel prêt pour l'écrêtage actif et la validation NREL",
+      "footerSource": "Modélisation électromécanique NREL 5 MW DFIG · ENSA Al Hoceïma",
+      "notes": "Conclusion structurée en deux volets : les acquis validés (chaîne électromécanique complète NREL 5 MW–DFIG opérationnelle sous MATLAB/Simulink, régulation efficace à 15 m/s) et la feuille de route technique priorisée en trois étapes concrètes : (1) implémenter une limitation active de puissance à 5,0 MW en zone de transition S2, (2) intégrer les convertisseurs RSC/GSC et le bus DC, et (3) valider les transitoires face aux données de référence Jonkman/NREL.",
+      "props": {
+        "achievementsBadge": "Acquis vérifiés",
+        "achievements": [
+          {
+            "title": "Chaîne électromécanique complète",
+            "detail": "Couplage aérodynamique, transmission G = 97 et DFIG en repère d-q sous Simulink."
+          },
+          {
+            "title": "Régulation validée par vent fort",
+            "detail": "Stabilisation autour de 5,00 MW en S3 et S4 avec calage β ≈ 10,4°–10,5°."
+          },
+          {
+            "title": "Diagnostic clair des écarts",
+            "detail": "Identification précise du dépassement S2 (5,64 MW) et des hypothèses limitantes."
+          }
+        ],
+        "roadmapBadge": "Prochaines étapes",
+        "roadmap": [
+          {
+            "step": "01",
+            "tone": "negative",
+            "title": "Limitation active stricte à 5,0 MW",
+            "target": "Réajuster le gain pitch et la saturation couple en zone 11,4–12,5 m/s."
+          },
+          {
+            "step": "02",
+            "tone": "teal",
+            "title": "Modélisation détaillée RSC / GSC",
+            "target": "Ajouter la boucle bus DC, le contrôle vectoriel statorique et les pertes."
+          },
+          {
+            "step": "03",
+            "tone": "positive",
+            "title": "Validation croisée NREL / OpenFAST",
+            "target": "Quantifier les écarts transitoires face au benchmark Jonkman et al. (2009)."
+          }
+        ],
+        "closingTakeaway": "Prochaine priorité : supprimer le dépassement +12,8 % en S2 avant l'intégration des convertisseurs de puissance."
+      }
+    }
+  ]
+}

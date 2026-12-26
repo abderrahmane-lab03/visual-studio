@@ -1,0 +1,50 @@
+{
+  "id": "scientific-monograph",
+  "name": "MIT / Nature Scientific Monograph",
+  "description": "Ultra-clean pure white canvas, full-width publication figures with direct marginalia, muted indigo/slate palette, and zero unnecessary card chrome.",
+  "defaultSurface": "light",
+  "pacing": "figure-first-light",
+  "colors": {
+    "canvas": "FFFFFF",
+    "canvasWhite": "FFFFFF",
+    "surface": "FFFFFF",
+    "surfaceSubtle": "F8FAFC",
+    "surfaceTint": "EEF2FF",
+    "border": "CBD5E1",
+    "borderSubtle": "E2E8F0",
+    "textPrimary": "0F172A",
+    "textSecondary": "334155",
+    "textMuted": "64748B",
+    "textCaption": "64748B",
+    "accentPrimary": "3730A3",
+    "accentPrimaryLight": "EEF2FF",
+    "accentTeal": "0F766E",
+    "accentTealLight": "F0FDFA",
+    "semanticPositive": "15803D",
+    "semanticPositiveLight": "F0FDF4",
+    "semanticNegative": "B91C1C",
+    "semanticNegativeLight": "FEF2F2",
+    "semanticCaution": "B45309",
+    "semanticCautionLight": "FFFBEB",
+    "semanticBaseline": "475569",
+    "semanticBaselineLight": "F1F5F9",
+    "chartGrid": "E2E8F0",
+    "chartAxis": "475569"
+  },
+  "darkSurface": {
+    "canvas": "11131F",
+    "surface": "1B1E30",
+    "surfaceSubtle": "151827",
+    "border": "313652",
+    "borderSubtle": "252940",
+    "textPrimary": "F8FAFC",
+    "textSecondary": "CBD5E1",
+    "textMuted": "94A3B8",
+    "textCaption": "94A3B8"
+  },
+  "surfaces": {
+    "cardRadiusIn": 0.04,
+    "cardBorderPt": 0.5,
+    "dropShadow": false
+  }
+}

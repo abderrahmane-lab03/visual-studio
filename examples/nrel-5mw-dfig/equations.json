@@ -1,0 +1,26 @@
+[
+  {
+    "id": "eq_p_wind",
+    "latex": "P_{\\mathrm{vent}} = \\frac{1}{2}\\,\\rho\\,A\\,v^{3}",
+    "fontsize": 26,
+    "color": "#1D1D1F"
+  },
+  {
+    "id": "eq_p_aero",
+    "latex": "P_{\\mathrm{a\\acute{e}ro}} = \\frac{1}{2}\\,\\rho\\,A\\,v^{3}\\,C_{p}(\\lambda,\\beta)",
+    "fontsize": 26,
+    "color": "#0071E3"
+  },
+  {
+    "id": "eq_lambda",
+    "latex": "\\lambda = \\frac{R\\,\\omega_{r}}{v}",
+    "fontsize": 32,
+    "color": "#1D1D1F"
+  },
+  {
+    "id": "eq_slip",
+    "latex": "s = \\frac{\\omega_{s} - \\omega_{g}}{\\omega_{s}}",
+    "fontsize": 22,
+    "color": "#0A7E8C"
+  }
+]

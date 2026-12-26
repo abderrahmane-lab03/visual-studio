@@ -1,0 +1,219 @@
+{
+  "meta": {
+    "title": "Optimisation énergétique d'un système de pompage surdimensionné",
+    "subtitle": "Audit hydraulique, lois de similitude et conversion 6 pôles — Complexe industriel Y-12",
+    "language": "fr",
+    "author": "EL HAIMAR Abderrahmane",
+    "supervisor": "Pr. SAIDI HASSANI ALAOUI Mohamed",
+    "institution": "Complexe industriel Y-12 (Oak Ridge, TN)",
+    "date": "2026–2027",
+    "mode": "industrial-energy-audit",
+    "theme": "industrial-contrast",
+    "requirePlan": false,
+    "targetDurationMin": 12,
+    "provenanceFile": "provenance.json"
+  },
+  "slides": [
+    {
+      "id": "y01-cover",
+      "pattern": "custom",
+      "renderer": "industrialCover",
+      "surface": "light",
+      "title": "Optimisation énergétique d'un système de pompage surdimensionné",
+      "subtitle": "Réduction de 60 % de la puissance électrique par conversion 6 pôles sans perte de débit procédé",
+      "notes": "Couverture en mode audit énergétique industriel (thème industrial-contrast, fond sombre). Présenter le contexte du Complexe Y-12 : boucle primaire d'eau déminéralisée exploitée en continu 8 760 h/an avec une pompe centrifuge de 350 hp fortement surdimensionnée.",
+      "props": {
+        "eyebrow": "Audit énergétique industriel · Complexe Y-12",
+        "imageSlot": {
+          "badge": "Image à insérer",
+          "title": "Photo réelle du groupe motopompe centrifuge 350 hp (boucle primaire Y-12)",
+          "searchHint": "industrial centrifugal pump 350 hp cooling loop",
+          "ratio": "4:3 · ≥ 1200 px"
+        },
+        "metaItems": [
+          { "label": "Site étudié", "value": "Complexe Y-12 (Oak Ridge, TN)" },
+          { "label": "Auteur", "value": "EL HAIMAR Abderrahmane" },
+          { "label": "Encadrant", "value": "Pr. SAIDI HASSANI ALAOUI Mohamed" }
+        ]
+      }
+    },
+    {
+      "id": "y02-problem-flow",
+      "pattern": "custom",
+      "renderer": "baselineFlow",
+      "surface": "light",
+      "kicker": "Diagnostic initial",
+      "title": "Le surdimensionnement impose un laminage permanent de 227 ft",
+      "footerSource": "Audit terrain boucle primaire Y-12 · Fonctionnement continu 8 760 h/an",
+      "notes": "Chaîne de cause à effet du gaspillage énergétique : la pompe nominale de 3 700 gpm (840 m³/h) fonctionne en réalité à 1 200 gpm (272,5 m³/h), soit 32 % de son débit nominal. La vanne de laminage dissipe 227 ft de hauteur manométrique, portant la puissance électrique à 154 kW en continu.",
+      "props": {
+        "steps": [
+          {
+            "title": "Pompe 350 hp",
+            "detail": "Débit nominal 840 m³/h (3 700 gpm) à 1 785 tr/min.",
+            "tone": "baseline"
+          },
+          {
+            "title": "Besoin limité",
+            "detail": "Le procédé ne requiert que 272,5 m³/h (32 % du nominal).",
+            "tone": "primary"
+          },
+          {
+            "title": "Laminage vanne",
+            "detail": "Étranglement permanent dissipant ΔH = 227 ft de pression.",
+            "tone": "negative"
+          },
+          {
+            "title": "Coût & usure",
+            "detail": "154 kW absorbés, 72 848 $/an et ruptures de garnitures.",
+            "tone": "caution"
+          }
+        ]
+      }
+    },
+    {
+      "id": "y03-hq-diagnostic",
+      "pattern": "custom",
+      "renderer": "hqDiagnostic",
+      "surface": "light",
+      "kicker": "Courbe caractéristique H(Q)",
+      "title": "Passer de 4 à 6 pôles supprime 205 ft de perte par laminage",
+      "footerSource": "Lois de similitude hydraulique (N₂/N₁ = 1 190 / 1 785 = 2/3) · Débit constant 1 200 gpm",
+      "notes": "Lecture directe de la courbe H(Q) : en abaissant la vitesse de rotation de 33,3 % (de 1 785 à 1 190 tr/min via un moteur 6 pôles de 125 hp), la hauteur manométrique suit le carré de la vitesse (H₂/H₁ ≈ 4/9) et chute de 367 ft à 162 ft tout en maintenant exactement le débit de 1 200 gpm.",
+      "props": {
+        "visualPath": "figures/y12_hq_curves.png",
+        "leadStat": {
+          "value": "−205 ft",
+          "label": "de laminage supprimé sans modifier la roue",
+          "tone": "positive"
+        },
+        "points": [
+          {
+            "title": "Loi de similitude (N²)",
+            "detail": "Réduire N de 33,3 % abaisse la HMT de 367 ft à 162 ft.",
+            "tone": "primary"
+          },
+          {
+            "title": "Rendement amélioré",
+            "detail": "Le point de fonctionnement se rapproche du BEP : η passe de 57,3 % à 62,3 %.",
+            "tone": "positive"
+          },
+          {
+            "title": "Débit garanti",
+            "detail": "Le refroidissement procédé reste strictement assuré à 272,5 m³/h.",
+            "tone": "teal"
+          }
+        ]
+      }
+    },
+    {
+      "id": "y04-contrast-comparison",
+      "pattern": "custom",
+      "renderer": "beforeAfterContrast",
+      "surface": "light",
+      "title": "Comparaison directe : Baseline 4 pôles contre solution retenue 6 pôles",
+      "footerSource": "Campagne de mesures sur site Y-12 · Tarif électrique 0,054 $/kWh",
+      "notes": "Comparaison visuelle à fort contraste entre l'état initial surdimensionné (à gauche, fond sombre) et la configuration optimisée 6 pôles (à droite, fond clair). Chaque indicateur clé — puissance, HMT, vitesse et facture annuelle — diminue massivement sans compromettre la fiabilité.",
+      "props": {
+        "left": {
+          "badge": "Baseline 4 pôles",
+          "tone": "negative",
+          "title": "État initial surdimensionné",
+          "metrics": [
+            { "value": "154,0 kW", "label": "Puissance électrique mesurée en continu" },
+            { "value": "367 ft (184 psig)", "label": "Hauteur manométrique & pression refoulement" },
+            { "value": "1 785 tr/min", "label": "Moteur 350 hp · rendement pompe 57,3 %" },
+            { "value": "72 848 $/an", "label": "Consommation annuelle de 1 349 MWh/an" }
+          ]
+        },
+        "right": {
+          "badge": "Solution 6 pôles",
+          "tone": "positive",
+          "title": "État optimisé validé sur site",
+          "metrics": [
+            { "value": "62,0 kW", "label": "Puissance mesurée (−92,0 kW, soit −60 %)" },
+            { "value": "162 ft (95 psig)", "label": "HMT ajustée (−205 ft de laminage supprimé)" },
+            { "value": "1 190 tr/min", "label": "Moteur 125 hp · rendement pompe 62,3 %" },
+            { "value": "29 349 $/an", "label": "Consommation réduite à 543 MWh/an" }
+          ]
+        }
+      }
+    },
+    {
+      "id": "y05-savings-climax",
+      "pattern": "custom",
+      "renderer": "savingsClimax",
+      "surface": "light",
+      "title": "Réduction mesurée de 60 % de la puissance électrique",
+      "footerSource": "Résultats vérifiés sur site après conversion 6 pôles (CAPEX 12 000 $)",
+      "notes": "Diapositive d'impact central sur fond sombre : un seul chiffre dominant (−60 %) appuyé par les trois indicateurs économiques et énergétiques vérifiés sur site (806 MWh/an économisés, 43 499 $/an de gain sur facture et un temps de retour sur investissement d'environ 3 mois pour 12 000 $ investis).",
+      "props": {
+        "eyebrow": "Impact énergétique & financier validé sur site",
+        "statement": "−60 %",
+        "substatement": "de puissance électrique absorbée en marche continue (154 kW → 62 kW)",
+        "metrics": [
+          { "value": "−806 MWh/an", "label": "Énergie électrique économisée", "tone": "primary" },
+          { "value": "−43 499 $/an", "label": "Réduction annuelle de facture", "tone": "positive" },
+          { "value": "≈ 3 mois", "label": "Retour sur investissement (12 000 $)", "tone": "caution" }
+        ]
+      }
+    },
+    {
+      "id": "y06-field-validation",
+      "pattern": "custom",
+      "renderer": "fieldValidation",
+      "surface": "light",
+      "kicker": "Validation expérimentale",
+      "title": "Les mesures terrain confirment exactement la prédiction par similitude",
+      "footerSource": "Mesures comparées pompe témoin (4 pôles) vs pompe modifiée (6 pôles)",
+      "notes": "Validation expérimentale remarquable : la vitesse mesurée (1 190 tr/min), la pression de refoulement (95 psig), la HMT (162 ft) et la puissance absorbée (62,0 kW) coïncident avec les prédictions des lois de similitude sans écart significatif.",
+      "props": {
+        "stats": [
+          { "value": "1 190 tr/min", "label": "Vitesse mesurée = théorie", "tone": "primary" },
+          { "value": "95 psig", "label": "Refoulement (vs 184 psig)", "tone": "teal" },
+          { "value": "162 ft", "label": "HMT réelle (49,4 m)", "tone": "positive" },
+          { "value": "62,0 kW", "label": "Puissance mesurée = théorie", "tone": "positive" }
+        ],
+        "visualPath": "figures/y12_validation_bars.png"
+      }
+    },
+    {
+      "id": "y07-closing",
+      "pattern": "custom",
+      "renderer": "industrialClosing",
+      "surface": "light",
+      "kicker": "Conclusion & enseignements",
+      "title": "Une intervention simple résout simultanément quatre enjeux industriels",
+      "footerSource": "Audit énergétique Y-12 · Retour d'expérience ingénierie",
+      "notes": "Conclusion structurée en quatre colonnes éditoriales sur fond sombre (zéro carte répétitive) résumant les quatre bénéfices simultanés : énergétique (−60 %), économique (ROI ~3 mois), mécanique (arrêt des ruptures de garnitures mécaniques) et HSE (suppression du bruit excessif et retrait de l'obligation d'EPI auditif).",
+      "props": {
+        "columns": [
+          {
+            "index": "01",
+            "tone": "positive",
+            "title": "Énergétique",
+            "detail": "−60 % de puissance absorbée et −806 MWh/an sans variateur électronique coûteux."
+          },
+          {
+            "index": "02",
+            "tone": "primary",
+            "title": "Économique",
+            "detail": "Investissement limité à 12 000 $ amorti en environ 3 mois grâce à −43 499 $/an."
+          },
+          {
+            "index": "03",
+            "tone": "caution",
+            "title": "Mécanique",
+            "detail": "Baisse de pression de 184 à 95 psig mettant fin aux ruptures répétées de garnitures."
+          },
+          {
+            "index": "04",
+            "tone": "teal",
+            "title": "Sécurité & HSE",
+            "detail": "Réduction drastique du bruit hydraulique permettant le retrait des EPI auditifs."
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "id": "swiss-editorial",
+  "name": "Swiss Technical Monograph",
+  "description": "Warm alabaster editorial grid with bold asymmetric typography, razor-sharp black hairlines, minimal boxes, and vivid Swiss vermilion accent.",
+  "defaultSurface": "light",
+  "pacing": "editorial-minimal",
+  "colors": {
+    "canvas": "FAF9F6",
+    "canvasWhite": "FAF9F6",
+    "surface": "FFFFFF",
+    "surfaceSubtle": "F3F1EC",
+    "surfaceTint": "FBECEC",
+    "border": "1C1917",
+    "borderSubtle": "D6D3CD",
+    "textPrimary": "111111",
+    "textSecondary": "44403C",
+    "textMuted": "78716C",
+    "textCaption": "78716C",
+    "accentPrimary": "D92B2B",
+    "accentPrimaryLight": "FDECEC",
+    "accentTeal": "0F766E",
+    "accentTealLight": "E6F5F3",
+    "semanticPositive": "15803D",
+    "semanticPositiveLight": "E9F7EE",
+    "semanticNegative": "D92B2B",
+    "semanticNegativeLight": "FDECEC",
+    "semanticCaution": "B45309",
+    "semanticCautionLight": "FEF3E2",
+    "semanticBaseline": "57534E",
+    "semanticBaselineLight": "EFECE6",
+    "chartGrid": "E7E5E0",
+    "chartAxis": "57534E"
+  },
+  "darkSurface": {
+    "canvas": "141312",
+    "surface": "1E1C1A",
+    "surfaceSubtle": "191716",
+    "border": "44403C",
+    "borderSubtle": "292524",
+    "textPrimary": "FAF9F6",
+    "textSecondary": "D6D3D1",
+    "textMuted": "A8A29E",
+    "textCaption": "A8A29E"
+  },
+  "surfaces": {
+    "cardRadiusIn": 0.0,
+    "cardBorderPt": 0.75,
+    "dropShadow": false
+  }
+}

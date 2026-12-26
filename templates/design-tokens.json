@@ -1,0 +1,96 @@
+{
+  "meta": {
+    "name": "Visual Studio — Apple Keynote Engineering Design System",
+    "version": "1.0.0",
+    "aspectRatio": "16:9",
+    "slideWidthIn": 13.333,
+    "slideHeightIn": 7.5
+  },
+  "grid": {
+    "marginX": 0.65,
+    "marginTop": 0.45,
+    "marginBottom": 0.35,
+    "contentWidth": 12.033,
+    "columns": 12,
+    "gutter": 0.2,
+    "headerZone": {
+      "kickerY": 0.38,
+      "kickerH": 0.24,
+      "titleY": 0.64,
+      "titleH": 0.68,
+      "dividerY": 1.38
+    },
+    "bodyZone": {
+      "y": 1.52,
+      "h": 5.32,
+      "maxY": 6.84
+    },
+    "footerZone": {
+      "y": 7.02,
+      "h": 0.3,
+      "lineY": 6.96
+    }
+  },
+  "colors": {
+    "canvas": "F5F5F7",
+    "canvasWhite": "FFFFFF",
+    "surface": "FFFFFF",
+    "surfaceSubtle": "FBFBFD",
+    "surfaceTint": "EEF4FC",
+    "border": "D2D2D7",
+    "borderSubtle": "E5E5EA",
+    "textPrimary": "1D1D1F",
+    "textSecondary": "515154",
+    "textMuted": "6E6E73",
+    "textCaption": "86868B",
+    "accentPrimary": "0071E3",
+    "accentPrimaryLight": "E8F2FC",
+    "accentTeal": "0A7E8C",
+    "accentTealLight": "E6F4F6",
+    "semanticPositive": "1D8348",
+    "semanticPositiveLight": "EAF6EE",
+    "semanticNegative": "C93B3B",
+    "semanticNegativeLight": "FCECEC",
+    "semanticCaution": "B76E00",
+    "semanticCautionLight": "FDF4E3",
+    "semanticBaseline": "6E6E73",
+    "semanticBaselineLight": "F0F0F3",
+    "chartGrid": "E5E5EA",
+    "chartAxis": "86868B"
+  },
+  "typography": {
+    "fontFamily": "Segoe UI",
+    "fontFallbacks": ["Aptos", "Segoe UI", "Inter", "Calibri"],
+    "monoFont": "Consolas",
+    "mathFont": "Cambria Math",
+    "sizesPt": {
+      "coverTitle": 36,
+      "coverSubtitle": 16,
+      "heroKpi": 46,
+      "kpiValue": 30,
+      "slideTitle": 24,
+      "kicker": 10,
+      "subtitle": 13,
+      "cardTitle": 13.5,
+      "body": 11.5,
+      "tableHeader": 10.5,
+      "tableCell": 10.5,
+      "badge": 9.5,
+      "footer": 8.5
+    }
+  },
+  "surfaces": {
+    "cardRadiusIn": 0.12,
+    "cardBorderPt": 0.75,
+    "dropShadow": false,
+    "maxProseWordsPerBlock": 12
+  },
+  "academicHeader": {
+    "leftLogo": "references/logo/uae logo.png",
+    "rightLogo": "references/logo/ensah logo.png",
+    "university": "Université Abdelmalek Essaadi",
+    "school": "École Nationale des Sciences Appliquées d'Al Hoceïma",
+    "department": "Département : Génie Civil, Énergétique et Environnement",
+    "program": "Filière : Génie Énergétique et Énergies Renouvelables"
+  }
+}

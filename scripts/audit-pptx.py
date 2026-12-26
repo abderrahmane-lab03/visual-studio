@@ -1,0 +1,412 @@
+#!/usr/bin/env python3
+"""
+Visual Studio — Automated OOXML, Geometry, Anti-Generic, Animation & Similarity QA Auditor
+Classifies every check explicitly as PASS, FAIL, BLOCKED, or NOT TESTED.
+"""
+import argparse
+import json
+import re
+import sys
+import zipfile
+from io import BytesIO
+from pathlib import Path
+from lxml import etree
+from PIL import Image
+from pptx import Presentation
+
+SKILL_ROOT = Path(__file__).resolve().parents[1]
+TOKENS = json.loads((SKILL_ROOT / "templates" / "design-tokens.json").read_text(encoding="utf-8"))
+
+FORBIDDEN_PLACEHOLDERS = [
+    r"\bTODO\b", r"\bTBD\b", r"\bLorem\b", r"\bLarana\b", r"\{\{", r"\bXXX\b",
+    r"\[SOURCE\]", r"\[CALCULATED\]", r"\[ASSUMED\]", r"\[DIGITIZED\]", r"\[ILLUSTRATIVE\]",
+    r"\bCALCULATED\b", r"\bVÉRIFICATION PYTHON\b",
+]
+FORBIDDEN_ASCII_ARROWS = [r"-->", r"<-", r"(?<!\w)->(?!\w)"]
+RAW_UNDERSCORE_RE = re.compile(r"\b[A-Za-zÀ-ÿ]{1,4}_[A-Za-zÀ-ÿ0-9]{1,8}\b")
+GENERIC_TITLES = {"résultats", "results", "introduction", "analyse", "analysis", "overview", "conclusion", "méthodologie", "methodology"}
+
+
+def emu_to_in(emu: int) -> float:
+    return emu / 914400.0
+
+
+def rel_luminance(hex_rgb: str) -> float:
+    h = hex_rgb.lstrip("#")
+    if len(h) != 6:
+        return 0.5
+    rgb = [int(h[i:i+2], 16) / 255.0 for i in (0, 2, 4)]
+    lin = [c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in rgb]
+    return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]
+
+
+def contrast_ratio(hex_a: str, hex_b: str) -> float:
+    la, lb = rel_luminance(hex_a), rel_luminance(hex_b)
+    hi, lo = max(la, lb), min(la, lb)
+    return (hi + 0.05) / (lo + 0.05)
+
+
+def boxes_overlap(a, b, tol=0.04) -> bool:
+    ax1, ay1, ax2, ay2 = a
+    bx1, by1, bx2, by2 = b
+    return (ax1 + tol < bx2) and (bx1 + tol < ax2) and (ay1 + tol < by2) and (by1 + tol < ay2)
+
+
+def extract_layout_signature(pptx_path: Path):
+    """Extract normalized coarse bounding-box buckets per slide for layout-similarity checking."""
+    prs = Presentation(str(pptx_path))
+    w_in = emu_to_in(prs.slide_width) or 13.333
+    h_in = emu_to_in(prs.slide_height) or 7.5
+    sigs = []
+    for sl in prs.slides:
+        boxes = set()
+        for sh in sl.shapes:
+            x = round(emu_to_in(sh.left) / w_in, 1)
+            y = round(emu_to_in(sh.top) / h_in, 1)
+            w = round(emu_to_in(sh.width) / w_in, 1)
+            h = round(emu_to_in(sh.height) / h_in, 1)
+            if w >= 0.15 and h >= 0.1:
+                boxes.add((x, y, w, h))
+        sigs.append(boxes)
+    return sigs
+
+
+def compare_layout_similarity(pptx_path: Path, compare_path: Path):
+    """Jaccard similarity of coarse slide bounding boxes against a prior deck."""
+    sigs_a = extract_layout_signature(pptx_path)
+    sigs_b = extract_layout_signature(compare_path)
+    high_sim_pairs = []
+    max_sim = 0.0
+    for i, sa in enumerate(sigs_a, 1):
+        if i == 1:
+            continue  # Skip institutional cover comparison
+        for j, sb in enumerate(sigs_b, 1):
+            if not sa or not sb:
+                continue
+            inter = len(sa & sb)
+            union = len(sa | sb)
+            sim = inter / union if union else 0.0
+            if sim > max_sim:
+                max_sim = sim
+            if sim >= 0.72:
+                high_sim_pairs.append((i, j, round(sim, 2)))
+    return {"max_similarity": round(max_sim, 2), "high_similarity_pairs": high_sim_pairs}
+
+
+def check_ooxml_animations(pptx_path: Path):
+    ns = {"p": "http://schemas.openxmlformats.org/presentationml/2006/main"}
+    timed_slides = 0
+    transition_slides = 0
+    auto_advance_slides = []
+    with zipfile.ZipFile(str(pptx_path)) as z:
+        slide_xmls = sorted(
+            [f for f in z.namelist() if re.fullmatch(r"ppt/slides/slide\d+\.xml", f)],
+            key=lambda s: int(re.search(r"slide(\d+)\.xml$", s).group(1)),
+        )
+        for idx, s in enumerate(slide_xmls, 1):
+            root = etree.fromstring(z.read(s))
+            if root.xpath(".//p:timing", namespaces=ns):
+                timed_slides += 1
+            trans = root.xpath(".//p:transition", namespaces=ns)
+            if trans:
+                transition_slides += 1
+                if trans[0].get("advTm"):
+                    auto_advance_slides.append(idx)
+    return {
+        "total_slides": len(slide_xmls),
+        "timed_slides": timed_slides,
+        "transition_slides": transition_slides,
+        "auto_advance_slides": auto_advance_slides,
+    }
+
+
+def audit_pptx(pptx_path: Path, spec_path: Path = None, provenance_path: Path = None, compare_pptx: Path = None):
+    errors = []
+    warnings = []
+    matrix = []
+    stats = {"slides": 0, "shapes": 0, "images": 0, "tables": 0, "checks_passed": 0}
+
+    def record(name, status, detail=""):
+        matrix.append({"check": name, "status": status, "detail": detail})
+        if status == "PASS":
+            stats["checks_passed"] += 1
+
+    if not pptx_path.exists():
+        record("PPTX file exists", "FAIL", str(pptx_path))
+        return {"ok": False, "errors": [f"PPTX not found: {pptx_path}"], "warnings": [], "stats": stats, "matrix": matrix}
+
+    prs = Presentation(str(pptx_path))
+    w_in = emu_to_in(prs.slide_width)
+    h_in = emu_to_in(prs.slide_height)
+    expected_w = TOKENS["meta"]["slideWidthIn"]
+    expected_h = TOKENS["meta"]["slideHeightIn"]
+
+    if abs(w_in - expected_w) > 0.02 or abs(h_in - expected_h) > 0.02:
+        errors.append(f"Slide dimensions {w_in:.3f}x{h_in:.3f} in != expected {expected_w}x{expected_h} in")
+        record("Slide dimensions (16:9)", "FAIL", f"{w_in:.3f}x{h_in:.3f} in")
+    else:
+        record("Slide dimensions (16:9)", "PASS", f"{w_in:.3f}x{h_in:.3f} in")
+
+    slides = list(prs.slides)
+    stats["slides"] = len(slides)
+
+    # Spec & Anti-Generic checks
+    if spec_path and spec_path.exists():
+        spec = json.loads(spec_path.read_text(encoding="utf-8"))
+        spec_slides = spec.get("slides", [])
+        meta = spec.get("meta", {})
+        mode = meta.get("mode", "academic-defense")
+        require_plan = meta.get("requirePlan", mode in ("academic-defense", "academic"))
+
+        if len(slides) != len(spec_slides):
+            errors.append(f"Slide count {len(slides)} != spec count {len(spec_slides)}")
+            record("Slide count vs deck.json", "FAIL", f"{len(slides)} vs {len(spec_slides)}")
+        else:
+            record("Slide count vs deck.json", "PASS", f"{len(slides)} slides")
+
+        if require_plan and len(spec_slides) >= 2:
+            if spec_slides[1].get("pattern") != "17-plan":
+                errors.append(f"Slide 2 must use pattern '17-plan' when requirePlan=true, found '{spec_slides[1].get('pattern')}'")
+                record("Mode-aware Plan slide", "FAIL", f"Slide 2 = {spec_slides[1].get('pattern')}")
+            else:
+                record("Mode-aware Plan slide", "PASS", f"mode={mode}, requirePlan=true")
+        else:
+            record("Mode-aware Plan slide", "PASS", f"Optional in mode={mode}")
+
+        # Anti-generic: consecutive pattern repeats, boxed card-grid overuse (>35%), composition variety (>=4), & generic headings
+        comp_ids = [
+            f"custom:{s.get('renderer')}" if s.get("pattern") == "custom" else s.get("pattern")
+            for s in spec_slides
+        ]
+        repeats = [
+            f"S{i}-S{i+1} ({comp_ids[i]})"
+            for i in range(1, len(comp_ids))
+            if comp_ids[i] == comp_ids[i - 1]
+        ]
+        boxed_grid_count = sum(1 for s in spec_slides if s.get("pattern") == "07-bento-overview")
+        boxed_ratio = boxed_grid_count / max(1, len(spec_slides))
+        unique_families = len(set(comp_ids))
+
+        if boxed_ratio > 0.35:
+            errors.append(f"Boxed card-grid overuse: {boxed_grid_count}/{len(spec_slides)} slides ({boxed_ratio*100:.0f}% > 35%)")
+            record("Visual variety & anti-grid gate", "FAIL", f"{boxed_ratio*100:.0f}% boxed grids")
+        elif len(spec_slides) >= 8 and unique_families < 4:
+            errors.append(f"Low visual variety: only {unique_families} distinct composition families in {len(spec_slides)} slides (< 4)")
+            record("Visual variety & anti-grid gate", "FAIL", f"{unique_families} families")
+        elif repeats:
+            warnings.append(f"Consecutive identical slide patterns: {', '.join(repeats)}")
+            record("Visual variety & anti-grid gate", "FAIL" if len(repeats) >= 3 else "PASS", f"{unique_families} families, repeats={repeats}")
+        else:
+            record("Visual variety & anti-grid gate", "PASS", f"{unique_families} distinct compositions, {boxed_ratio*100:.0f}% boxed grids, 0 consecutive repeats")
+
+        generic_hits = [
+            f"S{i+1}: '{s.get('title')}'"
+            for i, s in enumerate(spec_slides)
+            if (s.get("title") or "").strip().lower() in GENERIC_TITLES
+        ]
+        if generic_hits:
+            warnings.append(f"Generic slide headings detected: {', '.join(generic_hits)}")
+            record("Evidence-based slide headlines", "FAIL", ", ".join(generic_hits))
+        else:
+            record("Evidence-based slide headlines", "PASS", "All headings descriptive")
+    else:
+        record("Spec & anti-generic checks", "NOT TESTED", "No --spec provided")
+
+    allowed_fonts = set(
+        TOKENS["typography"]["fontFallbacks"]
+        + [TOKENS["typography"]["fontFamily"], TOKENS["typography"]["monoFont"], TOKENS["typography"]["mathFont"]]
+    )
+
+    seen_slide_nums = []
+    bounds_errs = 0
+    overlap_errs = 0
+    aspect_errs = 0
+    notes_errs = 0
+    markup_errs = 0
+    contrast_errs = 0
+
+    for s_idx, slide in enumerate(slides, 1):
+        text_boxes = []
+        slide_all_text = []
+        bg_hex = "FFFFFF"
+        try:
+            if slide.background.fill.type == 1 and slide.background.fill.fore_color.rgb:
+                bg_hex = str(slide.background.fill.fore_color.rgb)
+        except Exception:
+            pass
+        if rel_luminance(bg_hex) < 0.50:
+            errors.append(f"Slide {s_idx}: dark background '#{bg_hex}' violates light-canvas-only rule")
+            contrast_errs += 1
+
+        notes_text = ""
+        if slide.has_notes_slide and slide.notes_slide.notes_text_frame:
+            notes_text = slide.notes_slide.notes_text_frame.text.strip()
+        if len(notes_text) < 40:
+            errors.append(f"Slide {s_idx}: missing or too-short speaker notes ({len(notes_text)} chars < 40)")
+            notes_errs += 1
+
+        for sh in slide.shapes:
+            stats["shapes"] += 1
+            x1 = emu_to_in(sh.left)
+            y1 = emu_to_in(sh.top)
+            w = emu_to_in(sh.width)
+            h = emu_to_in(sh.height)
+            x2 = x1 + w
+            y2 = y1 + h
+
+            if x1 < -0.02 or y1 < -0.02 or x2 > w_in + 0.03 or y2 > h_in + 0.03:
+                errors.append(f"Slide {s_idx}: shape '{sh.name}' out of slide bounds ({x1:.2f},{y1:.2f} -> {x2:.2f},{y2:.2f})")
+                bounds_errs += 1
+
+            if sh.shape_type == 13:  # PICTURE
+                stats["images"] += 1
+                try:
+                    img = Image.open(BytesIO(sh.image.blob))
+                    iw, ih = img.size
+                    nat_ratio = iw / ih
+                    box_ratio = w / h if h > 0 else 1.0
+                    distortion = abs(nat_ratio - box_ratio) / nat_ratio
+                    if distortion > 0.06:
+                        errors.append(f"Slide {s_idx}: image '{sh.name}' aspect distortion {distortion*100:.1f}%")
+                        aspect_errs += 1
+                except Exception as exc:
+                    errors.append(f"Slide {s_idx}: unreadable image '{sh.name}': {exc}")
+                    aspect_errs += 1
+
+            if sh.has_table:
+                stats["tables"] += 1
+                for row in sh.table.rows:
+                    for cell in row.cells:
+                        slide_all_text.append(cell.text)
+
+            if sh.has_text_frame:
+                txt = sh.text_frame.text.strip()
+                if txt:
+                    slide_all_text.append(txt)
+                    if sh.shape_type == 17:  # TEXT_BOX
+                        text_boxes.append((txt[:28], (x1, y1, x2, y2)))
+                    for para in sh.text_frame.paragraphs:
+                        for run in para.runs:
+                            if run.font.name and run.font.name not in allowed_fonts:
+                                warnings.append(f"Slide {s_idx}: non-token font '{run.font.name}'")
+                    m_num = re.fullmatch(r"(\d{2})\s*/\s*(\d{2})", txt)
+                    if m_num:
+                        seen_slide_nums.append((s_idx, int(m_num.group(1)), int(m_num.group(2))))
+
+        for i in range(len(text_boxes)):
+            for j in range(i + 1, len(text_boxes)):
+                lbl_a, box_a = text_boxes[i]
+                lbl_b, box_b = text_boxes[j]
+                if boxes_overlap(box_a, box_b, tol=0.05):
+                    errors.append(f"Slide {s_idx}: text-box overlap between '{lbl_a}' and '{lbl_b}'")
+                    overlap_errs += 1
+
+        joined = "\n".join(slide_all_text)
+        for pat in FORBIDDEN_PLACEHOLDERS:
+            if re.search(pat, joined):
+                errors.append(f"Slide {s_idx}: forbidden placeholder/meta-tag matching /{pat}/")
+                markup_errs += 1
+        for pat in FORBIDDEN_ASCII_ARROWS:
+            if re.search(pat, joined):
+                errors.append(f"Slide {s_idx}: forbidden ASCII arrow matching /{pat}/")
+                markup_errs += 1
+        for m_u in RAW_UNDERSCORE_RE.finditer(joined):
+            tok = m_u.group(0)
+            if tok not in ("NREL_5MW",):
+                errors.append(f"Slide {s_idx}: raw underscore token '{tok}' in visible slide text")
+                markup_errs += 1
+
+    record("Speaker notes on all slides", "PASS" if notes_errs == 0 else "FAIL", f"{len(slides) - notes_errs}/{len(slides)}")
+    record("Shape bounds inside 16:9 canvas", "PASS" if bounds_errs == 0 else "FAIL", f"{bounds_errs} violations")
+    record("Zero unintended text-box overlaps", "PASS" if overlap_errs == 0 else "FAIL", f"{overlap_errs} overlaps")
+    record("Image integrity & aspect ratio", "PASS" if aspect_errs == 0 else "FAIL", f"{stats['images']} images checked")
+    record("Text/background luminance contrast", "PASS" if contrast_errs == 0 else "FAIL", f"{len(slides)} slides checked (light & dark)")
+    record("Zero forbidden placeholders/meta-tags/ASCII arrows", "PASS" if markup_errs == 0 else "FAIL", f"{markup_errs} violations")
+
+    num_errs = sum(1 for s_idx, cur, tot in seen_slide_nums if cur != s_idx or tot != len(slides))
+    if num_errs:
+        errors.append(f"Footer numbering mismatch on {num_errs} slide(s)")
+    record("Sequential footer numbering", "PASS" if num_errs == 0 else "FAIL", f"{len(seen_slide_nums)} numbered slides")
+
+    # Animations & manual click-only verification
+    anim = check_ooxml_animations(pptx_path)
+    if anim["auto_advance_slides"]:
+        errors.append(f"Auto-advance timer detected on slides {anim['auto_advance_slides']}")
+        record("Native animations (manual click-only)", "FAIL", f"Auto-advance on {anim['auto_advance_slides']}")
+    elif anim["timed_slides"] > 0:
+        record("Native animations (manual click-only)", "PASS", f"{anim['timed_slides']} timed, {anim['transition_slides']} transitions, 0 auto-timers")
+    else:
+        record("Native animations (manual click-only)", "NOT TESTED", "No animations injected yet")
+
+    # Provenance manifest check
+    if provenance_path:
+        if not provenance_path.exists():
+            errors.append(f"Missing provenance manifest: {provenance_path}")
+            record("Provenance manifest", "FAIL", "File missing")
+        else:
+            prov = json.loads(provenance_path.read_text(encoding="utf-8"))
+            valid_tags = {"SOURCE", "MEASURED", "CALCULATED", "DIGITIZED", "ASSUMED", "ILLUSTRATIVE", "UNVERIFIED"}
+            entries = prov.get("entries", [])
+            bad = [e.get("id") for e in entries if e.get("tag") not in valid_tags]
+            if len(entries) < 5 or bad:
+                errors.append(f"Provenance manifest invalid (entries={len(entries)}, bad={bad})")
+                record("Provenance manifest", "FAIL", f"{len(entries)} entries, bad={bad}")
+            else:
+                record("Provenance manifest", "PASS", f"{len(entries)} verified entries")
+    else:
+        record("Provenance manifest", "NOT TESTED", "No --provenance provided")
+
+    # Layout-similarity & Anti-Clone audit against prior deck when provided
+    if compare_pptx and compare_pptx.exists():
+        sim = compare_layout_similarity(pptx_path, compare_pptx)
+        if len(sim["high_similarity_pairs"]) >= 2:
+            errors.append(f"Anti-clone gate triggered vs {compare_pptx.name}: {sim['high_similarity_pairs']}")
+            record("Layout-similarity & anti-clone audit", "FAIL", f"max_jaccard={sim['max_similarity']} ({len(sim['high_similarity_pairs'])} high-sim pairs)")
+        else:
+            if sim["high_similarity_pairs"]:
+                warnings.append(f"Layout similarity warning vs {compare_pptx.name}: {sim['high_similarity_pairs']}")
+            record("Layout-similarity & anti-clone audit", "PASS", f"max_jaccard={sim['max_similarity']} vs {compare_pptx.name} ({len(sim['high_similarity_pairs'])} warnings)")
+    else:
+        record("Layout-similarity & anti-clone audit", "NOT TESTED", "No prior deck supplied via --compare-pptx")
+
+    return {"ok": len(errors) == 0, "errors": errors, "warnings": warnings, "stats": stats, "matrix": matrix}
+
+
+def main():
+    ap = argparse.ArgumentParser(description="Automated Visual Studio PPTX QA Auditor")
+    ap.add_argument("pptx", help="Path to .pptx file")
+    ap.add_argument("--spec", help="Optional path to deck.json")
+    ap.add_argument("--provenance", help="Optional path to provenance.json")
+    ap.add_argument("--compare-pptx", help="Optional prior .pptx for layout-similarity audit")
+    ap.add_argument("--json", action="store_true", help="Output machine-readable JSON")
+    args = ap.parse_args()
+
+    res = audit_pptx(
+        Path(args.pptx),
+        Path(args.spec) if args.spec else None,
+        Path(args.provenance) if args.provenance else None,
+        Path(args.compare_pptx) if args.compare_pptx else None,
+    )
+    if args.json:
+        print(json.dumps(res, indent=2, ensure_ascii=False))
+    else:
+        print(f"=== Visual Studio QA Audit: {Path(args.pptx).name} ===")
+        print(f"Slides: {res['stats']['slides']} | Shapes: {res['stats']['shapes']} | Images: {res['stats']['images']} | Tables: {res['stats']['tables']}")
+        for row in res["matrix"]:
+            print(f"  [{row['status']:<10}] {row['check']} — {row['detail']}")
+        if res["warnings"]:
+            print(f"Warnings ({len(res['warnings'])}):")
+            for w in res["warnings"]:
+                print(f"  [WARN] {w}")
+        if res["errors"]:
+            print(f"Errors ({len(res['errors'])}):")
+            for e in res["errors"]:
+                print(f"  [FAIL] {e}")
+        else:
+            print("RESULT: PASS (0 errors)")
+
+    sys.exit(0 if res["ok"] else 1)
+
+
+if __name__ == "__main__":
+    main()

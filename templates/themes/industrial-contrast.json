@@ -1,0 +1,39 @@
+{
+  "id": "industrial-contrast",
+  "name": "Industrial Crisp Light-Tonal Contrast",
+  "description": "High-clarity light industrial audit palette pairing pure white analytical slides with soft cool-ice tonal bands (#EDF2F7 / #E0F2FE) and strong steel-blue, emerald, and amber accents. Zero dark backgrounds.",
+  "defaultSurface": "light",
+  "pacing": "alternating-white-ice",
+  "colors": {
+    "canvas": "F8FAFC",
+    "canvasWhite": "FFFFFF",
+    "surface": "FFFFFF",
+    "surfaceSubtle": "EDF2F7",
+    "surfaceTint": "E0F2FE",
+    "border": "CBD5E1",
+    "borderSubtle": "E2E8F0",
+    "textPrimary": "0F172A",
+    "textSecondary": "334155",
+    "textMuted": "64748B",
+    "textCaption": "64748B",
+    "accentPrimary": "0284C7",
+    "accentPrimaryLight": "E0F2FE",
+    "accentTeal": "0F766E",
+    "accentTealLight": "CCFBF1",
+    "semanticPositive": "059669",
+    "semanticPositiveLight": "D1FAE5",
+    "semanticNegative": "DC2626",
+    "semanticNegativeLight": "FEE2E2",
+    "semanticCaution": "D97706",
+    "semanticCautionLight": "FEF3C7",
+    "semanticBaseline": "475569",
+    "semanticBaselineLight": "EDF2F7",
+    "chartGrid": "E2E8F0",
+    "chartAxis": "64748B"
+  },
+  "surfaces": {
+    "cardRadiusIn": 0.06,
+    "cardBorderPt": 0.75,
+    "dropShadow": false
+  }
+}

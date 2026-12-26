@@ -1,0 +1,22 @@
+{
+  "name": "visual-studio-skill",
+  "version": "2.0.0",
+  "description": "Visual Studio — Production-grade Antigravity skill for generating Apple Keynote-inspired, editable engineering PowerPoint (.pptx) decks with design intelligence, 9-domain vector diagrams, scientific verification, adaptive modes, and rehearsal coaching.",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "plan:demo": "node scripts/plan-deck.mjs --deck examples/nrel-5mw-dfig/deck.json --out examples/nrel-5mw-dfig/project-design-brief.json",
+    "diagrams": "python scripts/generate-diagrams.py --outdir assets/diagrams",
+    "verify:science": "python scripts/verify-science.py --provenance examples/nrel-5mw-dfig/provenance.json --summary examples/nrel-5mw-dfig/figures/verification-summary.json",
+    "rehearsal:demo": "python scripts/generate-rehearsal.py --deck examples/nrel-5mw-dfig/deck.json --provenance examples/nrel-5mw-dfig/provenance.json --out examples/nrel-5mw-dfig/rehearsal-guide.md --target-min 20",
+    "build:deck": "node scripts/build-deck.mjs",
+    "build:demo": "node scripts/build-deck.mjs examples/nrel-5mw-dfig/deck.json examples/nrel-5mw-dfig/NREL-5MW-DFIG-Demo.pptx",
+    "test:node": "node --test tests/patterns.test.mjs",
+    "test:py": "python -m unittest discover -s tests -p \"test_*.py\" -v",
+    "test:audit": "python scripts/audit-pptx.py examples/nrel-5mw-dfig/NREL-5MW-DFIG-Demo.pptx --spec examples/nrel-5mw-dfig/deck.json --provenance examples/nrel-5mw-dfig/provenance.json",
+    "test": "node --test tests/patterns.test.mjs && python -m unittest discover -s tests -p \"test_*.py\" -v"
+  },
+  "dependencies": {
+    "pptxgenjs": "^3.12.0"
+  }
+}

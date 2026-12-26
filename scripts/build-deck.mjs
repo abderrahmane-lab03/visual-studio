@@ -1,0 +1,167 @@
+#!/usr/bin/env node
+/**
+ * Visual Studio (v2.1) — Theme-Driven & Custom-Slide Editable PowerPoint Builder
+ * Loads base design tokens + project-design-brief.json + selected theme archetype,
+ * applies per-slide light/dark surface overrides, and dynamically executes either
+ * per-project bespoke slide renderers (<project-dir>/custom-slides.mjs) or reusable patterns.
+ *
+ * Usage: node scripts/build-deck.mjs <path/to/deck.json> <path/to/output.pptx>
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import PptxGenJS from 'pptxgenjs';
+import { PATTERNS } from '../templates/slide-patterns/index.mjs';
+import { PRIMITIVES } from '../templates/layout-primitives.mjs';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const SKILL_ROOT = path.resolve(__dirname, '..');
+const TOKENS_PATH = path.join(SKILL_ROOT, 'templates', 'design-tokens.json');
+const THEMES_DIR = path.join(SKILL_ROOT, 'templates', 'themes');
+
+export function loadTokens() {
+  return JSON.parse(fs.readFileSync(TOKENS_PATH, 'utf8'));
+}
+
+export function loadTheme(themeId) {
+  const id = themeId || 'keynote-light';
+  const p = path.join(THEMES_DIR, `${id}.json`);
+  if (!fs.existsSync(p)) {
+    throw new Error(`Unknown theme archetype "${id}" (expected ${p})`);
+  }
+  return JSON.parse(fs.readFileSync(p, 'utf8'));
+}
+
+function stripHash(hex) {
+  return typeof hex === 'string' ? hex.replace(/^#/, '') : hex;
+}
+
+export function resolveSlideTokens(baseTokens, theme, brief, slideData) {
+  const colors = { ...baseTokens.colors, ...(theme.colors || {}) };
+
+  // Apply custom palette overrides from project-design-brief.json if provided
+  if (brief?.color_palette) {
+    const bp = brief.color_palette;
+    if (bp.primary) colors.accentPrimary = stripHash(bp.primary);
+    if (bp.secondary) colors.accentTeal = stripHash(bp.secondary);
+    if (bp.positive) colors.semanticPositive = stripHash(bp.positive);
+    if (bp.alert) colors.semanticNegative = stripHash(bp.alert);
+    if (bp.caution) colors.semanticCaution = stripHash(bp.caution);
+  }
+
+  // Per-slide surface override ("dark" | "light")
+  const surfaceMode = slideData.surface || theme.defaultSurface || 'light';
+  if (surfaceMode === 'dark' && theme.darkSurface) {
+    Object.assign(colors, theme.darkSurface);
+    colors.canvasWhite = colors.canvas;
+  } else if (surfaceMode === 'light' && theme.lightSurface) {
+    Object.assign(colors, theme.lightSurface);
+    colors.canvasWhite = colors.canvas;
+  }
+
+  return {
+    ...baseTokens,
+    colors,
+    surfaces: { ...baseTokens.surfaces, ...(theme.surfaces || {}) },
+    activeTheme: theme.id,
+    activeSurface: surfaceMode,
+  };
+}
+
+export async function buildDeck(specPath, outputPath) {
+  const absSpec = path.resolve(specPath);
+  const absOut = path.resolve(outputPath);
+  const baseDir = path.dirname(absSpec);
+  const spec = JSON.parse(fs.readFileSync(absSpec, 'utf8'));
+  const baseTokens = loadTokens();
+
+  if (!spec.meta || !Array.isArray(spec.slides) || spec.slides.length === 0) {
+    throw new Error('Invalid deck.json: missing meta or non-empty slides array.');
+  }
+
+  // Load project-design-brief.json if present alongside deck.json
+  const briefPath = path.join(baseDir, spec.meta.designBrief || 'project-design-brief.json');
+  const brief = fs.existsSync(briefPath) ? JSON.parse(fs.readFileSync(briefPath, 'utf8')) : null;
+
+  const themeId = spec.meta.theme || brief?.theme_archetype || 'keynote-light';
+  const theme = loadTheme(themeId);
+
+  // Dynamically load per-project custom-slides.mjs if present
+  const customSlidesPath = path.join(baseDir, 'custom-slides.mjs');
+  let customRenderers = {};
+  if (fs.existsSync(customSlidesPath)) {
+    customRenderers = await import(pathToFileURL(customSlidesPath).href);
+  }
+
+  const pptx = new PptxGenJS();
+  pptx.defineLayout({
+    name: 'VS_WIDESCREEN_16_9',
+    width: baseTokens.meta.slideWidthIn,
+    height: baseTokens.meta.slideHeightIn,
+  });
+  pptx.layout = 'VS_WIDESCREEN_16_9';
+  pptx.title = spec.meta.title || 'Visual Studio Deck';
+  pptx.subject = spec.meta.subtitle || '';
+  pptx.author = spec.meta.author || 'Visual Studio';
+  pptx.company = spec.meta.institution || '';
+
+  const totalSlides = spec.slides.length;
+
+  for (let idx = 0; idx < totalSlides; idx++) {
+    const slideData = spec.slides[idx];
+    const slideTokens = resolveSlideTokens(baseTokens, theme, brief, slideData);
+    const slide = pptx.addSlide();
+    const ctx = {
+      tokens: slideTokens,
+      theme,
+      brief,
+      primitives: PRIMITIVES,
+      baseDir,
+      slideIndex: idx + 1,
+      totalSlides,
+      meta: spec.meta,
+    };
+
+    if (slideData.pattern === 'custom') {
+      const fnName = slideData.renderer;
+      const customFn = customRenderers[fnName] || customRenderers.default?.[fnName];
+      if (typeof customFn !== 'function') {
+        throw new Error(
+          `Slide ${idx + 1} (${slideData.id}): custom renderer "${fnName}" not found in ${customSlidesPath}`
+        );
+      }
+      customFn(slide, slideData, ctx);
+    } else {
+      const renderer = PATTERNS[slideData.pattern];
+      if (!renderer) {
+        throw new Error(`Slide ${idx + 1} (${slideData.id}): unknown pattern "${slideData.pattern}"`);
+      }
+      renderer(slide, slideData, ctx);
+    }
+
+    if (slideData.notes) {
+      slide.addNotes(slideData.notes);
+    }
+  }
+
+  fs.mkdirSync(path.dirname(absOut), { recursive: true });
+  await pptx.writeFile({ fileName: absOut });
+  return { outputPath: absOut, slideCount: totalSlides, theme: theme.id };
+}
+
+// CLI execution
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const [, , specArg, outArg] = process.argv;
+  if (!specArg || !outArg) {
+    console.error('Usage: node scripts/build-deck.mjs <deck.json> <output.pptx>');
+    process.exit(1);
+  }
+  buildDeck(specArg, outArg)
+    .then((res) => {
+      console.log(`Built ${res.slideCount} slides (theme=${res.theme}) -> ${res.outputPath}`);
+    })
+    .catch((err) => {
+      console.error('Build failed:', err.message);
+      process.exit(1);
+    });
+}

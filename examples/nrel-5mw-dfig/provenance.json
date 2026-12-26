@@ -1,0 +1,68 @@
+{
+  "deck": "NREL-5MW-DFIG-Demo.pptx",
+  "primarySource": "Modélisation électromécanique d'une éolienne .pdf (ENSA Al Hoceïma, 17 pages)",
+  "referenceStandard": "Jonkman et al., NREL/TP-500-38060 (2009)",
+  "entries": [
+    {
+      "id": "P1",
+      "claim": "Puissance nominale 5 MW, D = 126 m, H moyeu = 90 m, v nom = 11,4 m/s, N r = 12,1 tr/min, G = 97",
+      "tag": "SOURCE",
+      "reference": "PDF source, p. 3 (Tableau paramètres NREL 5 MW)"
+    },
+    {
+      "id": "P2",
+      "claim": "Rayon du moyeu vérifié = 1,5 m (diamètre moyeu = 3 m) ; pale = 61,5 m ; R = 63 m",
+      "tag": "CALCULATED",
+      "formula": "R_hub = D/2 - L_blade = 63 - 61.5 = 1.5 m",
+      "note": "Corrige l'étiquette 'Rayon du moyeu : 3 m' présente sur la Figure 1 du PDF source (p. 3)."
+    },
+    {
+      "id": "P3",
+      "claim": "Surface balayée A = 12 469 m² ; ωr = 1,267 rad/s ; λ nom = 7,00 ; Ng = 1 173,7 tr/min",
+      "tag": "CALCULATED",
+      "formula": "A = pi*63^2; omega_r = 2*pi*12.1/60; lambda = 63*omega_r/11.4; Ng = 97*12.1"
+    },
+    {
+      "id": "P4",
+      "claim": "Masse volumique de l'air ρ = 1,225 kg/m³ (conditions standard ISO niveau de la mer)",
+      "tag": "ASSUMED",
+      "reference": "Hypothèse aérodynamique standard pour la vérification numérique de P vent"
+    },
+    {
+      "id": "P5",
+      "claim": "Puissance cinétique disponible au nominal P vent = 11,31 MW ; P aéro(Cp,max) = 5,27 MW",
+      "tag": "CALCULATED",
+      "formula": "0.5 * 1.225 * 12468.98 * 11.4^3 / 1e6 = 11.31 MW"
+    },
+    {
+      "id": "P6",
+      "claim": "Optimum aérodynamique Cp,max = 0,4659 à λ = 7,5 et β = 0° ; limite de Betz 16/27 = 0,5926",
+      "tag": "SOURCE",
+      "reference": "PDF source, p. 5 (Figure 2)"
+    },
+    {
+      "id": "P7",
+      "claim": "Famille de courbes paramétriques Cp(λ, β) pour β ∈ {0°, 5°, 10°, 15°, 20°}",
+      "tag": "CALCULATED",
+      "note": "Modèle analytique Heier/Slootweg calibré exactement sur le pic source Cp,max = 0,4659 à λ = 7,5."
+    },
+    {
+      "id": "P8",
+      "claim": "Architecture MADA (DFIG) et régimes de glissement s > 0, s = 0, s < 0",
+      "tag": "ILLUSTRATIVE",
+      "reference": "PDF source, p. 7–8 (schéma vectoriel éditable)"
+    },
+    {
+      "id": "P9",
+      "claim": "Architecture MATLAB/Simulink (transmission 1 masse, DFIG repère d-q, commandes pitch et couple)",
+      "tag": "SOURCE",
+      "reference": "PDF source, p. 9–13 (câblage pitch corrigé vers le modèle aérodynamique)"
+    },
+    {
+      "id": "P10",
+      "claim": "Scénarios S1 (4,14 MW), S2 (5,64 MW, +12,8 %), S3 (~5,00 MW, β ≈ 10,4°), S4 (~5,00 MW, β ≈ 10,5°)",
+      "tag": "DIGITIZED",
+      "reference": "PDF source, p. 14–16 (valeurs stabilisées uniquement ; aucune série temporelle synthétisée)"
+    }
+  ]
+}

@@ -1,0 +1,58 @@
+{
+  "project_id": "y12-pumping-audit",
+  "project_title": "Optimisation énergétique d'un système de pompage surdimensionné",
+  "engineering_domain": "pumping",
+  "presentation_mode": "industrial-energy-audit",
+  "theme_archetype": "industrial-contrast",
+  "pacing_rhythm": "uniform-light",
+  "audience": "Industrial engineering leadership and plant stakeholders",
+  "visual_direction": "High-contrast industrial energy audit: dramatic dark opener/climax KPI slides alternating with crisp white H(Q) throttling-loss plots and dark-vs-light baseline/optimized splits.",
+  "color_palette": {
+    "primary": "#0284C7",
+    "secondary": "#0F766E",
+    "positive": "#059669",
+    "alert": "#DC2626",
+    "caution": "#D97706"
+  },
+  "typography": {
+    "primary": "Segoe UI",
+    "fallbacks": [
+      "Aptos",
+      "Segoe UI",
+      "Inter",
+      "Calibri"
+    ],
+    "math": "STIXGeneral / Cambria Math",
+    "case_policy": "Grammatical sentence case (no arbitrary ALL CAPS)"
+  },
+  "preferred_visuals": [
+    "H(Q) throttling loss diagnostic plot",
+    "contrast dark-vs-light comparison band",
+    "giant ROI statement climax",
+    "borderless editorial options"
+  ],
+  "layout_strategy": {
+    "slide_count": 7,
+    "unique_compositions": [
+      "custom:industrialCover",
+      "custom:baselineFlow",
+      "custom:hqDiagnostic",
+      "custom:beforeAfterContrast",
+      "custom:savingsClimax",
+      "custom:fieldValidation",
+      "custom:industrialClosing"
+    ],
+    "custom_slide_count": 7,
+    "consecutive_pattern_repeats": [],
+    "no_layout_inheritance": true
+  },
+  "reference_sources": [
+    "provenance.json"
+  ],
+  "constraints": [
+    "Editable 16:9 PowerPoint (13.333 x 7.5 in)",
+    "Theme-matched figures and zero visible internal meta-tags",
+    "Manual click-only PowerPoint animations (AdvanceOnTime = false)",
+    "Zero fabricated simulation time-series or unverified measurements"
+  ]
+}

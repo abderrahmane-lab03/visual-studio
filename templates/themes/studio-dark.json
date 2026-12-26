@@ -1,0 +1,39 @@
+{
+  "id": "studio-dark",
+  "name": "Architectural Pearl Light Studio",
+  "description": "Clean light-pearl architectural studio palette (#F4F6F9 / #FFFFFF) with CAD-cobalt, teal, and coral accents — bright and projector-ready with zero dark backgrounds.",
+  "defaultSurface": "light",
+  "pacing": "uniform-light",
+  "colors": {
+    "canvas": "F4F6F9",
+    "canvasWhite": "FFFFFF",
+    "surface": "FFFFFF",
+    "surfaceSubtle": "EBF0F6",
+    "surfaceTint": "E6EEFF",
+    "border": "CBD5E1",
+    "borderSubtle": "E2E8F0",
+    "textPrimary": "0F172A",
+    "textSecondary": "334155",
+    "textMuted": "64748B",
+    "textCaption": "64748B",
+    "accentPrimary": "1D4ED8",
+    "accentPrimaryLight": "E6EEFF",
+    "accentTeal": "0D9488",
+    "accentTealLight": "E6F7F5",
+    "semanticPositive": "15803D",
+    "semanticPositiveLight": "E8F8EE",
+    "semanticNegative": "DC2626",
+    "semanticNegativeLight": "FDECEC",
+    "semanticCaution": "C2410C",
+    "semanticCautionLight": "FFF1E6",
+    "semanticBaseline": "475569",
+    "semanticBaselineLight": "EDF2F7",
+    "chartGrid": "E2E8F0",
+    "chartAxis": "64748B"
+  },
+  "surfaces": {
+    "cardRadiusIn": 0.08,
+    "cardBorderPt": 0.75,
+    "dropShadow": false
+  }
+}

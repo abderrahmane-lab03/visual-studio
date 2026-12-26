@@ -1,0 +1,23 @@
+# Visual Studio — 16 Reusable Slide Patterns
+
+All 16 patterns live in `templates/slide-patterns/` as modular ES modules exporting `render(slide, data, ctx)`. Every pattern enforces `13.333" × 7.5"` margins, consistent typography, and zero drop shadows.
+
+| # | Pattern ID | Purpose | Key Props (`slide.props`) |
+|---|---|---|---|
+| 1 | `01-title` | Academic defense or industrial review cover | `mode` (`academic`/`industrial`), `institution`, `department`, `badge`, `metaItems[]`, `accentStats[]` |
+| 2 | `02-problem-statement` | Engineering challenge, stakes, and core tension | `headlineMetric`, `challengeCards[]` (3 cards), `objectiveBanner` |
+| 3 | `03-hero-visual` | Hero CAD, FEA, Simulink, or vector architecture visual | `visualPath` (or `diagramType`), `caption`, `insetCallout`, `sideLegend[]` |
+| 4 | `04-hero-kpi` | Single dominant engineering metric with context | `kpiValue`, `kpiUnit`, `kpiLabel`, `deltaBadge`, `supportingCards[]` (3 cards) |
+| 5 | `05-governing-equation` | Crisp equation card(s) + structured variable definitions & numerical check | `equations[]` (`title`, `imagePath`, `fallbackText`, `tag`), `variables[]` (`symbol`, `name`, `unit`, `value`), `numericalCheck` |
+| 6 | `06-baseline-vs-optimized` | Direct side-by-side comparison without heavy tables | `baseline` (`title`, `metrics[]`), `optimized` (`title`, `metrics[]`), `deltaSummary` |
+| 7 | `07-bento-overview` | Bento-grid technical overview (KPIs + visual or 3-regime cards) | `layout` (`kpi-visual`, `grid-2x3`, `regimes-3`), `cards[]`, `visualPath`, `visualCaption` |
+| 8 | `08-methodology-assumptions` | Simulation pipeline / architecture diagram + explicit assumptions | `diagramBlocks[]` (editable PptxGenJS flow or `visualPath`), `assumptions[]` (concise tagged cards) |
+| 9 | `09-validation-verification` | Reference/experiment vs. model comparison + error KPIs | `visualPath`, `errorMetrics[]`, `verdictBadge`, `notesList[]` |
+| 10 | `10-results-dashboard` | 2-up plots or 6-panel small-multiples with delta pills + compact summary | `mode` (`plots-and-table`, `small-multiples`), `visualPath`, `panels[]`, `summaryRows[]` |
+| 11 | `11-sensitivity-analysis` | Multi-curve parametric chart + operating-point callout cards | `visualPath`, `equationImagePath`, `callouts[]` (key regimes/sensitivities) |
+| 12 | `12-industrial-case-study` | Site/asset context + field visual + quantified impact KPIs | `siteHeader`, `visualPath`, `impactKpis[]`, `engineeringNote` |
+| 13 | `13-limitations-uncertainty` | Prominent quantitative alert/gap + structured limitation cards | `highlightAlert` (`value`, `target`, `delta`, `label`), `limitations[]` (`title`, `detail`, `status`) |
+| 14 | `14-recommendations` | Prioritized engineering actions with target impact & horizon | `actions[]` (`priority`, `title`, `impact`, `horizon`, `owner`) |
+| 15 | `15-conclusion-next-steps` | Synthesis of verified achievements + prioritized roadmap | `achievements[]`, `roadmap[]` (`step`, `title`, `target`), `closingTakeaway` |
+| 16 | `16-references-provenance` | Structured traceability table + provenance legend | `provenanceLegend[]`, `references[]` (`id`, `source`, `scope`, `tag`, `verification`) |
+| 17 | `17-plan` | **Mandatory Slide 2 — Plan / Agenda** with strictly sequential numbered cards | `sections[]` (`title`, `detail`, `slidesHint`, `tone`) |

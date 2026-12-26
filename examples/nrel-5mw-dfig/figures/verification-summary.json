@@ -1,0 +1,23 @@
+{
+  "P_nom_MW": 5.0,
+  "D_m": 126.0,
+  "R_m": 63.0,
+  "L_blade_m": 61.5,
+  "R_hub_verified_m": 1.5,
+  "D_hub_verified_m": 3.0,
+  "H_hub_m": 90.0,
+  "v_nom_ms": 11.4,
+  "N_r_rpm": 12.1,
+  "omega_r_rads": 1.2671,
+  "lambda_nom": 7.002,
+  "G": 97.0,
+  "N_g_rpm": 1173.7,
+  "rho_assumed_kgm3": 1.225,
+  "A_m2": 12469.0,
+  "P_wind_nom_MW": 11.31,
+  "Cp_betz": 0.5926,
+  "Cp_max_source": 0.4659,
+  "P_aero_Cpmax_nom_MW": 5.27,
+  "P_S2_MW": 5.64,
+  "S2_overshoot_pct": 12.8
+}

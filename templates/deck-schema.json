@@ -1,0 +1,118 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Visual Studio Engineering Deck Specification (v2.1)",
+  "type": "object",
+  "required": [
+    "meta",
+    "slides"
+  ],
+  "properties": {
+    "meta": {
+      "type": "object",
+      "required": [
+        "title",
+        "language",
+        "author"
+      ],
+      "properties": {
+        "title": { "type": "string" },
+        "subtitle": { "type": "string" },
+        "language": { "type": "string", "enum": ["fr", "en"] },
+        "author": { "type": "string" },
+        "supervisor": { "type": "string" },
+        "institution": { "type": "string" },
+        "department": { "type": "string" },
+        "date": { "type": "string" },
+        "mode": {
+          "type": "string",
+          "enum": [
+            "academic-defense",
+            "design-review",
+            "industrial-energy-audit",
+            "scientific-briefing",
+            "executive-briefing",
+            "educational",
+            "academic",
+            "industrial"
+          ]
+        },
+        "theme": {
+          "type": "string",
+          "enum": [
+            "keynote-light",
+            "studio-dark",
+            "swiss-editorial",
+            "industrial-contrast",
+            "scientific-monograph"
+          ]
+        },
+        "designBrief": { "type": "string" },
+        "requirePlan": { "type": "boolean" },
+        "targetDurationMin": { "type": "number", "minimum": 3, "maximum": 90 },
+        "provenanceFile": { "type": "string" }
+      }
+    },
+    "slides": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "pattern",
+          "title",
+          "notes"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "pattern": {
+            "type": "string",
+            "enum": [
+              "01-title",
+              "02-problem-statement",
+              "03-hero-visual",
+              "04-hero-kpi",
+              "05-governing-equation",
+              "06-baseline-vs-optimized",
+              "07-bento-overview",
+              "08-methodology-assumptions",
+              "09-validation-verification",
+              "10-results-dashboard",
+              "11-sensitivity-analysis",
+              "12-industrial-case-study",
+              "13-limitations-uncertainty",
+              "14-recommendations",
+              "15-conclusion-next-steps",
+              "16-references-provenance",
+              "17-plan",
+              "custom"
+            ]
+          },
+          "renderer": { "type": "string" },
+          "surface": { "type": "string", "enum": ["light", "dark", "accent"] },
+          "kicker": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "subtitle": {
+            "type": "string"
+          },
+          "footerSource": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "string",
+            "minLength": 40
+          },
+          "props": {
+            "type": "object"
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 340" width="960" height="340" font-family="Segoe UI, Arial, sans-serif">
+  <defs>
+    <marker id="arr-gray" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#6E6E73"/></marker>
+    <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#0071E3"/></marker>
+    <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#0A7E8C"/></marker>
+    <marker id="arr-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#1D8348"/></marker>
+    <marker id="arr-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#C93B3B"/></marker>
+  </defs>
+  <rect width="960" height="340" fill="#FFFFFF" rx="12"/>
+
+  <rect x="15" y="12" width="930" height="316" rx="10" fill="none" stroke="#D2D2D7" stroke-width="1.3" stroke-dasharray="6,4"/>
+  <text x="27" y="30" font-size="10.5" font-weight="600" fill="#6E6E73">Architecture électromécanique MADA (DFIG)</text>
+  <rect x="35" y="95" width="145" height="86" rx="9" fill="#F5F5F7" stroke="#D2D2D7" stroke-width="1.5"/>
+  <text x="107.5" y="131.12" text-anchor="middle" font-size="13" font-weight="600" fill="#1D1D1F">Rotor éolien</text>
+  <text x="107.5" y="156.92" text-anchor="middle" font-size="10.5" fill="#515154">D = 126 m · 12,1 tr/min</text>
+  <rect x="215" y="95" width="140" height="86" rx="9" fill="#F5F5F7" stroke="#D2D2D7" stroke-width="1.5"/>
+  <text x="285.0" y="131.12" text-anchor="middle" font-size="13" font-weight="600" fill="#1D1D1F">Multiplicateur</text>
+  <text x="285.0" y="156.92" text-anchor="middle" font-size="10.5" fill="#515154">Rapport G = 97</text>
+  <rect x="395" y="70" width="195" height="134" rx="9" fill="#E8F2FC" stroke="#0071E3" stroke-width="1.5"/>
+  <text x="492.5" y="126.28" text-anchor="middle" font-size="13" font-weight="600" fill="#0071E3">Génératrice MADA</text>
+  <text x="492.5" y="166.48" text-anchor="middle" font-size="10.5" fill="#515154">Stator direct + Rotor bobiné</text>
+  <rect x="755" y="70" width="170" height="134" rx="9" fill="#EAF6EE" stroke="#1D8348" stroke-width="1.5"/>
+  <text x="840.0" y="126.28" text-anchor="middle" font-size="13" font-weight="600" fill="#1D8348">Réseau électrique</text>
+  <text x="840.0" y="166.48" text-anchor="middle" font-size="10.5" fill="#515154">50 Hz · Puissance exportée</text>
+  <rect x="420" y="238" width="120" height="68" rx="9" fill="#E6F4F6" stroke="#0A7E8C" stroke-width="1.5"/>
+  <text x="480.0" y="266.56" text-anchor="middle" font-size="13" font-weight="600" fill="#0A7E8C">RSC</text>
+  <text x="480.0" y="286.96" text-anchor="middle" font-size="10.5" fill="#515154">Convertisseur rotor</text>
+  <rect x="580" y="238" width="120" height="68" rx="9" fill="#E6F4F6" stroke="#0A7E8C" stroke-width="1.5"/>
+  <text x="640.0" y="266.56" text-anchor="middle" font-size="13" font-weight="600" fill="#0A7E8C">GSC</text>
+  <text x="640.0" y="286.96" text-anchor="middle" font-size="10.5" fill="#515154">Convertisseur réseau</text>
+  <line x1="180" y1="138" x2="213" y2="138" stroke="#6E6E73" stroke-width="2" marker-end="url(#arr-gray)"/>
+  <line x1="355" y1="138" x2="393" y2="138" stroke="#6E6E73" stroke-width="2" marker-end="url(#arr-gray)"/>
+  <line x1="590" y1="112" x2="753" y2="112" stroke="#0071E3" stroke-width="2.4" marker-end="url(#arr-blue)"/>
+  <text x="672" y="100" text-anchor="middle" font-size="11" font-weight="600" fill="#0071E3">Stator direct (Pₛ)</text>
+  <line x1="480" y1="204" x2="480" y2="236" stroke="#0A7E8C" stroke-width="2" marker-start="url(#arr-teal)" marker-end="url(#arr-teal)"/>
+  <line x1="540" y1="272" x2="578" y2="272" stroke="#0A7E8C" stroke-width="2" marker-start="url(#arr-teal)" marker-end="url(#arr-teal)"/>
+  <text x="560" y="261" text-anchor="middle" font-size="10" fill="#0A7E8C">Bus DC</text>
+  <path d="M 700 272 L 840 272 L 840 206" fill="none" stroke="#0A7E8C" stroke-width="2" marker-start="url(#arr-teal)" marker-end="url(#arr-teal)"/>
+  <text x="772" y="294" text-anchor="middle" font-size="10.5" font-weight="600" fill="#0A7E8C">Voie rotorique bidirectionnelle (Pᵣ)</text>
+</svg>
