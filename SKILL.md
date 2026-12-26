@@ -55,6 +55,15 @@ Mandatory rules:
 
 ## Phased Execution Workflow
 
+### 0. Pre-Build Consultation & Recommendations (Always Discuss Before Building)
+Before generating `deck.json`, figures, or `.pptx` for any new presentation (unless the user explicitly asks to skip confirmation):
+1. **Inspect the user's source files** (PDFs, datasets, notes, CAD/images) and summarize key findings, gaps, or numerical contradictions.
+2. **Present a clear pre-build proposal** detailing:
+   - **Proposed visual direction:** light theme archetype, accent palette, and presentation mode (`academic-defense`, `design-review`, `industrial-energy-audit`, etc.).
+   - **Slide-by-slide blueprint:** planned slide count, title/insight per slide, and exact visual type (native animated chart, Matplotlib curve, vector schematic, editable `Cambria Math` equation, or `imageSlot` where the user's own photo/CAD is best).
+   - **Proactive recommendations:** what to emphasize for maximum jury/audience impact, what to trim or move to speaker notes, which real photos or simulation captures would elevate specific slides, and recommended animations.
+3. **Wait for the user's feedback/approval** (let them add, remove, or adjust slides and visuals) before building the `.pptx`.
+
 ### 1. Source Ingestion & Verification
 - Read source PDFs, datasets, or notes. Never invent measurements, time-series, or citations.
 - Log every parameter, equation, figure, and claim in `provenance.json` with a mandatory tag: `SOURCE`, `MEASURED`, `CALCULATED`, `DIGITIZED`, `ASSUMED`, `ILLUSTRATIVE`, or `UNVERIFIED` (see [references/integrity-rules.md](./references/integrity-rules.md)).
