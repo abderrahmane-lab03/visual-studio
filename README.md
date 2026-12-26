@@ -1,6 +1,6 @@
-# Visual Studio (`visual-studio`) — Production Engineering Presentation System (v3.1)
+# Visual Studio (`visual-studio`) — Production Engineering Presentation System (v4.0)
 
-**Visual Studio** is a production-grade Google Antigravity skill for Windows that transforms engineering reports, technical PDFs, CAD/FEA/Simulink outputs, scientific datasets, and calculations into polished, **editable 16:9 PowerPoint (`.pptx`)** presentations with project-specific visual identity, 9-domain vector diagrams, scientific verification, adaptive modes, manual click-only native animations, and presenter rehearsal coaching.
+**Visual Studio** is a production-grade Google Antigravity & VS Code Agent skill for Windows that transforms engineering reports, technical PDFs, CAD/FEA/Simulink outputs, scientific datasets, and calculations into polished, **editable 16:9 PowerPoint (`.pptx`)** presentations with domain-tailored light visual identity, storytelling rhythm choreography (`rhythm_map` + `[CLIC N]` cues), 9-domain vector diagrams, scientific verification, adaptive modes, manual click-only native `ByCategory` chart animations, and strict automated QA.
 
 ---
 
@@ -18,8 +18,12 @@ npm install --no-audit --no-fund
 pip install -r requirements.txt
 ```
 
-### Portable Global Antigravity Sync (All Workspaces)
-Run the included sync script to mirror `visual-studio` cleanly into `$env:USERPROFILE\.gemini\config\skills\visual-studio\`:
+### Multi-IDE Global Sync (Antigravity + VS Code Copilot + VS Code Agents)
+Run the included sync script to mirror `visual-studio` cleanly (excluding `.git/`, `node_modules/`, `__pycache__/`) into all three portable Windows locations:
+- `$env:USERPROFILE\.gemini\config\skills\visual-studio\` *(Google Antigravity)*
+- `$env:USERPROFILE\.copilot\skills\visual-studio\` *(VS Code / GitHub Copilot)*
+- `$env:USERPROFILE\.agents\skills\visual-studio\` *(VS Code / Agents)*
+
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts/sync-skill.ps1
 ```

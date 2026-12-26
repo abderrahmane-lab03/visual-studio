@@ -21,8 +21,8 @@ const DOMAIN_DIRECTIONS = {
   pumping: {
     default_theme: 'industrial-contrast',
     alt_theme: 'swiss-editorial',
-    visual_direction: 'High-contrast industrial energy audit: dramatic dark opener/climax KPI slides alternating with crisp white H(Q) throttling-loss plots and dark-vs-light baseline/optimized splits.',
-    preferred_visuals: ['H(Q) throttling loss diagnostic plot', 'contrast dark-vs-light comparison band', 'giant ROI statement climax', 'borderless editorial options'],
+    visual_direction: 'Crisp warm-alabaster industrial energy audit: clean light-canvas opener and giant KPI climax alternating with sharp H(Q) throttling-loss plots and tonal before/after comparison splits.',
+    preferred_visuals: ['H(Q) throttling loss diagnostic plot', 'tonal before-vs-after comparison band', 'giant ROI statement climax', 'borderless editorial options'],
     accent_focus: { primary: '#0284C7', secondary: '#0F766E', positive: '#059669', alert: '#DC2626', caution: '#D97706' },
   },
   hvac: {
@@ -35,9 +35,9 @@ const DOMAIN_DIRECTIONS = {
   mechanical: {
     default_theme: 'studio-dark',
     alt_theme: 'swiss-editorial',
-    visual_direction: 'Dark engineering studio: obsidian canvas spotlighting luminous CAD geometry, FEA stress contours, load-path schematics, and semantic Margin-of-Safety readouts.',
-    preferred_visuals: ['full-bleed dark CAD/FEA hero', 'load-path SVG', 'asymmetric MoS breakdown'],
-    accent_focus: { primary: '#38BDF8', secondary: '#2DD4BF', positive: '#34D399', alert: '#FB7185', caution: '#FBBF24' },
+    visual_direction: 'Clean pearl-light engineering studio: luminous light-slate canvas spotlighting high-contrast CAD geometry, FEA stress contours, load-path schematics, and semantic Margin-of-Safety readouts.',
+    preferred_visuals: ['clean light-framed CAD/FEA hero', 'load-path SVG', 'asymmetric MoS breakdown'],
+    accent_focus: { primary: '#0284C7', secondary: '#0F766E', positive: '#059669', alert: '#DC2626', caution: '#D97706' },
   },
   general: {
     default_theme: 'scientific-monograph',
@@ -99,6 +99,43 @@ export function generateDesignBrief(specPath, outPath, opts = {}) {
     ...new Set(slides.map((s) => (s.pattern === 'custom' ? `custom:${s.renderer}` : s.pattern))),
   ];
 
+  // Build storytelling rhythm_map (narrative role + visual density per slide)
+  const inferRhythm = (s, idx, total) => {
+    const pat = s.pattern || '';
+    const rend = (s.renderer || '').toLowerCase();
+    const title = (s.title || '').toLowerCase();
+    if (idx === 0 || pat === '01-title' || rend.includes('cover')) return { role: 'hook', density: 'visual-hero' };
+    if (pat === '17-plan') return { role: 'hook', density: 'balanced-diagram' };
+    if (idx === total - 1 || pat === '15-conclusion-next-steps' || rend.includes('conclusion') || rend.includes('roadmap')) return { role: 'synthesis', density: 'balanced-diagram' };
+    if (pat === '02-problem-motivation' || rend.includes('problem') || rend.includes('throttl') || /laminage|surdimension|enjeu|probl/.test(title)) return { role: 'tension', density: 'balanced-diagram' };
+    if (pat === '04-kpi-hero' || rend.includes('roi') || rend.includes('climax') || rend.includes('hero')) return { role: 'climax', density: 'visual-hero' };
+    if (pat === '13-limitations-uncertainty' || /limite|incertitude|risque/.test(title)) return { role: 'nuance', density: 'balanced-diagram' };
+    if (pat === '03-hero-visual' || pat === '05-governing-equation' || pat === '08-methodology-assumptions' || pat === '07-bento-overview') return { role: 'mechanism', density: 'balanced-diagram' };
+    if (pat === '10-results-dashboard' || pat === '11-sensitivity-analysis' || pat === '06-baseline-vs-optimized' || rend.includes('curve') || rend.includes('waterfall') || rend.includes('before')) return { role: 'evidence', density: 'analytical-dense' };
+    return { role: 'evidence', density: 'balanced-diagram' };
+  };
+
+  const rhythmMap = slides.map((s, idx) => {
+    const r = inferRhythm(s, idx, slides.length);
+    return {
+      slide: idx + 1,
+      role: s.narrativeRole || r.role,
+      density: s.visualDensity || r.density,
+      composition: s.pattern === 'custom' ? `custom:${s.renderer}` : s.pattern,
+    };
+  });
+
+  let maxDenseStreak = 0;
+  let curDenseStreak = 0;
+  for (const item of rhythmMap) {
+    if (item.density === 'analytical-dense') {
+      curDenseStreak += 1;
+      maxDenseStreak = Math.max(maxDenseStreak, curDenseStreak);
+    } else {
+      curDenseStreak = 0;
+    }
+  }
+
   const brief = {
     project_id: opts.projectId || (absSpec ? path.basename(path.dirname(absSpec)) : 'new-project'),
     project_title: opts.title || spec.meta?.title || 'Untitled Engineering Deck',
@@ -118,11 +155,13 @@ export function generateDesignBrief(specPath, outPath, opts = {}) {
       case_policy: 'Grammatical sentence case (no arbitrary ALL CAPS)',
     },
     preferred_visuals: preset.preferred_visuals,
+    rhythm_map: rhythmMap,
     layout_strategy: {
       slide_count: slides.length,
       unique_compositions: uniqueCompositions,
       custom_slide_count: slides.filter((s) => s.pattern === 'custom').length,
       consecutive_pattern_repeats: consecutiveRepeats,
+      max_consecutive_analytical_dense: maxDenseStreak,
       no_layout_inheritance: true,
     },
     reference_sources: [spec.meta?.provenanceFile || 'provenance.json'],

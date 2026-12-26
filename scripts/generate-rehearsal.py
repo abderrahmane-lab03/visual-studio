@@ -89,9 +89,34 @@ def generate_rehearsal(deck_path: Path, out_path: Path, prov_path: Path = None, 
             ),
         )
 
+        # Derive click choreography cues synced to apply-animations.ps1
+        click_cues = []
+        if idx == 1 or pat in ("01-title", "17-plan", "04-kpi-hero", "13-limitations-uncertainty", "15-conclusion-next-steps"):
+            click_summary = "0 clic — affichage immédiat (cadrage / synthèse sans micro-animation)"
+        else:
+            beat_i = 1
+            if sl.get("nativeCharts"):
+                for ch in sl["nativeCharts"]:
+                    cats = ch.get("labels") or ch.get("categories") or []
+                    if cats:
+                        c_labels = ", ".join(f"[CLIC {beat_i + k}] {str(c).splitlines()[0]}" for k, c in enumerate(cats[:4]))
+                        click_cues.append(f"Graphique natif bar-par-bar ({ch.get('title', 'courbe')}): {c_labels}")
+                        beat_i += len(cats[:4])
+                    else:
+                        click_cues.append(f"[CLIC {beat_i}] Révélation du graphique natif « {ch.get('title', '')} »")
+                        beat_i += 1
+            if sl.get("image") or sl.get("figure") or sl.get("chart") or sl.get("diagram") or sl.get("heroImage"):
+                click_cues.append(f"[CLIC {beat_i}] Révélation de la figure / courbe technique principale")
+                beat_i += 1
+            if sl.get("table") or sl.get("rows"):
+                click_cues.append(f"[CLIC {beat_i}] Révélation du tableau de synthèse centré")
+                beat_i += 1
+            click_summary = " · ".join(click_cues) if click_cues else "0 clic — affichage immédiat (diapositive conceptuelle / texte)"
+
         lines.extend([
             f"## Diapositive {idx:02d} — {sl.get('title', '')}",
             f"- **Temps conseillé :** `{mm} min {ss:02d} s` *(gabarit `{pat}`)*",
+            f"- **Repères d'animation (clic manuel) :** {click_summary}",
             f"- **Message principal à faire passer :** {sl.get('title', '')}",
             f"- **Trame orale & explication technique :** {sl.get('notes', '')}",
             f"- **Transition vers la suite :** " + (f"« Après avoir établi ce point, passons à : *{next_title}*. »" if next_title else "« Je vous remercie de votre attention et reste à votre disposition pour vos questions. »"),

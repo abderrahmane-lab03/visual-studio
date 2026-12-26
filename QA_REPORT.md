@@ -1,4 +1,4 @@
-# Visual Studio (v3.1) — QA & Visual Verification Report
+# Visual Studio (v4.0) — QA & Visual Verification Report
 
 **Verified Deliverables:**
 1. `examples/nrel-5mw-dfig/NREL-5MW-DFIG-Demo.pptx` — 10 slides, 16:9 widescreen, French, `academic-defense` (`keynote-light`)
@@ -15,29 +15,31 @@
 | Node pattern, schema & `imageSlot` tests (`tests/patterns.test.mjs`) | **PASS** | `6 / 6` tests passed (`0` fail) |
 | Python pipeline & multi-project CLI tests (`tests/test_pipeline.py`) | **PASS** | `5 / 5` tests passed (9 SVGs XML-valid, science checks, brief-first planner, 20-min rehearsal, QA matrix) |
 | Independent physics & unit recalculation (`scripts/verify-science.py`) | **PASS** | `9 / 9` NREL checks passed (`R_hub=1.5 m`, `A=12469 m²`, `λ=7.002`, `P_vent=11.31 MW`, `S2 +12.8 %`) |
-| NREL 5 MW DFIG full OOXML & theme audit (`audit-pptx.py`) | **PASS** | `18 / 18` checks PASS (`0` errors, `0` warnings; `10` slides, `353` shapes, `8` images, `2` tables) |
-| Y-12 Pumping Audit full OOXML & theme audit (`audit-pptx.py`) | **PASS** | `18 / 18` checks PASS (`0` errors, `0` warnings; `7` slides, `156` shapes, `3` images, `0` tables) |
-| Adaptive visual balance (body occupancy) (`audit-pptx.py`) | **PASS** | NREL: `0` advisory warnings · Y-12: `0` advisory warnings (clipped body-zone coverage check) |
-| Explanatory prose density (`~25–45w` target, `>65w` warn) (`audit-pptx.py`) | **PASS** | NREL: `0` advisory warnings · Y-12: `0` advisory warnings |
-| Cross-project anti-clone similarity (`--compare-dir examples`) | **PASS** | `max_jaccard = 0.15` between NREL and Y-12 (`0` warnings; distinct themes, palettes & custom layouts) |
-| Light-canvas enforcement & luminance contrast (`audit-pptx.py`) | **PASS** | `100%` light canvases verified across all `17` slides (`rel_luminance >= 0.50`, `0` contrast errors) |
-| Native PowerPoint animations (manual click-only + `ByCategory` bars) | **PASS** | NREL: `4` timed slides (`7` base beats + `2` native charts expanded bar-by-bar), `0` auto-timers · Y-12: `2` timed slides, `0` auto-timers |
-| Real PDF media extraction (`scripts/extract-pdf-assets.py`) | **PASS** | Real wind-turbine & pump-station photos extracted and placed on Slide 1 of both decks (`0` cover placeholders) |
-| PowerPoint COM PDF + PNG + contact-sheet render & visual inspection | **PASS** | Both `contact-sheet.png` grids rendered at 1080p and visually verified |
+| NREL 5 MW DFIG full v4.0 OOXML & rulebook audit (`audit-pptx.py`) | **PASS** | `25 / 25` checks PASS (`0` errors, `0` warnings; `10` slides, `353` shapes, `8` images, `2` native charts, `2` tables) |
+| Y-12 Pumping Audit full v4.0 OOXML & rulebook audit (`audit-pptx.py`) | **PASS** | `25 / 25` checks PASS (`0` errors, `0` warnings; `7` slides, `156` shapes, `3` images, `0` tables) |
+| Storytelling deck rhythm (`rhythm_map`, `max_dense_streak < 3`) | **PASS** | NREL: `10` slides mapped (`max dense streak = 1`) · Y-12: `7` slides mapped (`max dense streak = 1`) |
+| Clean Slide 1 cover (no charts/tables) & no Sources/Traçabilité slide | **PASS** | `0` violations across both decks (real extracted photos on Slide 1; both close on substantive Conclusions) |
+| Grammatical French sentence case & table cell centering | **PASS** | `0` ALL-CAPS heading violations; `2/2` tables centered with semantic row highlights |
+| Light-canvas (`>= 0.85` luminance) & WCAG contrast | **PASS** | `17 / 17` slides verified 100% light canvas (`0` contrast errors) |
+| Adaptive visual balance (occupancy) & prose density (`~25–45w`) | **PASS** | `0` severe voids, `0` balance warnings, `0` prose density warnings across both decks |
+| Native PowerPoint animations (manual click-only + `ByCategory` bars) | **PASS** | NREL: `4` timed slides (`7` base beats + `2` `ByCategory` native charts), `0` auto-timers, `0` banned effects · Y-12: `2` timed slides, `0` auto-timers |
+| Synced `[CLIC N]` presenter rehearsal guides (`generate-rehearsal.py`) | **PASS** | NREL (`20 min`, `799` words) & Y-12 (`12 min`, `320` words) regenerated with `[CLIC N]` choreography cues |
+| Cross-project & intra-deck anti-clone audit (`--compare-dir examples`) | **PASS** | `max_jaccard = 0.15` between NREL & Y-12; `0` intra-deck layout clones |
+| Regression negative test on clipart-only hollow deck | **PASS** | Hard-failed with `5` exact errors (`SOURCE` badge, `Traçabilité` slide, `0` images, `3` severe voids, `4` intra-deck clones) |
+| PowerPoint COM PDF + PNG + contact-sheet render & visual inspection | **PASS** | Both `contact-sheet.png` grids visually inspected and verified clean |
 | LibreOffice (`soffice`) fallback renderer | **NOT TESTED** | `soffice` is not installed on this Windows machine (native PowerPoint COM verified) |
 | Programmatic PowerPoint Morph transitions | **BLOCKED** | `pptxgenjs` does not emit native Morph XML; smooth native `Fade` verified via PowerPoint COM |
 
 ---
 
-## 2. Key Improvements Verified in v3.1 + Surgical Balance Update
-1. **Adaptive Image–Text Balance (`references/design-system.md`):** Replaced the rigid `70–80% visual` rule with slide-type adaptive visual-area targets (`Cover/Transition: 75–90%`, `Concept/Architecture: 50–70%`, `Results/Comparisons: 40–65%`, `Methodology/Equations: 25–50%`, `Parameter Tables: 20–45%`, `Conclusions: 50–75%`), a 4-step reading hierarchy, and a `~25–45` explanatory prose words guideline.
-2. **Non-Brittle Balance Audits (`scripts/audit-pptx.py`):** Added advisory checks for clipped body-zone visual occupancy (`< 22%` dead-space warning) and explanatory body prose density (`> 65` words warning) while deduplicating overlapping anti-generic/integrity wording.
-3. **Real Source Media & Typography:** Replaced `"Image à insérer"` placeholders with extracted real PDF photos on both covers, enabled French decimal commas in Matplotlib charts, and rendered crisp stacked equations on NREL Slides 4–5.
-4. **Cross-Project Creative Diversity:** Proven via two distinct decks (`academic-defense` vs `industrial-energy-audit`, `keynote-light` vs `industrial-contrast` warm alabaster, `max_jaccard = 0.15`).
+## 2. What Was Locked In for v4.0
+1. **Personal Rulebook Enforced End-to-End:** Clean Slide 1 covers (zero charts/tables), UAE/ENSAH academic header, no dedicated `Sources`/`Traçabilité` closing slide, hidden internal meta-tags (`SOURCE`/`CALCULATED`/etc.), grammatical French sentence case, centered/highlighted tables, stacked equations, French decimal commas, and `>= 0.85` light-canvas luminance.
+2. **Storytelling Choreography (`references/storytelling-choreography.md`):** Added `rhythm_map` in `plan-deck.mjs` (`hook → tension → mechanism → evidence → climax → nuance → synthesis`), `ByCategory` native chart verification + banned-effect guard in `audit-pptx.py`, and synced `[CLIC N]` markers in `generate-rehearsal.py`.
+3. **Multi-IDE Global Sync (`scripts/sync-skill.ps1`):** One-command clean mirror (excluding `.git`, `node_modules`, `__pycache__`) to Antigravity (`~/.gemini/config/skills/visual-studio`), VS Code Copilot (`~/.copilot/skills/visual-studio`), and VS Code Agents (`~/.agents/skills/visual-studio`).
 
 ---
 
 ## 3. Honest Limitations
 - **Fonts:** `Aptos` and `Inter` are not installed on this Windows machine; `Segoe UI` (installed) is used with zero substitution in PowerPoint COM.
 - **Scientific validation boundary:** `verify-science.py` confirms arithmetic and dimensional consistency; full scientific validation against Jonkman et al. (2009) / OpenFAST transient time-series remains pending.
-- **Subjective art direction:** Automated occupancy and prose checks catch gross imbalance, but human visual inspection of `contact-sheet.png` remains mandatory for every deck.
+- **Subjective art direction:** Automated checks catch gross imbalance and cloning, but human visual inspection of `contact-sheet.png` remains mandatory for every deck.

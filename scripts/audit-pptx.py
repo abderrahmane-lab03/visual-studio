@@ -96,10 +96,17 @@ def compare_layout_similarity(pptx_path: Path, compare_path: Path):
 
 
 def check_ooxml_animations(pptx_path: Path):
-    ns = {"p": "http://schemas.openxmlformats.org/presentationml/2006/main"}
+    ns = {
+        "p": "http://schemas.openxmlformats.org/presentationml/2006/main",
+        "a": "http://schemas.openxmlformats.org/drawingml/2006/main",
+    }
+    BANNED_PRESET_IDS = {"26", "8", "18"}  # Bounce, Spin, Swivel
     timed_slides = 0
     transition_slides = 0
     auto_advance_slides = []
+    by_category_charts = 0
+    banned_effect_slides = []
+    excessive_click_slides = []
     with zipfile.ZipFile(str(pptx_path)) as z:
         slide_xmls = sorted(
             [f for f in z.namelist() if re.fullmatch(r"ppt/slides/slide\d+\.xml", f)],
@@ -109,6 +116,17 @@ def check_ooxml_animations(pptx_path: Path):
             root = etree.fromstring(z.read(s))
             if root.xpath(".//p:timing", namespaces=ns):
                 timed_slides += 1
+                # Count native chart ByCategory builds
+                by_cat = root.xpath(".//a:bldChart[@bld='category']", namespaces=ns)
+                by_category_charts += len(by_cat)
+                # Count non-chart click beats (exclude chart categoryIdx sub-steps)
+                click_nodes = root.xpath(".//p:cTn[@nodeType='clickEffect']", namespaces=ns)
+                non_chart_clicks = sum(1 for cn in click_nodes if not cn.xpath(".//a:chart[@categoryIdx]", namespaces=ns))
+                if non_chart_clicks > 5:
+                    excessive_click_slides.append(f"S{idx}({non_chart_clicks})")
+                for cn in root.xpath(".//p:cTn[@presetID]", namespaces=ns):
+                    if cn.get("presetID") in BANNED_PRESET_IDS:
+                        banned_effect_slides.append(f"S{idx}(presetID={cn.get('presetID')})")
             trans = root.xpath(".//p:transition", namespaces=ns)
             if trans:
                 transition_slides += 1
@@ -119,6 +137,9 @@ def check_ooxml_animations(pptx_path: Path):
         "timed_slides": timed_slides,
         "transition_slides": transition_slides,
         "auto_advance_slides": auto_advance_slides,
+        "by_category_charts": by_category_charts,
+        "banned_effect_slides": banned_effect_slides,
+        "excessive_click_slides": excessive_click_slides,
     }
 
 
@@ -141,6 +162,12 @@ def audit_pptx(pptx_path: Path, spec_path: Path = None, provenance_path: Path = 
         else:
             errors.append("project-design-brief.json missing project_id or theme_archetype")
             record("Project design brief fidelity", "FAIL", "Missing required brief fields")
+        max_dense = brief.get("layout_strategy", {}).get("max_consecutive_analytical_dense", 0)
+        if max_dense >= 3:
+            warnings.append(f"Deck rhythm: {max_dense} consecutive analytical-dense slides (>= 3)")
+            record("Storytelling deck rhythm", "FAIL", f"{max_dense} consecutive analytical-dense slides")
+        elif brief.get("rhythm_map"):
+            record("Storytelling deck rhythm", "PASS", f"{len(brief['rhythm_map'])} slides mapped, max dense streak={max_dense}")
 
     # Auto-discover prior deck from --compare-dir if --compare-pptx not explicitly supplied
     if not compare_pptx and compare_dir and compare_dir.exists():
@@ -246,6 +273,9 @@ def audit_pptx(pptx_path: Path, spec_path: Path = None, provenance_path: Path = 
     severe_void_slides = []
     prose_warnings = []
     sources_slide_errs = 0
+    cover_clutter_errs = 0
+    allcaps_warnings = []
+    table_align_warnings = []
     body_area_total = 12.033 * 5.32  # usable body zone in sq inches
 
     for s_idx, slide in enumerate(slides, 1):
@@ -259,8 +289,8 @@ def audit_pptx(pptx_path: Path, spec_path: Path = None, provenance_path: Path = 
                 bg_hex = str(slide.background.fill.fore_color.rgb)
         except Exception:
             pass
-        if rel_luminance(bg_hex) < 0.50:
-            errors.append(f"Slide {s_idx}: dark background '#{bg_hex}' violates light-canvas-only rule")
+        if rel_luminance(bg_hex) < 0.85:
+            errors.append(f"Slide {s_idx}: background '#{bg_hex}' luminance {rel_luminance(bg_hex):.2f} < 0.85 (light-canvas-only rule)")
             contrast_errs += 1
 
         notes_text = ""
@@ -292,6 +322,9 @@ def audit_pptx(pptx_path: Path, spec_path: Path = None, provenance_path: Path = 
 
             if sh.shape_type == 3:  # CHART
                 stats["charts"] += 1
+                if s_idx == 1:
+                    errors.append("Slide 1: statistical chart/graph forbidden on Cover slide")
+                    cover_clutter_errs += 1
 
             if sh.shape_type == 13:  # PICTURE
                 stats["images"] += 1
@@ -310,9 +343,23 @@ def audit_pptx(pptx_path: Path, spec_path: Path = None, provenance_path: Path = 
 
             if sh.has_table:
                 stats["tables"] += 1
+                if s_idx == 1:
+                    errors.append("Slide 1: table forbidden on Cover slide")
+                    cover_clutter_errs += 1
+                uncentered_cells = 0
+                total_cells = 0
                 for row in sh.table.rows:
                     for cell in row.cells:
                         slide_all_text.append(cell.text)
+                        if cell.text.strip():
+                            total_cells += 1
+                            al = cell.text_frame.paragraphs[0].alignment if cell.text_frame.paragraphs else None
+                            if al is not None and int(al) != 2:  # 2 = PP_ALIGN.CENTER
+                                uncentered_cells += 1
+                if total_cells > 0 and uncentered_cells > 0:
+                    msg = f"Slide {s_idx}: {uncentered_cells}/{total_cells} table cells not centered"
+                    warnings.append(msg)
+                    table_align_warnings.append(msg)
 
             if sh.has_text_frame:
                 txt = sh.text_frame.text.strip()
@@ -320,6 +367,13 @@ def audit_pptx(pptx_path: Path, spec_path: Path = None, provenance_path: Path = 
                     slide_all_text.append(txt)
                     if sh.shape_type == 17:  # TEXT_BOX
                         text_boxes.append((txt[:28], (x1, y1, x2, y2)))
+                        # Check for arbitrary multi-word ALL-CAPS headings in header zone (y < 1.50, excluding short acronyms)
+                        if s_idx > 1 and y1 < 1.50 and len(txt) >= 12 and len(txt.split()) >= 2:
+                            alpha_chars = [c for c in txt if c.isalpha()]
+                            if alpha_chars and all(c.isupper() for c in alpha_chars):
+                                msg = f"Slide {s_idx}: arbitrary ALL-CAPS heading '{txt[:36]}' (use grammatical sentence case)"
+                                warnings.append(msg)
+                                allcaps_warnings.append(msg)
                         # Count explanatory body prose words (exclude header y<1.40, footer y>6.90, and pure short numeric KPIs/badges)
                         if 1.40 <= y1 <= 6.88 and len(txt.split()) >= 4:
                             body_prose_words += len(txt.split())
@@ -412,12 +466,17 @@ def audit_pptx(pptx_path: Path, spec_path: Path = None, provenance_path: Path = 
     else:
         record("Intra-deck geometric layout diversity", "PASS", f"{len(intra_clones)} high-similarity pair(s)")
 
+    record("Clean Slide 1 cover (no charts/tables)", "PASS" if cover_clutter_errs == 0 else "FAIL", f"{cover_clutter_errs} violation(s)")
     record("No dedicated Sources/Traçabilité slide", "PASS" if sources_slide_errs == 0 else "FAIL", f"{sources_slide_errs} violation(s)")
+    record("Grammatical sentence case (no ALL-CAPS headings)", "PASS" if not allcaps_warnings else "FAIL", f"{len(allcaps_warnings)} violation(s)")
+    if allcaps_warnings:
+        errors.extend(allcaps_warnings)
+    record("Table cell centering", "PASS" if not table_align_warnings else "FAIL", f"{stats['tables']} table(s), {len(table_align_warnings)} issue(s)")
     record("Speaker notes on all slides", "PASS" if notes_errs == 0 else "FAIL", f"{len(slides) - notes_errs}/{len(slides)}")
     record("Shape bounds inside 16:9 canvas", "PASS" if bounds_errs == 0 else "FAIL", f"{bounds_errs} violations")
     record("Zero unintended text-box overlaps", "PASS" if overlap_errs == 0 else "FAIL", f"{overlap_errs} overlaps")
     record("Image integrity & aspect ratio", "PASS" if aspect_errs == 0 else "FAIL", f"{stats['images']} images checked")
-    record("Text/background luminance contrast", "PASS" if contrast_errs == 0 else "FAIL", f"{len(slides)} slides checked (light & dark)")
+    record("Light-canvas (>=0.85) & contrast", "PASS" if contrast_errs == 0 else "FAIL", f"{len(slides)} slides checked (100% light)")
     record("Zero forbidden placeholders/meta-tags/ASCII arrows", "PASS" if markup_errs == 0 else "FAIL", f"{markup_errs} violations")
     record("Slide visual balance (occupancy)", balance_status, f"{len(balance_warnings)} warning(s), {len(severe_void_slides)} severe void(s)")
     record("Explanatory prose density (~25-45w target)", "PASS", f"{len(prose_warnings)} advisory warning(s)")
@@ -432,8 +491,15 @@ def audit_pptx(pptx_path: Path, spec_path: Path = None, provenance_path: Path = 
     if anim["auto_advance_slides"]:
         errors.append(f"Auto-advance timer detected on slides {anim['auto_advance_slides']}")
         record("Native animations (manual click-only)", "FAIL", f"Auto-advance on {anim['auto_advance_slides']}")
+    elif anim["banned_effect_slides"]:
+        errors.append(f"Banned tacky animation effect on {anim['banned_effect_slides']}")
+        record("Native animations (manual click-only)", "FAIL", f"Banned effects: {anim['banned_effect_slides']}")
+    elif anim["excessive_click_slides"]:
+        errors.append(f"Too many non-chart click beats (>5) on {anim['excessive_click_slides']}")
+        record("Native animations (manual click-only)", "FAIL", f"Excessive clicks: {anim['excessive_click_slides']}")
     elif anim["timed_slides"] > 0:
-        record("Native animations (manual click-only)", "PASS", f"{anim['timed_slides']} timed, {anim['transition_slides']} transitions, 0 auto-timers")
+        cat_note = f", {anim['by_category_charts']} ByCategory chart(s)" if anim["by_category_charts"] else ""
+        record("Native animations (manual click-only)", "PASS", f"{anim['timed_slides']} timed, {anim['transition_slides']} transitions, 0 auto-timers{cat_note}")
     else:
         record("Native animations (manual click-only)", "NOT TESTED", "No animations injected yet")
 

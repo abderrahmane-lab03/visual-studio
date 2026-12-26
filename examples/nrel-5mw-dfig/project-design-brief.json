@@ -31,6 +31,68 @@
     "editable power-split block diagram",
     "steady-state comparison bars"
   ],
+  "rhythm_map": [
+    {
+      "slide": 1,
+      "role": "hook",
+      "density": "visual-hero",
+      "composition": "01-title"
+    },
+    {
+      "slide": 2,
+      "role": "hook",
+      "density": "balanced-diagram",
+      "composition": "17-plan"
+    },
+    {
+      "slide": 3,
+      "role": "mechanism",
+      "density": "balanced-diagram",
+      "composition": "07-bento-overview"
+    },
+    {
+      "slide": 4,
+      "role": "mechanism",
+      "density": "balanced-diagram",
+      "composition": "05-governing-equation"
+    },
+    {
+      "slide": 5,
+      "role": "evidence",
+      "density": "analytical-dense",
+      "composition": "11-sensitivity-analysis"
+    },
+    {
+      "slide": 6,
+      "role": "mechanism",
+      "density": "balanced-diagram",
+      "composition": "03-hero-visual"
+    },
+    {
+      "slide": 7,
+      "role": "mechanism",
+      "density": "balanced-diagram",
+      "composition": "08-methodology-assumptions"
+    },
+    {
+      "slide": 8,
+      "role": "evidence",
+      "density": "analytical-dense",
+      "composition": "10-results-dashboard"
+    },
+    {
+      "slide": 9,
+      "role": "nuance",
+      "density": "balanced-diagram",
+      "composition": "13-limitations-uncertainty"
+    },
+    {
+      "slide": 10,
+      "role": "synthesis",
+      "density": "balanced-diagram",
+      "composition": "15-conclusion-next-steps"
+    }
+  ],
   "layout_strategy": {
     "slide_count": 10,
     "unique_compositions": [
@@ -47,6 +109,7 @@
     ],
     "custom_slide_count": 0,
     "consecutive_pattern_repeats": [],
+    "max_consecutive_analytical_dense": 1,
     "no_layout_inheritance": true
   },
   "reference_sources": [

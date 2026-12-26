@@ -28,18 +28,19 @@ You have **full creative freedom** to design fresh, bespoke layouts and narrativ
    - **Native animated charts (`nativeCharts`):** Prefer native PowerPoint `slide.addChart` for bar/column comparisons so PowerPoint animates them **bar-by-bar (`ByCategory`) on click**; use Matplotlib for complex continuous physics curves ($C_p(\lambda,\beta)$, $H(Q)$) or FEA plots.
    - **Tables, case & cleanliness:** Center all table cells (`align: center`, `valign: middle`) and highlight key rows/values; respect natural grammatical sentence case (no arbitrary ALL CAPS); keep internal provenance tags (`SOURCE`, `CALCULATED`, `VÉRIFICATION PYTHON`) strictly in `provenance.json` and speaker notes—never on visible slides; reserve editable `imageSlot` frames whenever real photos/CAD/captures are better sourced by the user.
    - **Zero fabrication:** Never invent measurements, citations, or Simulink/FEA curves; keep authentic units, assumptions, and model limitations intact.
-5. **Smart restrained animations (manual click only):** Run `scripts/apply-animations.ps1` (`AdvanceOnClick = true`, `AdvanceOnTime = false`) — bar-by-bar on native charts, clean left-to-right `Wipe` on key plots, and **`0` clicks** on Cover, Plan, KPI, and text-only slides (never micro-animate individual text boxes).
+5. **Smart restrained animations (manual click only):** Follow [references/storytelling-choreography.md](./references/storytelling-choreography.md) and run `scripts/apply-animations.ps1` (`AdvanceOnClick = true`, `AdvanceOnTime = false`, zero banned tacky effects) — bar-by-bar (`ByCategory`) on native charts, clean left-to-right `Wipe` on key plots (`1–4` click beats max), **`0` clicks** on Cover, Plan, KPI, and text-only slides, and synced `[CLIC N]` cues in `rehearsal-guide.md`.
 
 ### Anti-Generic Engineering Principles
 Draw restraint from Apple Keynote, system clarity from NASA technical briefs, quantitative rigor from MIT scientific figure guidance, and composition from industrial design portfolios—without imitating any single brand. If a rendered slide looks generic, redesign it around the actual engineering evidence instead of adding decoration.
 
 ## Phased Execution Workflow
 
-### 0. Pre-Build Consultation & Recommendations (Always Discuss Before Building)
-Before generating `deck.json`, figures, or `.pptx` for a new presentation (unless the user explicitly asks to skip confirmation):
-1. Inspect the user's source files and flag key findings, missing inputs, or numerical contradictions.
-2. Share a concise **pre-build proposal**: visual direction (light theme + palette + mode), slide-by-slide blueprint (headline + visual type per slide), and proactive engineering/visual recommendations (what to highlight, trim, or illustrate via `imageSlot`).
-3. Wait for user feedback/approval before building.
+### 0. Mandatory Pre-Build Consultation Gate (Always Discuss Before Building)
+Before generating `deck.json`, figures, or `.pptx` for any new user project (unless the user explicitly asks to skip confirmation), pause once and present:
+1. **Storytelling structure & rhythm:** Proposed slide-by-slide blueprint (`hook → tension → mechanism → evidence → climax → nuance → synthesis`) avoiding `>= 3` consecutive dense analytical slides.
+2. **Domain-tailored light visual direction:** Proposed light theme archetype, palette, and key bespoke visuals (`custom-slides.mjs`).
+3. **Recommendations & gaps:** Missing inputs, numerical contradictions, real photos/CAD to extract or reserve via `imageSlot`, and what to trim.
+Once confirmed or adjusted, execute Steps 1–3 autonomously end-to-end without further interruptions.
 
 ### 1. Brief, Science Verification & Assets
 ```powershell
@@ -65,7 +66,7 @@ Visually inspect `contact-sheet.png` and individual slide PNGs; fix any visual o
 
 ## Reference Library
 - [Reference Corpus Audit](./references/reference-audit.md) · [Reference Learning Library](./references/reference-library.md)
-- [Design System](./references/design-system.md) · [Anti-Generic Design Gate](./references/anti-generic-design.md)
+- [Design System](./references/design-system.md) · [Storytelling & Choreography](./references/storytelling-choreography.md) · [Anti-Generic Design Gate](./references/anti-generic-design.md)
 - [Engineering Diagram Standards](./references/diagram-standards.md) · [Adaptive Presentation Modes](./references/presentation-modes.md)
 - [17 Slide Patterns Catalog](./references/slide-patterns.md) · [Engineering Integrity Rules](./references/integrity-rules.md)
 - Reference Examples: [NREL 5 MW DFIG (academic-defense)](./examples/nrel-5mw-dfig/) · [Y-12 Pumping Audit (industrial-energy-audit)](./examples/y12-pumping-audit/)

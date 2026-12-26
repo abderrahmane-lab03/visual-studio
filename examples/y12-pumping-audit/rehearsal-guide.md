@@ -7,6 +7,7 @@
 
 ## Diapositive 01 — Optimisation énergétique d'un système de pompage surdimensionné
 - **Temps conseillé :** `1 min 28 s` *(gabarit `custom`)*
+- **Repères d'animation (clic manuel) :** 0 clic — affichage immédiat (cadrage / synthèse sans micro-animation)
 - **Message principal à faire passer :** Optimisation énergétique d'un système de pompage surdimensionné
 - **Trame orale & explication technique :** Couverture en mode audit énergétique industriel (thème industrial-contrast, fond sombre). Présenter le contexte du Complexe Y-12 : boucle primaire d'eau déminéralisée exploitée en continu 8 760 h/an avec une pompe centrifuge de 350 hp fortement surdimensionnée.
 - **Transition vers la suite :** « Après avoir établi ce point, passons à : *Le surdimensionnement impose un laminage permanent de 227 ft*. »
@@ -15,6 +16,7 @@
 
 ## Diapositive 02 — Le surdimensionnement impose un laminage permanent de 227 ft
 - **Temps conseillé :** `1 min 57 s` *(gabarit `custom`)*
+- **Repères d'animation (clic manuel) :** 0 clic — affichage immédiat (diapositive conceptuelle / texte)
 - **Message principal à faire passer :** Le surdimensionnement impose un laminage permanent de 227 ft
 - **Trame orale & explication technique :** Chaîne de cause à effet du gaspillage énergétique : la pompe nominale de 3 700 gpm (840 m³/h) fonctionne en réalité à 1 200 gpm (272,5 m³/h), soit 32 % de son débit nominal. La vanne de laminage dissipe 227 ft de hauteur manométrique, portant la puissance électrique à 154 kW en continu.
 - **Transition vers la suite :** « Après avoir établi ce point, passons à : *Passer de 4 à 6 pôles supprime 205 ft de perte par laminage*. »
@@ -23,6 +25,7 @@
 
 ## Diapositive 03 — Passer de 4 à 6 pôles supprime 205 ft de perte par laminage
 - **Temps conseillé :** `2 min 14 s` *(gabarit `custom`)*
+- **Repères d'animation (clic manuel) :** 0 clic — affichage immédiat (diapositive conceptuelle / texte)
 - **Message principal à faire passer :** Passer de 4 à 6 pôles supprime 205 ft de perte par laminage
 - **Trame orale & explication technique :** Lecture directe de la courbe H(Q) : en abaissant la vitesse de rotation de 33,3 % (de 1 785 à 1 190 tr/min via un moteur 6 pôles de 125 hp), la hauteur manométrique suit le carré de la vitesse (H₂/H₁ ≈ 4/9) et chute de 367 ft à 162 ft tout en maintenant exactement le débit de 1 200 gpm.
 - **Transition vers la suite :** « Après avoir établi ce point, passons à : *Comparaison directe : Baseline 4 pôles contre solution retenue 6 pôles*. »
@@ -31,6 +34,7 @@
 
 ## Diapositive 04 — Comparaison directe : Baseline 4 pôles contre solution retenue 6 pôles
 - **Temps conseillé :** `1 min 28 s` *(gabarit `custom`)*
+- **Repères d'animation (clic manuel) :** 0 clic — affichage immédiat (diapositive conceptuelle / texte)
 - **Message principal à faire passer :** Comparaison directe : Baseline 4 pôles contre solution retenue 6 pôles
 - **Trame orale & explication technique :** Comparaison visuelle à fort contraste entre l'état initial surdimensionné (à gauche, fond sombre) et la configuration optimisée 6 pôles (à droite, fond clair). Chaque indicateur clé — puissance, HMT, vitesse et facture annuelle — diminue massivement sans compromettre la fiabilité.
 - **Transition vers la suite :** « Après avoir établi ce point, passons à : *Réduction mesurée de 60 % de la puissance électrique*. »
@@ -39,6 +43,7 @@
 
 ## Diapositive 05 — Réduction mesurée de 60 % de la puissance électrique
 - **Temps conseillé :** `1 min 48 s` *(gabarit `custom`)*
+- **Repères d'animation (clic manuel) :** 0 clic — affichage immédiat (diapositive conceptuelle / texte)
 - **Message principal à faire passer :** Réduction mesurée de 60 % de la puissance électrique
 - **Trame orale & explication technique :** Diapositive d'impact central sur fond sombre : un seul chiffre dominant (−60 %) appuyé par les trois indicateurs économiques et énergétiques vérifiés sur site (806 MWh/an économisés, 43 499 $/an de gain sur facture et un temps de retour sur investissement d'environ 3 mois pour 12 000 $ investis).
 - **Transition vers la suite :** « Après avoir établi ce point, passons à : *Les mesures terrain confirment exactement la prédiction par similitude*. »
@@ -47,6 +52,7 @@
 
 ## Diapositive 06 — Les mesures terrain confirment exactement la prédiction par similitude
 - **Temps conseillé :** `1 min 28 s` *(gabarit `custom`)*
+- **Repères d'animation (clic manuel) :** 0 clic — affichage immédiat (diapositive conceptuelle / texte)
 - **Message principal à faire passer :** Les mesures terrain confirment exactement la prédiction par similitude
 - **Trame orale & explication technique :** Validation expérimentale remarquable : la vitesse mesurée (1 190 tr/min), la pression de refoulement (95 psig), la HMT (162 ft) et la puissance absorbée (62,0 kW) coïncident avec les prédictions des lois de similitude sans écart significatif.
 - **Transition vers la suite :** « Après avoir établi ce point, passons à : *Une intervention simple résout simultanément quatre enjeux industriels*. »
@@ -55,6 +61,7 @@
 
 ## Diapositive 07 — Une intervention simple résout simultanément quatre enjeux industriels
 - **Temps conseillé :** `1 min 37 s` *(gabarit `custom`)*
+- **Repères d'animation (clic manuel) :** 0 clic — affichage immédiat (diapositive conceptuelle / texte)
 - **Message principal à faire passer :** Une intervention simple résout simultanément quatre enjeux industriels
 - **Trame orale & explication technique :** Conclusion structurée en quatre colonnes éditoriales sur fond sombre (zéro carte répétitive) résumant les quatre bénéfices simultanés : énergétique (−60 %), économique (ROI ~3 mois), mécanique (arrêt des ruptures de garnitures mécaniques) et HSE (suppression du bruit excessif et retrait de l'obligation d'EPI auditif).
 - **Transition vers la suite :** « Je vous remercie de votre attention et reste à votre disposition pour vos questions. »
