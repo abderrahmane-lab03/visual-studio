@@ -13,45 +13,48 @@
 
 ### Installation
 ```powershell
-Set-Location -LiteralPath "C:\Users\hakuna\Desktop\SKILLS\visual-studio"
+Set-Location -LiteralPath "<path-to-workspace>\visual-studio"
 npm install --no-audit --no-fund
 pip install -r requirements.txt
 ```
 
-### Global Antigravity Registration (All Workspaces)
-`visual-studio` is also synced to `C:\Users\hakuna\.gemini\config\skills\visual-studio\` so Antigravity discovers `/visual-studio` automatically in any project.
+### Portable Global Antigravity Sync (All Workspaces)
+Run the included sync script to mirror `visual-studio` cleanly into `$env:USERPROFILE\.gemini\config\skills\visual-studio\`:
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/sync-skill.ps1
+```
 
 ---
 
 ## 2. Full End-to-End CLI Pipeline
 
 ```powershell
-# 1. Generate a fresh project-design-brief.json (2-concept evaluation + domain direction)
-node scripts/plan-deck.mjs --deck examples/nrel-5mw-dfig/deck.json --out examples/nrel-5mw-dfig/project-design-brief.json
+# 1. Generate a fresh project-design-brief.json BEFORE authoring deck.json (avoiding prior theme)
+node scripts/plan-deck.mjs --project-id my-study --title "My Engineering Study" --domain pumping --mode industrial-energy-audit --avoid-theme keynote-light --out examples/my-study/project-design-brief.json
 
-# 2. Generate all 9 modular engineering vector SVG diagrams
-python scripts/generate-diagrams.py --outdir assets/diagrams
+# 2. Generate theme-matched engineering vector SVG diagrams
+python scripts/generate-diagrams.py --all --out assets/diagrams --brief examples/my-study/project-design-brief.json
 
-# 3. Render LaTeX/mathtext equations & publication-grade Matplotlib figures
-python scripts/render-equations.py --config examples/nrel-5mw-dfig/equations.json --outdir examples/nrel-5mw-dfig/equations
-python scripts/generate-figures.py --outdir examples/nrel-5mw-dfig/figures
+# 3. Render equations & publication-grade Matplotlib figures matched to the brief
+python scripts/render-equations.py --spec examples/nrel-5mw-dfig/equations.json --out examples/nrel-5mw-dfig/equations --brief examples/nrel-5mw-dfig/project-design-brief.json
+python scripts/generate-figures.py --out examples/nrel-5mw-dfig/figures --brief examples/nrel-5mw-dfig/project-design-brief.json
 
 # 4. Run independent scientific recalculation & provenance verification
-python scripts/verify-science.py --provenance examples/nrel-5mw-dfig/provenance.json --summary examples/nrel-5mw-dfig/figures/verification-summary.json
+python scripts/verify-science.py --project examples/nrel-5mw-dfig
 
-# 5. Build editable PowerPoint (.pptx) & inject manual click-only native PowerPoint animations
-node scripts/build-deck.mjs examples/nrel-5mw-dfig/deck.json examples/nrel-5mw-dfig/NREL-5MW-DFIG-Demo.pptx
-powershell -ExecutionPolicy Bypass -File scripts/apply-animations.ps1 -PptxPath examples/nrel-5mw-dfig/NREL-5MW-DFIG-Demo.pptx
+# 5. Build editable PowerPoint (.pptx) & inject manual click-only native PowerPoint animations (bar-by-bar charts!)
+node scripts/build-deck.mjs --deck examples/y12-pumping-audit/deck.json --brief examples/y12-pumping-audit/project-design-brief.json --out examples/y12-pumping-audit/Y12-Pumping-Audit.pptx
+powershell -ExecutionPolicy Bypass -File scripts/apply-animations.ps1 -PptxPath examples/y12-pumping-audit/Y12-Pumping-Audit.pptx
 
-# 6. Generate 20-minute presenter rehearsal guide & engineering jury Q&A
-python scripts/generate-rehearsal.py --deck examples/nrel-5mw-dfig/deck.json --provenance examples/nrel-5mw-dfig/provenance.json --out examples/nrel-5mw-dfig/rehearsal-guide.md --target-min 20
+# 6. Generate presenter rehearsal guide & engineering jury Q&A
+python scripts/generate-rehearsal.py --deck examples/y12-pumping-audit/deck.json --provenance examples/y12-pumping-audit/provenance.json --out examples/y12-pumping-audit/rehearsal-guide.md --target-min 12
 
-# 7. Run automated Node + Python unit tests & full QA + layout-similarity audit
+# 7. Run automated Node + Python unit tests & full QA + auto-discovered anti-clone audit
 npm test
-python scripts/audit-pptx.py examples/nrel-5mw-dfig/NREL-5MW-DFIG-Demo.pptx --spec examples/nrel-5mw-dfig/deck.json --provenance examples/nrel-5mw-dfig/provenance.json
+python scripts/audit-pptx.py examples/y12-pumping-audit/Y12-Pumping-Audit.pptx --spec examples/y12-pumping-audit/deck.json --brief examples/y12-pumping-audit/project-design-brief.json --provenance examples/y12-pumping-audit/provenance.json --compare-dir examples
 
 # 8. Export PDF, per-slide PNGs, and contact sheet via PowerPoint COM
-powershell -ExecutionPolicy Bypass -File scripts/render-preview.ps1 -PptxPath examples/nrel-5mw-dfig/NREL-5MW-DFIG-Demo.pptx -OutDir examples/nrel-5mw-dfig/renders
+powershell -ExecutionPolicy Bypass -File scripts/render-preview.ps1 -PptxPath examples/y12-pumping-audit/Y12-Pumping-Audit.pptx -OutDir examples/y12-pumping-audit/renders
 ```
 
 ---

@@ -59,14 +59,30 @@ function inferDomain(spec, explicitDomain) {
 }
 
 export function generateDesignBrief(specPath, outPath, opts = {}) {
-  const absSpec = path.resolve(specPath);
-  const spec = JSON.parse(fs.readFileSync(absSpec, 'utf8'));
+  const hasDeck = Boolean(specPath && fs.existsSync(path.resolve(specPath)));
+  const absSpec = hasDeck ? path.resolve(specPath) : null;
+  const spec = hasDeck ? JSON.parse(fs.readFileSync(absSpec, 'utf8')) : {
+    meta: {
+      title: opts.title || 'Untitled Engineering Presentation',
+      mode: opts.mode || 'academic-defense',
+      theme: opts.theme || null,
+    },
+    slides: [],
+  };
   const domain = inferDomain(spec, opts.domain);
   const preset = DOMAIN_DIRECTIONS[domain] || DOMAIN_DIRECTIONS.general;
   const slides = spec.slides || [];
 
+  // Resolve --avoid-theme whether it's a theme ID or path to a prior project-design-brief.json
+  let avoidTheme = opts.avoidTheme || null;
+  if (avoidTheme && fs.existsSync(avoidTheme)) {
+    try {
+      avoidTheme = JSON.parse(fs.readFileSync(avoidTheme, 'utf8')).theme_archetype || avoidTheme;
+    } catch {}
+  }
+
   let themeArchetype = opts.theme || spec.meta?.theme || preset.default_theme;
-  if (opts.avoidTheme && themeArchetype === opts.avoidTheme) {
+  if (avoidTheme && themeArchetype === avoidTheme) {
     themeArchetype = preset.alt_theme;
   }
 
@@ -84,17 +100,13 @@ export function generateDesignBrief(specPath, outPath, opts = {}) {
   ];
 
   const brief = {
-    project_id: path.basename(path.dirname(absSpec)),
-    project_title: spec.meta?.title || 'Untitled Engineering Deck',
+    project_id: opts.projectId || (absSpec ? path.basename(path.dirname(absSpec)) : 'new-project'),
+    project_title: opts.title || spec.meta?.title || 'Untitled Engineering Deck',
     engineering_domain: domain,
-    presentation_mode: spec.meta?.mode || 'academic-defense',
+    presentation_mode: opts.mode || spec.meta?.mode || 'academic-defense',
     theme_archetype: themeArchetype,
-    pacing_rhythm: slides.some((s) => s.surface === 'dark') && slides.some((s) => (s.surface || 'light') === 'light')
-      ? 'alternating-dark-light'
-      : themeArchetype === 'studio-dark'
-        ? 'uniform-dark'
-        : 'uniform-light',
-    audience: (spec.meta?.mode || 'academic').includes('academic')
+    pacing_rhythm: 'light-tonal-editorial',
+    audience: (opts.mode || spec.meta?.mode || 'academic').includes('academic')
       ? 'Academic engineering jury (ENSAH / professors and technical reviewers)'
       : 'Industrial engineering leadership and plant stakeholders',
     visual_direction: preset.visual_direction,
@@ -116,8 +128,9 @@ export function generateDesignBrief(specPath, outPath, opts = {}) {
     reference_sources: [spec.meta?.provenanceFile || 'provenance.json'],
     constraints: [
       'Editable 16:9 PowerPoint (13.333 x 7.5 in)',
-      'Theme-matched figures and zero visible internal meta-tags',
-      'Manual click-only PowerPoint animations (AdvanceOnTime = false)',
+      'Light canvas only (zero dark slide backgrounds)',
+      'Native bar-by-bar ByCategory chart animations + manual click-only reveals',
+      'Zero visible internal provenance meta-tags on slides',
       'Zero fabricated simulation time-series or unverified measurements',
     ],
   };
@@ -138,16 +151,19 @@ if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(im
   };
   const deckArg = getArg('--deck');
   const outArg = getArg('--out');
-  if (!deckArg || !outArg) {
-    console.error('Usage: node scripts/plan-deck.mjs --deck <deck.json> --out <project-design-brief.json> [--theme <id>] [--avoid-theme <id>]');
+  if (!outArg) {
+    console.error('Usage: node scripts/plan-deck.mjs --out <project-design-brief.json> [--deck <deck.json>] [--project-id <id>] [--title <title>] [--domain <domain>] [--mode <mode>] [--theme <id>] [--avoid-theme <id|brief.json>]');
     process.exit(1);
   }
   const brief = generateDesignBrief(deckArg, outArg, {
+    projectId: getArg('--project-id'),
+    title: getArg('--title'),
     domain: getArg('--domain'),
+    mode: getArg('--mode'),
     theme: getArg('--theme'),
     avoidTheme: getArg('--avoid-theme'),
   });
   console.log(
-    `Generated project-design-brief.json (domain=${brief.engineering_domain}, theme=${brief.theme_archetype}, pacing=${brief.pacing_rhythm}, custom=${brief.layout_strategy.custom_slide_count}/${brief.layout_strategy.slide_count}) -> ${path.resolve(outArg)}`
+    `Generated project-design-brief.json (id=${brief.project_id}, domain=${brief.engineering_domain}, theme=${brief.theme_archetype}, custom=${brief.layout_strategy.custom_slide_count}/${brief.layout_strategy.slide_count}) -> ${path.resolve(outArg)}`
   );
 }

@@ -72,6 +72,44 @@ class VisualStudioPipelineTests(unittest.TestCase):
         self.assertEqual(statuses["Visual variety & anti-grid gate"], "PASS")
         self.assertEqual(statuses["Evidence-based slide headlines"], "PASS")
 
+    def test_brief_first_plan_deck_and_compare_dir_audit(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            brief_out = Path(tmp) / "project-design-brief.json"
+            res = subprocess.run(
+                [
+                    "node", str(SCRIPTS / "plan-deck.mjs"),
+                    "--project-id", "hvac-test",
+                    "--title", "Audit CVC Industriel",
+                    "--domain", "hvac",
+                    "--mode", "industrial-energy-audit",
+                    "--avoid-theme", "keynote-light",
+                    "--out", str(brief_out),
+                ],
+                capture_output=True, text=True, check=True
+            )
+            brief = json.loads(brief_out.read_text(encoding="utf-8"))
+            self.assertEqual(brief["project_id"], "hvac-test")
+            self.assertNotEqual(brief["theme_archetype"], "keynote-light")
+
+        y12_dir = SKILL_ROOT / "examples" / "y12-pumping-audit"
+        res2 = subprocess.run(
+            [
+                "python", str(SCRIPTS / "audit-pptx.py"),
+                str(y12_dir / "Y12-Pumping-Audit.pptx"),
+                "--spec", str(y12_dir / "deck.json"),
+                "--brief", str(y12_dir / "project-design-brief.json"),
+                "--provenance", str(y12_dir / "provenance.json"),
+                "--compare-dir", str(SKILL_ROOT / "examples"),
+                "--json",
+            ],
+            capture_output=True, text=True
+        )
+        self.assertEqual(res2.returncode, 0, res2.stdout + res2.stderr)
+        data2 = json.loads(res2.stdout)
+        statuses2 = {m["check"]: m["status"] for m in data2["matrix"]}
+        self.assertEqual(statuses2["Project design brief fidelity"], "PASS")
+        self.assertEqual(statuses2["Layout-similarity & anti-clone audit"], "PASS")
+
 
 if __name__ == "__main__":
     unittest.main()

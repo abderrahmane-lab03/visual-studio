@@ -120,7 +120,7 @@ def check_ooxml_animations(pptx_path: Path):
     }
 
 
-def audit_pptx(pptx_path: Path, spec_path: Path = None, provenance_path: Path = None, compare_pptx: Path = None):
+def audit_pptx(pptx_path: Path, spec_path: Path = None, provenance_path: Path = None, compare_pptx: Path = None, brief_path: Path = None, compare_dir: Path = None):
     errors = []
     warnings = []
     matrix = []
@@ -130,6 +130,22 @@ def audit_pptx(pptx_path: Path, spec_path: Path = None, provenance_path: Path = 
         matrix.append({"check": name, "status": status, "detail": detail})
         if status == "PASS":
             stats["checks_passed"] += 1
+
+    # Validate project-design-brief.json if supplied
+    if brief_path and brief_path.exists():
+        brief = json.loads(brief_path.read_text(encoding="utf-8"))
+        if brief.get("theme_archetype") and brief.get("project_id"):
+            record("Project design brief fidelity", "PASS", f"id={brief['project_id']}, theme={brief['theme_archetype']}")
+        else:
+            errors.append("project-design-brief.json missing project_id or theme_archetype")
+            record("Project design brief fidelity", "FAIL", "Missing required brief fields")
+
+    # Auto-discover prior deck from --compare-dir if --compare-pptx not explicitly supplied
+    if not compare_pptx and compare_dir and compare_dir.exists():
+        abs_target = pptx_path.resolve()
+        candidates = [p for p in sorted(compare_dir.rglob("*.pptx")) if p.resolve() != abs_target]
+        if candidates:
+            compare_pptx = candidates[0]
 
     if not pptx_path.exists():
         record("PPTX file exists", "FAIL", str(pptx_path))
@@ -376,8 +392,10 @@ def main():
     ap = argparse.ArgumentParser(description="Automated Visual Studio PPTX QA Auditor")
     ap.add_argument("pptx", help="Path to .pptx file")
     ap.add_argument("--spec", help="Optional path to deck.json")
+    ap.add_argument("--brief", help="Optional path to project-design-brief.json")
     ap.add_argument("--provenance", help="Optional path to provenance.json")
     ap.add_argument("--compare-pptx", help="Optional prior .pptx for layout-similarity audit")
+    ap.add_argument("--compare-dir", help="Optional directory to auto-discover prior .pptx decks for anti-clone audit")
     ap.add_argument("--json", action="store_true", help="Output machine-readable JSON")
     args = ap.parse_args()
 
@@ -386,6 +404,8 @@ def main():
         Path(args.spec) if args.spec else None,
         Path(args.provenance) if args.provenance else None,
         Path(args.compare_pptx) if args.compare_pptx else None,
+        Path(args.brief) if args.brief else None,
+        Path(args.compare_dir) if args.compare_dir else None,
     )
     if args.json:
         print(json.dumps(res, indent=2, ensure_ascii=False))

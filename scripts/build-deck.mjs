@@ -68,7 +68,7 @@ export function resolveSlideTokens(baseTokens, theme, brief, slideData) {
   };
 }
 
-export async function buildDeck(specPath, outputPath) {
+export async function buildDeck(specPath, outputPath, explicitBriefPath = null) {
   const absSpec = path.resolve(specPath);
   const absOut = path.resolve(outputPath);
   const baseDir = path.dirname(absSpec);
@@ -79,8 +79,10 @@ export async function buildDeck(specPath, outputPath) {
     throw new Error('Invalid deck.json: missing meta or non-empty slides array.');
   }
 
-  // Load project-design-brief.json if present alongside deck.json
-  const briefPath = path.join(baseDir, spec.meta.designBrief || 'project-design-brief.json');
+  // Load project-design-brief.json (explicit --brief flag or auto-detected next to deck.json)
+  const briefPath = explicitBriefPath
+    ? path.resolve(explicitBriefPath)
+    : path.join(baseDir, spec.meta.designBrief || 'project-design-brief.json');
   const brief = fs.existsSync(briefPath) ? JSON.parse(fs.readFileSync(briefPath, 'utf8')) : null;
 
   const themeId = spec.meta.theme || brief?.theme_archetype || 'keynote-light';
@@ -149,14 +151,21 @@ export async function buildDeck(specPath, outputPath) {
   return { outputPath: absOut, slideCount: totalSlides, theme: theme.id };
 }
 
-// CLI execution
+// CLI execution (supports both positional <deck> <out> and --deck <deck> --out <out> [--brief <brief>])
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const [, , specArg, outArg] = process.argv;
+  const args = process.argv.slice(2);
+  const getFlag = (f) => {
+    const i = args.indexOf(f);
+    return i >= 0 ? args[i + 1] : null;
+  };
+  const specArg = getFlag('--deck') || (!args[0]?.startsWith('--') ? args[0] : null);
+  const outArg = getFlag('--out') || (!args[1]?.startsWith('--') ? args[1] : null);
+  const briefArg = getFlag('--brief');
   if (!specArg || !outArg) {
-    console.error('Usage: node scripts/build-deck.mjs <deck.json> <output.pptx>');
+    console.error('Usage: node scripts/build-deck.mjs <deck.json> <output.pptx> [--brief <project-design-brief.json>]');
     process.exit(1);
   }
-  buildDeck(specArg, outArg)
+  buildDeck(specArg, outArg, briefArg)
     .then((res) => {
       console.log(`Built ${res.slideCount} slides (theme=${res.theme}) -> ${res.outputPath}`);
     })

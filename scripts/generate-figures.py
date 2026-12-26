@@ -310,15 +310,21 @@ def plot_scenarios_s1_s4(outdir: Path):
 
 def main():
     ap = argparse.ArgumentParser(description="Verify NREL 5 MW physics and generate publication figures.")
-    ap.add_argument("--outdir", required=True, help="Output directory for generated figures & verification JSON")
+    ap.add_argument("--outdir", "--out", dest="outdir", required=True, help="Output directory for generated figures & verification JSON")
+    ap.add_argument("--brief", help="Optional project-design-brief.json to inherit project accent color")
     ap.add_argument("--theme", choices=["light", "dark"], default="light", help="Plot surface theme")
     ap.add_argument("--accent", help="Optional primary accent hex color")
     args = ap.parse_args()
 
+    accent = args.accent
+    if not accent and args.brief and Path(args.brief).exists():
+        brief = json.loads(Path(args.brief).read_text(encoding="utf-8"))
+        accent = brief.get("color_palette", {}).get("primary")
+
     outdir = Path(args.outdir)
     outdir.mkdir(parents=True, exist_ok=True)
 
-    configure_matplotlib(theme=args.theme, accent=args.accent)
+    configure_matplotlib(theme=args.theme, accent=accent)
     summary = verify_nrel_5mw_physics()
     (outdir / "verification-summary.json").write_text(json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8")
 
