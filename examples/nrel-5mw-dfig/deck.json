@@ -157,14 +157,34 @@
         "equations": [
           {
             "title": "Puissance cinétique disponible",
-            "imagePath": "equations/eq_p_wind.png",
             "tone": "baseline",
+            "runs": [
+              { "text": "P", "italic": true },
+              { "text": "vent", "sub": true },
+              { "text": " = ½ · ρ · " },
+              { "text": "A", "italic": true },
+              { "text": " · " },
+              { "text": "v", "italic": true },
+              { "text": "3", "sup": true }
+            ],
             "note": "Flux cinétique traversant le disque balayé A = πR²"
           },
           {
             "title": "Puissance aérodynamique captée",
-            "imagePath": "equations/eq_p_aero.png",
             "tone": "primary",
+            "runs": [
+              { "text": "P", "italic": true },
+              { "text": "aéro", "sub": true },
+              { "text": " = ½ · ρ · " },
+              { "text": "A", "italic": true },
+              { "text": " · " },
+              { "text": "v", "italic": true },
+              { "text": "3", "sup": true },
+              { "text": " · " },
+              { "text": "C", "italic": true },
+              { "text": "p", "sub": true, "italic": true },
+              { "text": "(λ, β)" }
+            ],
             "note": "Fraction extraite pilotée par Cₚ(λ, β) ≤ 16/27"
           }
         ],
@@ -228,7 +248,14 @@
       "props": {
         "visualPath": "figures/nrel_cp_lambda_beta.png",
         "equationTitle": "Vitesse spécifique en bout de pale",
-        "equationImagePath": "equations/eq_lambda.png",
+        "equationRuns": [
+          { "text": "λ = (" },
+          { "text": "R", "italic": true },
+          { "text": " · ω" },
+          { "text": "r", "sub": true, "italic": true },
+          { "text": ") / " },
+          { "text": "v", "italic": true }
+        ],
         "callouts": [
           {
             "badge": "Optimum",

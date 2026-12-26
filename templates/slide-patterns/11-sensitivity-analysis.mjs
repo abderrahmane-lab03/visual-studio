@@ -26,7 +26,7 @@ export function render(slide, data, ctx) {
   const rw = grid.contentWidth - chartW - 0.24;
   let curY = topY;
 
-  if (p.equationImagePath || p.equationText) {
+  if (p.equationRuns || p.equationText || p.equationImagePath) {
     const eqH = 1.28;
     addCard(slide, { x: rx, y: curY, w: rw, h: eqH, fill: colors.surface, borderColor: colors.border }, tokens);
     if (p.equationTitle) {
@@ -42,22 +42,42 @@ export function render(slide, data, ctx) {
         margin: 0,
       });
     }
-    if (p.equationImagePath) {
-      addImageFit(slide, p.equationImagePath, { x: rx + 0.2, y: curY + 0.36, w: rw - 0.4, h: 0.8 }, baseDir);
-    } else {
+    if (Array.isArray(p.equationRuns) && p.equationRuns.length > 0) {
+      const styledRuns = p.equationRuns.map((r) => ({
+        text: r.text || '',
+        options: {
+          fontFace: typography.mathFont,
+          fontSize: r.fontSize || 22,
+          italic: r.italic ?? false,
+          subscript: Boolean(r.sub),
+          superscript: Boolean(r.sup),
+          color: r.color || colors.textPrimary,
+        },
+      }));
+      slide.addText(styledRuns, {
+        x: rx + 0.16,
+        y: curY + 0.38,
+        w: rw - 0.32,
+        h: 0.78,
+        align: 'center',
+        valign: 'middle',
+        margin: 0,
+      });
+    } else if (p.equationText) {
       slide.addText(p.equationText, {
         x: rx + 0.16,
-        y: curY + 0.4,
+        y: curY + 0.38,
         w: rw - 0.32,
-        h: 0.72,
+        h: 0.78,
         fontFace: typography.mathFont,
-        fontSize: 18,
-        bold: true,
+        fontSize: 21,
         color: colors.textPrimary,
         align: 'center',
         valign: 'middle',
         margin: 0,
       });
+    } else if (p.equationImagePath) {
+      addImageFit(slide, p.equationImagePath, { x: rx + 0.2, y: curY + 0.36, w: rw - 0.4, h: 0.8 }, baseDir);
     }
     curY += eqH + 0.18;
   }

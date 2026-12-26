@@ -63,7 +63,7 @@ try {
       $seq.Item(1).Delete()
     }
 
-    # Never animate Slide 1 (Cover) or Slide 2 (Plan/Overview) — show cleanly immediately
+    # Never animate Slide 1 (Cover) or Slide 2 (Plan/Overview) -- show cleanly immediately
     if ($sIdx -le 2) {
       Write-Output ("Slide {0:D2}: 0 clicks (clean immediate display)" -f $sIdx)
       continue
@@ -116,7 +116,7 @@ try {
       }
     } else {
       # Strategy C: Pure text / KPI / diagram / editorial slides -> 0 unnecessary clicks!
-      Write-Output ("Slide {0:D2}: 0 clicks (clean immediate display — no text micro-animation)" -f $sIdx)
+      Write-Output ("Slide {0:D2}: 0 clicks (clean immediate display - no text micro-animation)" -f $sIdx)
       continue
     }
 

@@ -33,22 +33,44 @@ export function render(slide, data, ctx) {
       addPill(slide, eq.tag, { x: ex + eqW - 1.35, y: topY + 0.15, w: 1.15, h: 0.28, tone: eq.tone || 'primary' }, tokens);
     }
 
-    if (eq.imagePath) {
-      addImageFit(slide, eq.imagePath, { x: ex + 0.25, y: topY + 0.5, w: eqW - 0.5, h: 1.0 }, baseDir);
-    } else {
-      slide.addText(eq.fallbackText || '', {
+    if (Array.isArray(eq.runs) && eq.runs.length > 0) {
+      const styledRuns = eq.runs.map((r) => ({
+        text: r.text || '',
+        options: {
+          fontFace: typography.mathFont,
+          fontSize: r.fontSize || 24,
+          bold: Boolean(r.bold),
+          italic: r.italic ?? false,
+          subscript: Boolean(r.sub),
+          superscript: Boolean(r.sup),
+          color: r.color || (eq.tone === 'primary' ? colors.accentPrimary : colors.textPrimary),
+        },
+      }));
+      slide.addText(styledRuns, {
         x: ex + 0.22,
-        y: topY + 0.62,
+        y: topY + 0.52,
         w: eqW - 0.44,
-        h: 0.9,
-        fontFace: typography.mathFont,
-        fontSize: 22,
-        bold: true,
-        color: colors.textPrimary,
+        h: 0.96,
         align: 'center',
         valign: 'middle',
         margin: 0,
       });
+    } else if (eq.text || eq.fallbackText) {
+      slide.addText(eq.text || eq.fallbackText, {
+        x: ex + 0.22,
+        y: topY + 0.52,
+        w: eqW - 0.44,
+        h: 0.96,
+        fontFace: typography.mathFont,
+        fontSize: 24,
+        bold: false,
+        color: eq.tone === 'primary' ? colors.accentPrimary : colors.textPrimary,
+        align: 'center',
+        valign: 'middle',
+        margin: 0,
+      });
+    } else if (eq.imagePath) {
+      addImageFit(slide, eq.imagePath, { x: ex + 0.25, y: topY + 0.5, w: eqW - 0.5, h: 1.0 }, baseDir);
     }
 
     if (eq.note) {

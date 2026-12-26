@@ -21,6 +21,7 @@ description: >-
 3. **Core user preferences (respect naturally):**
    - **Academic cover (`academic-defense`):** Official UAE / ENSAH 3-column logo header + main title only + real-world photo or `imageSlot` (never a statistical chart or data graph on Slide 1) + bottom metadata strip (`Présenté par` | `Encadré par` | `Année universitaire`) when authentic logos exist.
    - **Plan & Closing:** Include a Plan slide when helpful/requested (`academic-defense` default), and close on a substantive **Conclusion** rather than a forced References slide.
+   - **Editable Equations (Text, Not Images):** Always write equations as real editable PowerPoint text in `Cambria Math` using native `subscript` / `superscript` runs (`eq.runs` / `equationRuns`) — never embed PNG images for equations so they stay 100 % editable in PowerPoint.
    - **Craft & Honesty:** Centered & highlighted tables, natural grammatical sentence case (no arbitrary ALL CAPS), zero visible internal meta-tags (`SOURCE`, `CALCULATED`, `VÉRIFICATION PYTHON`), `imageSlot` for real photos/CAD/captures better sourced by the user, and zero fabricated measurements or simulation time-series.
    - **Smart Restrained Animations:** Animate only when it adds clarity (`scripts/apply-animations.ps1`: bar-by-bar `ByCategory` on native charts, clean Wipe on key plots, `0` clicks on text/Plan/Cover slides, always manual click-only with `AdvanceOnTime = false`).
    - **Visual QA:** Run `scripts/audit-pptx.py` and visually inspect `contact-sheet.png` via `scripts/render-preview.ps1` before delivering.
