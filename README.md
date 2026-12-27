@@ -96,8 +96,6 @@ powershell -ExecutionPolicy Bypass -File scripts/render-preview.ps1 -PptxPath ex
 
 ---
 
-## License & Attribution
+## License
 
 Released under the [MIT License](./LICENSE).
-
-The v4.1 Zero-Repair OOXML validator, native `!!` Morph transition workflow, zero-codec looping scientific GIF pipeline, and hidden `show="0"` jury Q&A annex / solid-fill jump-button patterns were inspired by the MIT-licensed [`yassirHam/powerpoint-skill`](https://github.com/yassirHam/powerpoint-skill) project and natively engineered for Visual Studio's light-canvas scientific workflow.
