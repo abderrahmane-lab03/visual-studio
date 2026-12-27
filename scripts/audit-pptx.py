@@ -374,7 +374,12 @@ def audit_pptx(pptx_path: Path, spec_path: Path = None, provenance_path: Path = 
                 errors.append(f"Slide 2 must use pattern '17-plan' when requirePlan=true, found '{spec_slides[1].get('pattern')}'")
                 record("Mode-aware Plan slide", "FAIL", f"Slide 2 = {spec_slides[1].get('pattern')}")
             else:
-                record("Mode-aware Plan slide", "PASS", f"mode={mode}, requirePlan=true")
+                plan_items = spec_slides[1].get("props", {}).get("sections", [])
+                if len(plan_items) > 6:
+                    errors.append(f"Slide 2 Plan has {len(plan_items)} items (> 6 max — Plan must be a roadmap, not a detailed sommaire)")
+                    record("Mode-aware Plan slide", "FAIL", f"{len(plan_items)} items (> 6 max)")
+                else:
+                    record("Mode-aware Plan slide", "PASS", f"mode={mode}, requirePlan=true ({len(plan_items)} roadmap axes <= 6)")
         else:
             record("Mode-aware Plan slide", "PASS", f"Optional in mode={mode}")
 
@@ -585,8 +590,9 @@ def audit_pptx(pptx_path: Path, spec_path: Path = None, provenance_path: Path = 
                     sources_slide_errs += 1
                     break
 
-        # Non-brittle slide balance & prose density checks (skip Slide 1 cover)
-        if s_idx > 1:
+        # Non-brittle slide balance & prose density checks (skip Slide 1 cover & minimalist Thank-You slides)
+        is_thank_you_slide = "merci pour votre attention" in joined.lower()
+        if s_idx > 1 and not is_thank_you_slide:
             occ_pct = min(100.0, (body_shape_area / body_area_total) * 100.0)
             if occ_pct < 18.0:
                 msg = f"Slide {s_idx}: severe empty void (~{occ_pct:.0f}% < 18% body occupancy)"
@@ -648,20 +654,28 @@ def audit_pptx(pptx_path: Path, spec_path: Path = None, provenance_path: Path = 
     record("Slide visual balance (occupancy)", balance_status, f"{len(balance_warnings)} warning(s), {len(severe_void_slides)} severe void(s)")
     record("Explanatory prose density (~25-45w target)", "PASS", f"{len(prose_warnings)} advisory warning(s)")
 
-    visible_total = len(slides) - len(hidden_set)
+    # Identify unnumbered slides (hidden annexes + '18-thank-you' / unnumbered: true)
+    unnumbered_set = set(hidden_set)
+    if spec_path and spec_path.exists():
+        _sp_un = json.loads(spec_path.read_text(encoding="utf-8"))
+        for i_u, sl_u in enumerate(_sp_un.get("slides", []), 1):
+            if sl_u.get("hidden") or sl_u.get("unnumbered") or sl_u.get("pattern") == "18-thank-you":
+                unnumbered_set.add(i_u)
+
+    visible_total = len(slides) - len(unnumbered_set)
     visible_pos = {}
     v_counter = 0
     for idx_v in range(1, len(slides) + 1):
-        if idx_v not in hidden_set:
+        if idx_v not in unnumbered_set:
             v_counter += 1
             visible_pos[idx_v] = v_counter
     num_errs = sum(
         1 for s_idx, cur, tot in seen_slide_nums
-        if s_idx not in hidden_set and (cur != visible_pos.get(s_idx) or tot != visible_total)
+        if s_idx not in unnumbered_set and (cur != visible_pos.get(s_idx) or tot != visible_total)
     )
     if num_errs:
         errors.append(f"Footer numbering mismatch on {num_errs} slide(s)")
-    record("Sequential footer numbering", "PASS" if num_errs == 0 else "FAIL", f"{len(seen_slide_nums)} numbered visible slides")
+    record("Sequential footer numbering", "PASS" if num_errs == 0 else "FAIL", f"{len(seen_slide_nums)} numbered slides (out of {visible_total} counted)")
 
     # Hidden Q&A Annexes (show='0') & solid-fill slide-jump verification
     spec_hidden_slides = []

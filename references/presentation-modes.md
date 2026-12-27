@@ -11,4 +11,4 @@ Set `meta.mode` in `deck.json` and `--mode` in `scripts/plan-deck.mjs` to tailor
 | `executive-briefing` | Cover → Decision Required → Evidence → Options → Risks → Recommendation | Crisp KPI-free cover; concise 6–9 slide arc | Clear go/no-go decision summary |
 | `educational` | Cover → Core Concept → Governing Equations → Worked Example → Visual Intuition → Summary | Clean instructional cover; optional Plan | Key takeaways & formula sheet |
 
-**Universal rules across all modes:** 100% light canvas (`luminance >= 0.85`), zero dedicated `Sources`/`Traçabilité` closing slides, hidden internal provenance tags, and manual click-only animations.
+**Universal rules across all modes:** 100% light canvas (`luminance >= 0.85`), Slide 2 Plan = **feuille de route (`<= 6` axes max, never a granular *sommaire*)**, minimalist ***"Merci pour votre attention"*** (`18-thank-you`, unnumbered / **hors calcul** — e.g. 12 planned slides → 13th slide is Thank You) after the Conclusion, zero dedicated `Sources`/`Traçabilité` closing slides, hidden internal provenance tags, and manual click-only animations.

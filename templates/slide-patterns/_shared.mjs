@@ -206,22 +206,27 @@ export function addChrome(slide, data, ctx, opts = {}) {
     }
 
     const isHidden = Boolean(data.hidden);
+    const isUnnumbered = Boolean(data.unnumbered || data.pattern === '18-thank-you');
     const numLabel = isHidden
       ? 'Annexe Q&A'
-      : `${padNum(ctx.visibleSlideIndex || slideIndex)} / ${padNum(ctx.visibleTotalSlides || totalSlides)}`;
-    slide.addText(numLabel, {
-      x: grid.marginX + grid.contentWidth - 1.25,
-      y: grid.footerZone.y,
-      w: 1.25,
-      h: grid.footerZone.h,
-      fontFace: typography.fontFamily,
-      fontSize: typography.sizesPt.footer,
-      bold: true,
-      color: colors.textMuted,
-      align: 'right',
-      valign: 'middle',
-      margin: 0,
-    });
+      : isUnnumbered
+        ? ''
+        : `${padNum(ctx.visibleSlideIndex || slideIndex)} / ${padNum(ctx.visibleTotalSlides || totalSlides)}`;
+    if (numLabel) {
+      slide.addText(numLabel, {
+        x: grid.marginX + grid.contentWidth - 1.25,
+        y: grid.footerZone.y,
+        w: 1.25,
+        h: grid.footerZone.h,
+        fontFace: typography.fontFamily,
+        fontSize: typography.sizesPt.footer,
+        bold: true,
+        color: colors.textMuted,
+        align: 'right',
+        valign: 'middle',
+        margin: 0,
+      });
+    }
   }
 }
 

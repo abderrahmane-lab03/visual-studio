@@ -11,9 +11,9 @@ import { loadTokens, buildDeck } from '../scripts/build-deck.mjs';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const SKILL_ROOT = path.resolve(__dirname, '..');
 
-test('All 16 mandatory slide patterns + Slide 2 Plan pattern (17 total) are registered', () => {
-  assert.equal(PATTERN_NAMES.length, 17);
-  for (let i = 1; i <= 17; i++) {
+test('All 16 mandatory slide patterns + Plan (17) + Thank-You (18) are registered', () => {
+  assert.equal(PATTERN_NAMES.length, 18);
+  for (let i = 1; i <= 18; i++) {
     const prefix = String(i).padStart(2, '0') + '-';
     assert.ok(
       PATTERN_NAMES.some((n) => n.startsWith(prefix)),

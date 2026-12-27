@@ -100,9 +100,10 @@ try {
       $seq.Item(1).Delete()
     }
 
-    # Never animate Slide 1 (Cover), Slide 2 (Plan/Overview), or Hidden Q&A Annexes -- show cleanly immediately
-    if ($sIdx -le 2 -or $isHidden) {
-      $tag = if ($isHidden) { "hidden Q&A annex (show=0)" } else { "clean immediate display" }
+    # Never animate Slide 1 (Cover), Slide 2 (Plan/Overview), Thank-You slide, or Hidden Q&A Annexes -- show cleanly immediately
+    $isThankYou = if ($metaSlide -and ($metaSlide.pattern -eq "18-thank-you" -or $metaSlide.unnumbered -eq $true)) { $true } else { $false }
+    if ($sIdx -le 2 -or $isHidden -or $isThankYou) {
+      $tag = if ($isHidden) { "hidden Q&A annex (show=0)" } elseif ($isThankYou) { "thank-you closing slide (unnumbered)" } else { "clean immediate display" }
       Write-Output ("Slide {0:D2}: 0 clicks ({1})" -f $sIdx, $tag)
       continue
     }

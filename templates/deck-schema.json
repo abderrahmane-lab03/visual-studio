@@ -117,6 +117,7 @@
               "15-conclusion-next-steps",
               "16-references-provenance",
               "17-plan",
+              "18-thank-you",
               "custom"
             ]
           },
@@ -133,22 +134,42 @@
           },
           "transition": { "type": "string", "enum": ["fade", "push-left", "morph"] },
           "hidden": { "type": "boolean" },
+          "unnumbered": { "type": "boolean" },
           "annexId": { "type": "string" },
           "morphId": { "type": "string" },
           "jumpButtons": {
             "type": "array",
             "items": {
               "type": "object",
-              "required": ["label"],
+              "required": [
+                "label"
+              ],
               "properties": {
-                "label": { "type": "string" },
-                "targetSlide": { "type": "integer", "minimum": 1 },
-                "targetId": { "type": "string" },
-                "x": { "type": "number" },
-                "y": { "type": "number" },
-                "w": { "type": "number" },
-                "h": { "type": "number" },
-                "tone": { "type": "string" }
+                "label": {
+                  "type": "string"
+                },
+                "targetSlide": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "targetId": {
+                  "type": "string"
+                },
+                "x": {
+                  "type": "number"
+                },
+                "y": {
+                  "type": "number"
+                },
+                "w": {
+                  "type": "number"
+                },
+                "h": {
+                  "type": "number"
+                },
+                "tone": {
+                  "type": "string"
+                }
               }
             }
           },

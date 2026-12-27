@@ -15,6 +15,7 @@ import * as p14 from './14-recommendations.mjs';
 import * as p15 from './15-conclusion-next-steps.mjs';
 import * as p16 from './16-references-provenance.mjs';
 import * as p17 from './17-plan.mjs';
+import * as p18 from './18-thank-you.mjs';
 
 export const PATTERNS = {
   '01-title': p01.render,
@@ -34,6 +35,7 @@ export const PATTERNS = {
   '15-conclusion-next-steps': p15.render,
   '16-references-provenance': p16.render,
   '17-plan': p17.render,
+  '18-thank-you': p18.render,
 };
 
 export const PATTERN_NAMES = Object.keys(PATTERNS);

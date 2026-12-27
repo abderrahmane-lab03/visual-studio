@@ -108,7 +108,8 @@ export async function buildDeck(specPath, outputPath, explicitBriefPath = null) 
   pptx.company = spec.meta.institution || '';
 
   const totalSlides = spec.slides.length;
-  const visibleTotalSlides = spec.slides.filter((s) => !s.hidden).length;
+  const isUnnumberedSlide = (s) => Boolean(s.hidden || s.unnumbered || s.pattern === '18-thank-you');
+  const visibleTotalSlides = spec.slides.filter((s) => !isUnnumberedSlide(s)).length;
   const slideIdMap = {};
   spec.slides.forEach((s, i) => {
     if (s.id) slideIdMap[s.id] = i + 1;
@@ -118,7 +119,8 @@ export async function buildDeck(specPath, outputPath, explicitBriefPath = null) 
   let visibleIdx = 0;
   for (let idx = 0; idx < totalSlides; idx++) {
     const slideData = spec.slides[idx];
-    if (!slideData.hidden) visibleIdx += 1;
+    const unnumbered = isUnnumberedSlide(slideData);
+    if (!unnumbered) visibleIdx += 1;
     const slideTokens = resolveSlideTokens(baseTokens, theme, brief, slideData);
     const slide = pptx.addSlide();
     const ctx = {
@@ -129,7 +131,7 @@ export async function buildDeck(specPath, outputPath, explicitBriefPath = null) 
       baseDir,
       slideIndex: idx + 1,
       totalSlides,
-      visibleSlideIndex: slideData.hidden ? null : visibleIdx,
+      visibleSlideIndex: unnumbered ? null : visibleIdx,
       visibleTotalSlides,
       slideIdMap,
       meta: spec.meta,
