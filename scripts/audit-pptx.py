@@ -22,6 +22,7 @@ FORBIDDEN_PLACEHOLDERS = [
     r"\[SOURCE\]", r"\[CALCULATED\]", r"\[ASSUMED\]", r"\[DIGITIZED\]", r"\[ILLUSTRATIVE\]",
     r"\bSOURCE\b", r"\bCALCULATED\b", r"\bASSUMED\b", r"\bDIGITIZED\b", r"\bILLUSTRATIVE\b",
     r"\bUNVERIFIED\b", r"\bVÉRIFICATION PYTHON\b",
+    r"\bÀ corriger\b", r"\bÀ vérifier\b", r"\bEn attente\b", r"\bHors périmètre\b",
 ]
 FORBIDDEN_ASCII_ARROWS = [r"-->", r"<-", r"(?<!\w)->(?!\w)"]
 RAW_UNDERSCORE_RE = re.compile(r"\b[A-Za-zÀ-ÿ]{1,4}_[A-Za-zÀ-ÿ0-9]{1,8}\b")

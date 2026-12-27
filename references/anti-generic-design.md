@@ -13,3 +13,4 @@
 - **Zero hollow slides:** `>= 2` slides with `< 18%` body occupancy fail QA; decks with `>= 5` slides must contain `>= 2` real visuals (plots, diagrams, photos, or native charts).
 - **Zero generic titles:** Replace *"Introduction"*, *"Résultats"*, *"Méthodologie"*, or *"Conclusion"* with evidence-based insight headlines.
 - **Zero dark backgrounds:** 100% light canvases (`luminance >= 0.85`) and WCAG AA text contrast (`>= 4.5:1`).
+

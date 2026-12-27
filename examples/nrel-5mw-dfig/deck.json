@@ -598,25 +598,21 @@
         "limitations": [
           {
             "title": "Absence de limitation active stricte à 5 MW",
-            "status": "À corriger",
             "tone": "negative",
             "detail": "Zone de transition 11,4–12,5 m/s sensible au gain du pitch."
           },
           {
             "title": "Transmission mécanique simplifiée (1 masse)",
-            "status": "Hypothèse",
             "tone": "caution",
             "detail": "Néglige les oscillations de torsion arbre lent / arbre rapide."
           },
           {
             "title": "Convertisseurs RSC/GSC non détaillés",
-            "status": "Hors périmètre",
             "tone": "caution",
             "detail": "Dynamique bus DC, harmoniques et tenue aux creux non modélisés."
           },
           {
             "title": "Validation externe NREL/FAST non effectuée",
-            "status": "En attente",
             "tone": "baseline",
             "detail": "Comparaison quantitative requise face au rapport Jonkman (2009)."
           }
