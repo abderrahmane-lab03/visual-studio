@@ -3,13 +3,11 @@
   "project_title": "Modélisation électromécanique d'une éolienne NREL 5 MW à génératrice MADA (DFIG)",
   "engineering_domain": "wind-energy",
   "presentation_mode": "academic-defense",
+  "theme_archetype": "keynote-light",
+  "pacing_rhythm": "light-tonal-editorial",
   "audience": "Academic engineering jury (ENSAH / professors and technical reviewers)",
   "visual_direction": "Aerodynamic flow clarity, scaled rotor geometry, parametric Cp(lambda, beta) curves, and clean DFIG power-split schematics.",
   "color_palette": {
-    "canvas": "#F5F5F7",
-    "surface": "#FFFFFF",
-    "text_primary": "#1D1D1F",
-    "text_secondary": "#515154",
     "primary": "#0071E3",
     "secondary": "#0A7E8C",
     "positive": "#1D8348",
@@ -33,9 +31,71 @@
     "editable power-split block diagram",
     "steady-state comparison bars"
   ],
+  "rhythm_map": [
+    {
+      "slide": 1,
+      "role": "hook",
+      "density": "visual-hero",
+      "composition": "01-title"
+    },
+    {
+      "slide": 2,
+      "role": "hook",
+      "density": "balanced-diagram",
+      "composition": "17-plan"
+    },
+    {
+      "slide": 3,
+      "role": "mechanism",
+      "density": "balanced-diagram",
+      "composition": "07-bento-overview"
+    },
+    {
+      "slide": 4,
+      "role": "mechanism",
+      "density": "balanced-diagram",
+      "composition": "05-governing-equation"
+    },
+    {
+      "slide": 5,
+      "role": "evidence",
+      "density": "analytical-dense",
+      "composition": "11-sensitivity-analysis"
+    },
+    {
+      "slide": 6,
+      "role": "mechanism",
+      "density": "balanced-diagram",
+      "composition": "03-hero-visual"
+    },
+    {
+      "slide": 7,
+      "role": "mechanism",
+      "density": "balanced-diagram",
+      "composition": "08-methodology-assumptions"
+    },
+    {
+      "slide": 8,
+      "role": "evidence",
+      "density": "analytical-dense",
+      "composition": "10-results-dashboard"
+    },
+    {
+      "slide": 9,
+      "role": "nuance",
+      "density": "balanced-diagram",
+      "composition": "13-limitations-uncertainty"
+    },
+    {
+      "slide": 10,
+      "role": "synthesis",
+      "density": "balanced-diagram",
+      "composition": "15-conclusion-next-steps"
+    }
+  ],
   "layout_strategy": {
     "slide_count": 10,
-    "unique_patterns_used": [
+    "unique_compositions": [
       "01-title",
       "17-plan",
       "07-bento-overview",
@@ -47,7 +107,9 @@
       "13-limitations-uncertainty",
       "15-conclusion-next-steps"
     ],
+    "custom_slide_count": 0,
     "consecutive_pattern_repeats": [],
+    "max_consecutive_analytical_dense": 1,
     "no_layout_inheritance": true
   },
   "reference_sources": [
@@ -55,174 +117,9 @@
   ],
   "constraints": [
     "Editable 16:9 PowerPoint (13.333 x 7.5 in)",
+    "Light canvas only (zero dark slide backgrounds)",
+    "Native bar-by-bar ByCategory chart animations + manual click-only reveals",
     "Zero visible internal provenance meta-tags on slides",
-    "Manual click-only PowerPoint animations (AdvanceOnTime = false)",
     "Zero fabricated simulation time-series or unverified measurements"
-  ],
-  "slide_plans": [
-    {
-      "slide_number": 1,
-      "id": "s01-title",
-      "principal_message": "Modélisation électromécanique d'une éolienne NREL 5 MW DFIG",
-      "selected_pattern": "01-title",
-      "evidence_type": "quantitative_figure_or_schematic",
-      "two_concept_evaluation": null
-    },
-    {
-      "slide_number": 2,
-      "id": "s02-plan",
-      "principal_message": "Plan de l'étude électromécanique NREL 5 MW DFIG",
-      "selected_pattern": "17-plan",
-      "evidence_type": "structured_synthesis",
-      "two_concept_evaluation": null
-    },
-    {
-      "slide_number": 3,
-      "id": "s03-nrel-specs",
-      "principal_message": "La turbine NREL 5 MW ancre le modèle sur six paramètres nominaux",
-      "selected_pattern": "07-bento-overview",
-      "evidence_type": "quantitative_figure_or_schematic",
-      "two_concept_evaluation": null
-    },
-    {
-      "slide_number": 4,
-      "id": "s03-aero-equations",
-      "principal_message": "La puissance captée évolue comme le cube de la vitesse du vent",
-      "selected_pattern": "05-governing-equation",
-      "evidence_type": "governing_equations_and_table",
-      "two_concept_evaluation": {
-        "concept_A": {
-          "pattern": "05-governing-equation",
-          "score_out_of_7": 7,
-          "selected": true
-        },
-        "concept_B": {
-          "pattern": "07-bento-overview",
-          "score_out_of_7": 5,
-          "selected": false
-        },
-        "criteria": [
-          "technical_accuracy",
-          "readability",
-          "evidence_visibility",
-          "visual_hierarchy",
-          "narrative_continuity",
-          "deck_consistency",
-          "powerpoint_editability"
-        ],
-        "rationale": "Dedicated equation spotlight + centered SI variable table + nominal check beats generic KPI cards for mathematical clarity."
-      }
-    },
-    {
-      "slide_number": 5,
-      "id": "s04-cp-sensitivity",
-      "principal_message": "Le calage β réduit Cₚ pour écrêter la puissance par vent fort",
-      "selected_pattern": "11-sensitivity-analysis",
-      "evidence_type": "quantitative_figure_or_schematic",
-      "two_concept_evaluation": {
-        "concept_A": {
-          "pattern": "11-sensitivity-analysis",
-          "score_out_of_7": 7,
-          "selected": true
-        },
-        "concept_B": {
-          "pattern": "03-hero-visual",
-          "score_out_of_7": 5,
-          "selected": false
-        },
-        "criteria": [
-          "technical_accuracy",
-          "readability",
-          "evidence_visibility",
-          "visual_hierarchy",
-          "narrative_continuity",
-          "deck_consistency",
-          "powerpoint_editability"
-        ],
-        "rationale": "Parametric multi-curve plot with direct peak/Betz callouts and side equation card preserves quantitative sensitivity better than a plain hero visual."
-      }
-    },
-    {
-      "slide_number": 6,
-      "id": "s05-dfig-architecture",
-      "principal_message": "La MADA répartit la puissance entre stator direct et convertisseur rotor",
-      "selected_pattern": "03-hero-visual",
-      "evidence_type": "editable_system_diagram",
-      "two_concept_evaluation": null
-    },
-    {
-      "slide_number": 7,
-      "id": "s06-simulink-arch",
-      "principal_message": "L'architecture couple modèle aérodynamique, arbre 1 masse et DFIG d-q",
-      "selected_pattern": "08-methodology-assumptions",
-      "evidence_type": "editable_system_diagram",
-      "two_concept_evaluation": null
-    },
-    {
-      "slide_number": 8,
-      "id": "s07-results-s1-s4",
-      "principal_message": "Le pitch stabilise 5,0 MW en S3–S4 mais laisse un dépassement en S2",
-      "selected_pattern": "10-results-dashboard",
-      "evidence_type": "quantitative_figure_or_schematic",
-      "two_concept_evaluation": {
-        "concept_A": {
-          "pattern": "10-results-dashboard",
-          "score_out_of_7": 7,
-          "selected": true
-        },
-        "concept_B": {
-          "pattern": "06-baseline-vs-optimized",
-          "score_out_of_7": 5,
-          "selected": false
-        },
-        "criteria": [
-          "technical_accuracy",
-          "readability",
-          "evidence_visibility",
-          "visual_hierarchy",
-          "narrative_continuity",
-          "deck_consistency",
-          "powerpoint_editability"
-        ],
-        "rationale": "2-panel comparative Matplotlib bars paired with highlighted summary table surfaces the S2 +12.8% overshoot far more clearly than a 2-column text comparison."
-      }
-    },
-    {
-      "slide_number": 9,
-      "id": "s08-limitations",
-      "principal_message": "Le dépassement de 5,64 MW en S2 révèle un réglage incomplet de la boucle",
-      "selected_pattern": "13-limitations-uncertainty",
-      "evidence_type": "structured_synthesis",
-      "two_concept_evaluation": {
-        "concept_A": {
-          "pattern": "13-limitations-uncertainty",
-          "score_out_of_7": 7,
-          "selected": true
-        },
-        "concept_B": {
-          "pattern": "14-recommendations",
-          "score_out_of_7": 5,
-          "selected": false
-        },
-        "criteria": [
-          "technical_accuracy",
-          "readability",
-          "evidence_visibility",
-          "visual_hierarchy",
-          "narrative_continuity",
-          "deck_consistency",
-          "powerpoint_editability"
-        ],
-        "rationale": "Prominent quantitative gap card (5.64 MW vs 5.00 MW) paired with categorized limitation status cards highlights engineering honesty before prescribing fixes."
-      }
-    },
-    {
-      "slide_number": 10,
-      "id": "s09-conclusion",
-      "principal_message": "Un modèle fonctionnel prêt pour l'écrêtage actif et la validation NREL",
-      "selected_pattern": "15-conclusion-next-steps",
-      "evidence_type": "structured_synthesis",
-      "two_concept_evaluation": null
-    }
   ]
 }

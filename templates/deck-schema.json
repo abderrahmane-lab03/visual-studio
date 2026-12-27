@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Visual Studio Engineering Deck Specification (v2.1)",
+  "title": "Visual Studio Engineering Deck Specification (v4.4)",
   "type": "object",
   "required": [
     "meta",
@@ -15,14 +15,34 @@
         "author"
       ],
       "properties": {
-        "title": { "type": "string" },
-        "subtitle": { "type": "string" },
-        "language": { "type": "string", "enum": ["fr", "en"] },
-        "author": { "type": "string" },
-        "supervisor": { "type": "string" },
-        "institution": { "type": "string" },
-        "department": { "type": "string" },
-        "date": { "type": "string" },
+        "title": {
+          "type": "string"
+        },
+        "subtitle": {
+          "type": "string"
+        },
+        "language": {
+          "type": "string",
+          "enum": [
+            "fr",
+            "en"
+          ]
+        },
+        "author": {
+          "type": "string"
+        },
+        "supervisor": {
+          "type": "string"
+        },
+        "institution": {
+          "type": "string"
+        },
+        "department": {
+          "type": "string"
+        },
+        "date": {
+          "type": "string"
+        },
         "mode": {
           "type": "string",
           "enum": [
@@ -40,16 +60,26 @@
           "type": "string",
           "enum": [
             "keynote-light",
-            "studio-dark",
+            "studio-light",
             "swiss-editorial",
             "industrial-contrast",
             "scientific-monograph"
           ]
         },
-        "designBrief": { "type": "string" },
-        "requirePlan": { "type": "boolean" },
-        "targetDurationMin": { "type": "number", "minimum": 3, "maximum": 90 },
-        "provenanceFile": { "type": "string" }
+        "designBrief": {
+          "type": "string"
+        },
+        "requirePlan": {
+          "type": "boolean"
+        },
+        "targetDurationMin": {
+          "type": "number",
+          "minimum": 3,
+          "maximum": 90
+        },
+        "provenanceFile": {
+          "type": "string"
+        }
       }
     },
     "slides": {
@@ -87,11 +117,109 @@
               "15-conclusion-next-steps",
               "16-references-provenance",
               "17-plan",
+              "18-thank-you",
               "custom"
             ]
           },
-          "renderer": { "type": "string" },
-          "surface": { "type": "string", "enum": ["light", "dark", "accent"] },
+          "renderer": {
+            "type": "string"
+          },
+          "surface": {
+            "type": "string",
+            "enum": [
+              "light",
+              "dark",
+              "accent"
+            ]
+          },
+          "transition": {
+            "type": "string",
+            "enum": [
+              "fade",
+              "push-left",
+              "morph"
+            ]
+          },
+          "hidden": {
+            "type": "boolean"
+          },
+          "unnumbered": {
+            "type": "boolean"
+          },
+          "annexId": {
+            "type": "string"
+          },
+          "morphId": {
+            "type": "string"
+          },
+          "morphProgress": {
+            "type": "object",
+            "properties": {
+              "sectionIndex": { "type": "integer", "minimum": 1 },
+              "totalSections": { "type": "integer", "minimum": 1 },
+              "mode": { "type": "string", "enum": ["segment", "fill"] },
+              "morphId": { "type": "string" },
+              "tone": { "type": "string" }
+            }
+          },
+          "morphElements": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["morphId", "x", "y", "w", "h"],
+              "properties": {
+                "morphId": { "type": "string" },
+                "shape": { "type": "string" },
+                "x": { "type": "number" },
+                "y": { "type": "number" },
+                "w": { "type": "number" },
+                "h": { "type": "number" },
+                "fill": { "type": "string" },
+                "transparency": { "type": "number" },
+                "borderColor": { "type": "string" },
+                "borderPt": { "type": "number" },
+                "dashType": { "type": "string" },
+                "rectRadius": { "type": "number" },
+                "text": { "type": "string" }
+              }
+            }
+          },
+          "jumpButtons": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "label"
+              ],
+              "properties": {
+                "label": {
+                  "type": "string"
+                },
+                "targetSlide": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "targetId": {
+                  "type": "string"
+                },
+                "x": {
+                  "type": "number"
+                },
+                "y": {
+                  "type": "number"
+                },
+                "w": {
+                  "type": "number"
+                },
+                "h": {
+                  "type": "number"
+                },
+                "tone": {
+                  "type": "string"
+                }
+              }
+            }
+          },
           "kicker": {
             "type": "string"
           },

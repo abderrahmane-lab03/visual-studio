@@ -89,12 +89,39 @@ def generate_rehearsal(deck_path: Path, out_path: Path, prov_path: Path = None, 
             ),
         )
 
+        # v4.6: Prefer explicit 1:1 [CLIC N] markers already authored in slide notes / clickScript
+        raw_notes = sl.get("notes") or ""
+        if isinstance(sl.get("clickScript"), dict):
+            cs = sl["clickScript"]
+            parts = []
+            if cs.get("onScreen") or cs.get("intro"):
+                parts.append(f"[À L'ÉCRAN : {cs.get('onScreen', 'Cadrage initial')}]\n{cs.get('intro', '')}".strip())
+            for ci, c in enumerate(cs.get("clicks") or [], 1):
+                parts.append(f"👉 [CLIC {c.get('num', ci)} → Affiche : {c.get('label', f'Bloc {ci}')}]\n{c.get('text', '')}".strip())
+            if cs.get("transition"):
+                parts.append(f"→ Transition : {cs['transition']}")
+            raw_notes = "\n\n".join(parts)
+
+        import re as _re
+        explicit_clicks = _re.findall(r"\[CLIC\s+(\d+)\s*(?:→|->)?\s*(?:Affiche\s*:\s*)?([^\]]*)\]", raw_notes)
+        if explicit_clicks:
+            click_summary = " · ".join(
+                f"[CLIC {n}] {lbl.strip()}" if lbl.strip() else f"[CLIC {n}]"
+                for n, lbl in explicit_clicks
+            )
+        elif idx == 1 or pat in ("01-title", "17-plan", "18-thank-you", "04-kpi-hero"):
+            click_summary = "0 clic — affichage immédiat (cadrage / synthèse sans micro-animation)"
+        else:
+            click_summary = "0 clic — affichage immédiat"
+
         lines.extend([
             f"## Diapositive {idx:02d} — {sl.get('title', '')}",
             f"- **Temps conseillé :** `{mm} min {ss:02d} s` *(gabarit `{pat}`)*",
-            f"- **Message principal à faire passer :** {sl.get('title', '')}",
-            f"- **Trame orale & explication technique :** {sl.get('notes', '')}",
-            f"- **Transition vers la suite :** " + (f"« Après avoir établi ce point, passons à : *{next_title}*. »" if next_title else "« Je vous remercie de votre attention et reste à votre disposition pour vos questions. »"),
+            f"- **Repères d'animation (clic manuel) :** {click_summary}",
+            f"- **Script oral synchronisé (identique aux Notes Présentateur `.pptx`) :**",
+            "",
+            "\n".join(f"  > {ln}" if ln.strip() else "  >" for ln in raw_notes.splitlines()),
+            "",
             f"- **Question probable du jury :** *{q}*",
             f"- **Réponse technique suggérée :** {a}",
             "",

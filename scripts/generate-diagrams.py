@@ -22,9 +22,23 @@ SKILL_ROOT = Path(__file__).resolve().parents[1]
 TOKENS_PATH = SKILL_ROOT / "templates" / "design-tokens.json"
 
 
-def load_colors():
+def load_colors(brief_path=None):
     data = json.loads(TOKENS_PATH.read_text(encoding="utf-8"))
-    return {k: f"#{v}" for k, v in data["colors"].items()}
+    colors = {k: f"#{v}" for k, v in data["colors"].items()}
+    if brief_path and Path(brief_path).exists():
+        brief = json.loads(Path(brief_path).read_text(encoding="utf-8"))
+        bp = brief.get("color_palette", {})
+        if bp.get("primary"):
+            colors["accentPrimary"] = bp["primary"]
+        if bp.get("secondary"):
+            colors["accentTeal"] = bp["secondary"]
+        if bp.get("positive"):
+            colors["semanticPositive"] = bp["positive"]
+        if bp.get("alert"):
+            colors["semanticNegative"] = bp["alert"]
+        if bp.get("caution"):
+            colors["semanticCaution"] = bp["caution"]
+    return colors
 
 
 def svg_header(w, h, bg="#FFFFFF"):
@@ -253,14 +267,16 @@ GENERATORS = {
 
 def main():
     ap = argparse.ArgumentParser(description="Generate clean 9-domain engineering SVG diagrams.")
-    ap.add_argument("--outdir", default=str(SKILL_ROOT / "assets" / "diagrams"), help="Output directory")
-    ap.add_argument("--only", nargs="*", choices=list(GENERATORS.keys()), help="Specific diagrams to generate")
+    ap.add_argument("--outdir", "--out", dest="outdir", default=str(SKILL_ROOT / "assets" / "diagrams"), help="Output directory")
+    ap.add_argument("--only", "--domains", dest="only", nargs="*", choices=list(GENERATORS.keys()), help="Specific diagrams to generate")
+    ap.add_argument("--all", action="store_true", help="Generate all 9 domain diagrams")
+    ap.add_argument("--brief", help="Optional project-design-brief.json to match project palette")
     args = ap.parse_args()
 
     out = Path(args.outdir)
     out.mkdir(parents=True, exist_ok=True)
-    c = load_colors()
-    targets = args.only or list(GENERATORS.keys())
+    c = load_colors(args.brief)
+    targets = list(GENERATORS.keys()) if (args.all or not args.only) else args.only
     for name in targets:
         dest = out / f"{name}.svg"
         dest.write_text(GENERATORS[name](c) + "\n", encoding="utf-8")

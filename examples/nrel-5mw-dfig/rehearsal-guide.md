@@ -7,6 +7,7 @@
 
 ## Diapositive 01 — Modélisation électromécanique d'une éolienne NREL 5 MW DFIG
 - **Temps conseillé :** `1 min 14 s` *(gabarit `01-title`)*
+- **Repères d'animation (clic manuel) :** 0 clic — affichage immédiat (cadrage / synthèse sans micro-animation)
 - **Message principal à faire passer :** Modélisation électromécanique d'une éolienne NREL 5 MW DFIG
 - **Trame orale & explication technique :** Diapositive de couverture académique (ENSA Al Hoceïma, Filière Génie Énergétique et Énergies Renouvelables). Présenter le périmètre : modélisation complète de l'éolienne de référence NREL 5 MW couplée à une génératrice asynchrone à double alimentation (MADA/DFIG) et évaluation critique des scénarios de vent S1 à S4 issus du rapport source.
 - **Transition vers la suite :** « Après avoir établi ce point, passons à : *Plan de l'étude électromécanique NREL 5 MW DFIG*. »
@@ -15,6 +16,7 @@
 
 ## Diapositive 02 — Plan de l'étude électromécanique NREL 5 MW DFIG
 - **Temps conseillé :** `1 min 24 s` *(gabarit `17-plan`)*
+- **Repères d'animation (clic manuel) :** 0 clic — affichage immédiat (cadrage / synthèse sans micro-animation)
 - **Message principal à faire passer :** Plan de l'étude électromécanique NREL 5 MW DFIG
 - **Trame orale & explication technique :** Plan structuré de la soutenance en six axes séquentiels (01 à 06), corrigeant le saut de numérotation observé sur le plan du PDF source (où l'axe 03 avait été omis entre 02 et 04). Présenter brièvement le fil conducteur : système de référence, modélisation aérodynamique, conversion MADA, architecture Simulink, résultats et limites, puis conclusions et traçabilité.
 - **Transition vers la suite :** « Après avoir établi ce point, passons à : *La turbine NREL 5 MW ancre le modèle sur six paramètres nominaux*. »
@@ -23,6 +25,7 @@
 
 ## Diapositive 03 — La turbine NREL 5 MW ancre le modèle sur six paramètres nominaux
 - **Temps conseillé :** `2 min 24 s` *(gabarit `07-bento-overview`)*
+- **Repères d'animation (clic manuel) :** 0 clic — affichage immédiat (diapositive conceptuelle / texte)
 - **Message principal à faire passer :** La turbine NREL 5 MW ancre le modèle sur six paramètres nominaux
 - **Trame orale & explication technique :** Paramètres nominaux vérifiés à partir du tableau p. 3 du PDF source. Vérification géométrique importante : la Figure 1 du PDF source indique par erreur 'Rayon du moyeu : 3 m' avec une longueur de pale de 61,5 m et un diamètre rotor de 126 m (R = 63 m). En réalité, R − L_pale = 63 − 61,5 = 1,5 m : le rayon du moyeu est 1,5 m et son diamètre est 3 m (confirmé par Jonkman et al., 2009). Vitesse génératrice nominale calculée : Ng = 97 × 12,1 = 1 173,7 tr/min.
 - **Transition vers la suite :** « Après avoir établi ce point, passons à : *La puissance captée évolue comme le cube de la vitesse du vent*. »
@@ -31,6 +34,7 @@
 
 ## Diapositive 04 — La puissance captée évolue comme le cube de la vitesse du vent
 - **Temps conseillé :** `2 min 14 s` *(gabarit `05-governing-equation`)*
+- **Repères d'animation (clic manuel) :** 0 clic — affichage immédiat (diapositive conceptuelle / texte)
 - **Message principal à faire passer :** La puissance captée évolue comme le cube de la vitesse du vent
 - **Trame orale & explication technique :** Formules fondamentales de l'extraction éolienne (PDF p. 4). La puissance cinétique disponible dans la veine d'air vaut P_vent = 0,5 * rho * A * v^3. Au point nominal (D = 126 m => A = pi * 63^2 = 12 469 m², v = 11,4 m/s, et en supposant rho = 1,225 kg/m³ en conditions ISO niveau de la mer), on obtient P_vent = 11,31 MW. En appliquant Cp,max = 0,4659, la puissance aérodynamique captée atteint 5,27 MW, cohérente avec 5,0 MW électriques après rendement mécanique/électrique (~95 %).
 - **Transition vers la suite :** « Après avoir établi ce point, passons à : *Le calage β réduit Cₚ pour écrêter la puissance par vent fort*. »
@@ -39,6 +43,7 @@
 
 ## Diapositive 05 — Le calage β réduit Cₚ pour écrêter la puissance par vent fort
 - **Temps conseillé :** `1 min 57 s` *(gabarit `11-sensitivity-analysis`)*
+- **Repères d'animation (clic manuel) :** 0 clic — affichage immédiat (diapositive conceptuelle / texte)
 - **Message principal à faire passer :** Le calage β réduit Cₚ pour écrêter la puissance par vent fort
 - **Trame orale & explication technique :** Analyse paramétrique du coefficient de puissance Cp(lambda, beta). Le PDF source (p. 5, Fig. 2) documente un maximum Cp,max = 0,4659 à lambda = 7,5 et beta = 0°, soit 78,6 % de la limite théorique de Betz (16/27 = 0,5926). Les courbes tracées ici proviennent d'un modèle analytique standard calibré exactement sur ce pic source pour illustrer la sensibilité à l'angle de calage beta (0° à 20°). Au régime nominal (11,4 m/s, 12,1 tr/min), lambda_nom = 7,00.
 - **Transition vers la suite :** « Après avoir établi ce point, passons à : *La MADA répartit la puissance entre stator direct et convertisseur rotor*. »
@@ -47,6 +52,7 @@
 
 ## Diapositive 06 — La MADA répartit la puissance entre stator direct et convertisseur rotor
 - **Temps conseillé :** `2 min 27 s` *(gabarit `03-hero-visual`)*
+- **Repères d'animation (clic manuel) :** 0 clic — affichage immédiat (diapositive conceptuelle / texte)
 - **Message principal à faire passer :** La MADA répartit la puissance entre stator direct et convertisseur rotor
 - **Trame orale & explication technique :** Principe de la génératrice asynchrone à double alimentation (MADA / DFIG, PDF p. 7–8). Le stator est raccordé directement au réseau électrique, tandis que le rotor bobiné est alimenté via deux convertisseurs dos à dos (RSC côté rotor, GSC côté réseau) reliés par un bus continu. Cette architecture ne dimensionne les convertisseurs que pour la puissance de glissement (environ 25 à 30 % de la puissance nominale). Le signe du glissement s = (omega_s - omega_g) / omega_s définit trois régimes : hyposynchrone (s > 0, rotor absorbe), synchrone (s = 0), hypersynchrone (s < 0, rotor injecte).
 - **Transition vers la suite :** « Après avoir établi ce point, passons à : *L'architecture couple modèle aérodynamique, arbre 1 masse et DFIG d-q*. »
@@ -55,6 +61,7 @@
 
 ## Diapositive 07 — L'architecture couple modèle aérodynamique, arbre 1 masse et DFIG d-q
 - **Temps conseillé :** `1 min 57 s` *(gabarit `08-methodology-assumptions`)*
+- **Repères d'animation (clic manuel) :** 0 clic — affichage immédiat (diapositive conceptuelle / texte)
 - **Message principal à faire passer :** L'architecture couple modèle aérodynamique, arbre 1 masse et DFIG d-q
 - **Trame orale & explication technique :** Synthèse des sous-systèmes Simulink documentés aux pages 9 à 13 du PDF source (Wind_Profile, Wind_and_Aerodynamics, Mechanical_Drivetrain, DFIG_Generator_dq, Pitch_Controller, DFIG_Torque_Controller). Correction physique majeure par rapport à la Figure 7 du PDF source : sur le schéma original, la flèche 'Commande de pitch' pointait à tort vers la génératrice DFIG. Elle est ici reconnectée à sa cible physique réelle, le Modèle aérodynamique (variation de l'angle de calage beta des pales), tandis que la Commande de couple agit sur la DFIG.
 - **Transition vers la suite :** « Après avoir établi ce point, passons à : *Le pitch stabilise 5,0 MW en S3–S4 mais laisse un dépassement en S2*. »
@@ -63,6 +70,7 @@
 
 ## Diapositive 08 — Le pitch stabilise 5,0 MW en S3–S4 mais laisse un dépassement en S2
 - **Temps conseillé :** `2 min 35 s` *(gabarit `10-results-dashboard`)*
+- **Repères d'animation (clic manuel) :** 0 clic — affichage immédiat (diapositive conceptuelle / texte)
 - **Message principal à faire passer :** Le pitch stabilise 5,0 MW en S3–S4 mais laisse un dépassement en S2
 - **Trame orale & explication technique :** Synthèse strictement fidèle des quatre scénarios de vent simulés sous Simulink (PDF source p. 14–16). Aucune série temporelle n'a été inventée : seuls les régimes établis documentés dans les graphiques et la conclusion du PDF sont comparés. S1 (vent constant 10,6 m/s) se stabilise vers 4,14 MW avec beta ~ 0,06°. S2 (échelon 11,4 -> 12,0 m/s) se stabilise à 5,64 MW (+12,8 % au-dessus de la cible 5,00 MW) avec beta ~ 1,4°. S3 (échelon 11,4 -> 15,0 m/s) et S4 (rampe 11,4 -> 15,0 m/s) régulent correctement autour de 5,00 MW grâce à un calage soutenu (beta ~ 10,4° à 10,5°).
 - **Transition vers la suite :** « Après avoir établi ce point, passons à : *Le dépassement de 5,64 MW en S2 révèle un réglage incomplet de la boucle*. »
@@ -71,6 +79,7 @@
 
 ## Diapositive 09 — Le dépassement de 5,64 MW en S2 révèle un réglage incomplet de la boucle
 - **Temps conseillé :** `2 min 03 s` *(gabarit `13-limitations-uncertainty`)*
+- **Repères d'animation (clic manuel) :** 0 clic — affichage immédiat (cadrage / synthèse sans micro-animation)
 - **Message principal à faire passer :** Le dépassement de 5,64 MW en S2 révèle un réglage incomplet de la boucle
 - **Trame orale & explication technique :** L'intégrité d'ingénierie impose de mettre en avant les limites du modèle. Le dépassement confirmé en S2 (5,64 MW contre 5,00 MW visés, soit +12,8 % calculés) indique que le régulateur de calage et le limiteur de puissance n'écrêtent pas suffisamment juste au-dessus du vent nominal (12,0 m/s). S'ajoutent trois limites structurelles : modèle mécanique à 1 masse (ignore les modes de torsion), convertisseurs RSC/GSC non modélisés en détail, et absence de validation quantitative directe contre le benchmark FAST/OpenFAST de Jonkman et al.
 - **Transition vers la suite :** « Après avoir établi ce point, passons à : *Un modèle fonctionnel prêt pour l'écrêtage actif et la validation NREL*. »
@@ -79,6 +88,7 @@
 
 ## Diapositive 10 — Un modèle fonctionnel prêt pour l'écrêtage actif et la validation NREL
 - **Temps conseillé :** `1 min 45 s` *(gabarit `15-conclusion-next-steps`)*
+- **Repères d'animation (clic manuel) :** 0 clic — affichage immédiat (cadrage / synthèse sans micro-animation)
 - **Message principal à faire passer :** Un modèle fonctionnel prêt pour l'écrêtage actif et la validation NREL
 - **Trame orale & explication technique :** Conclusion structurée en deux volets : les acquis validés (chaîne électromécanique complète NREL 5 MW–DFIG opérationnelle sous MATLAB/Simulink, régulation efficace à 15 m/s) et la feuille de route technique priorisée en trois étapes concrètes : (1) implémenter une limitation active de puissance à 5,0 MW en zone de transition S2, (2) intégrer les convertisseurs RSC/GSC et le bus DC, et (3) valider les transitoires face aux données de référence Jonkman/NREL.
 - **Transition vers la suite :** « Je vous remercie de votre attention et reste à votre disposition pour vos questions. »

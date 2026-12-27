@@ -44,11 +44,17 @@ def render_equation(latex: str, out_base: Path, fontsize: int = 24, color: str =
 
 def main():
     ap = argparse.ArgumentParser(description="Render LaTeX equations to SVG and 300 DPI PNG.")
-    ap.add_argument("--config", required=True, help="JSON file with list of {id, latex, fontsize?, color?}")
-    ap.add_argument("--outdir", required=True, help="Output directory for equation assets")
+    ap.add_argument("--config", "--spec", dest="config", required=True, help="JSON file with list of {id, latex, fontsize?, color?}")
+    ap.add_argument("--outdir", "--out", dest="outdir", required=True, help="Output directory for equation assets")
+    ap.add_argument("--brief", help="Optional project-design-brief.json to inherit accent palette")
     ap.add_argument("--theme", choices=["light", "dark"], default="light", help="Theme surface for default math ink color")
-    ap.add_argument("--accent", help="Optional accent hex color (e.g. #38BDF8)")
+    ap.add_argument("--accent", help="Optional accent hex color (e.g. #0284C7)")
     args = ap.parse_args()
+
+    accent = args.accent
+    if not accent and args.brief and Path(args.brief).exists():
+        brief = json.loads(Path(args.brief).read_text(encoding="utf-8"))
+        accent = brief.get("color_palette", {}).get("primary")
 
     default_ink = "#F8FAFC" if args.theme == "dark" else "#1D1D1F"
     items = json.loads(Path(args.config).read_text(encoding="utf-8"))
@@ -57,9 +63,7 @@ def main():
 
     for item in items:
         eq_id = item["id"]
-        color = item.get("color", args.accent if item.get("useAccent") and args.accent else default_ink)
-        if args.theme == "dark" and color.upper() in ("#1D1D1F", "#0F172A", "#111111"):
-            color = "#F8FAFC"
+        color = item.get("color", accent if item.get("useAccent") and accent else default_ink)
         png_p, svg_p = render_equation(
             item["latex"],
             outdir / eq_id,

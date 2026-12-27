@@ -111,8 +111,8 @@ def verify_nrel_5mw_physics() -> dict:
 def plot_turbine_profile(outdir: Path):
     """Clean architectural vector elevation of NREL 5 MW wind turbine."""
     fig, ax = plt.subplots(figsize=(5.0, 5.2), dpi=300)
-    ax.set_xlim(-85, 95)
-    ax.set_ylim(-14, 168)
+    ax.set_xlim(-88, 96)
+    ax.set_ylim(-14, 176)
     ax.set_aspect("equal")
     ax.axis("off")
 
@@ -155,16 +155,16 @@ def plot_turbine_profile(outdir: Path):
     ax.plot([3.5, 75], [90, 90], color=C["accentTeal"], lw=0.7, ls=":")
     ax.text(75, 45, "Hauteur\nmoyeu\n90 m", color=C["accentTeal"], fontsize=9.5, fontweight="bold", va="center")
 
-    # Dimension: Rotor diameter 126 m (top)
-    ax.annotate("", xy=(-63, 159), xytext=(63, 159),
+    # Dimension: Rotor diameter 126 m (top, with clean headroom)
+    ax.annotate("", xy=(-63, 161), xytext=(63, 161),
                 arrowprops=dict(arrowstyle="<->", color=C["accentPrimary"], lw=1.3))
-    ax.plot([-63, -63], [90, 161], color=C["accentPrimary"], lw=0.7, ls=":")
-    ax.plot([63, 63], [90, 161], color=C["accentPrimary"], lw=0.7, ls=":")
-    ax.text(0, 162, "Diamètre rotor D = 126 m", color=C["accentPrimary"], fontsize=10, fontweight="bold", ha="center")
+    ax.plot([-63, -63], [90, 163], color=C["accentPrimary"], lw=0.7, ls=":")
+    ax.plot([63, 63], [90, 163], color=C["accentPrimary"], lw=0.7, ls=":")
+    ax.text(0, 166, "Diamètre rotor D = 126 m", color=C["accentPrimary"], fontsize=10, fontweight="bold", ha="center")
 
-    # Callout: Blade length 61,5 m & verified hub radius 1,5 m
-    ax.annotate("Pale : 61,5 m\nRayon moyeu : 1,5 m*", xy=(-30, 72.5), xytext=(-82, 34),
-                fontsize=8.8, color=C["textPrimary"], fontweight="semibold",
+    # Callout: Blade length 61,5 m & verified hub radius 1,5 m (kept clear of blade tip)
+    ax.annotate("Pale : 61,5 m\nRayon moyeu : 1,5 m*", xy=(-24, 76), xytext=(-85, 22),
+                fontsize=8.6, color=C["textPrimary"], fontweight="semibold",
                 bbox=dict(boxstyle="round,pad=0.35", facecolor="#FFFFFF", edgecolor=C["border"], lw=0.9),
                 arrowprops=dict(arrowstyle="->", color=C["textSecondary"], lw=1.0))
 
@@ -310,15 +310,21 @@ def plot_scenarios_s1_s4(outdir: Path):
 
 def main():
     ap = argparse.ArgumentParser(description="Verify NREL 5 MW physics and generate publication figures.")
-    ap.add_argument("--outdir", required=True, help="Output directory for generated figures & verification JSON")
+    ap.add_argument("--outdir", "--out", dest="outdir", required=True, help="Output directory for generated figures & verification JSON")
+    ap.add_argument("--brief", help="Optional project-design-brief.json to inherit project accent color")
     ap.add_argument("--theme", choices=["light", "dark"], default="light", help="Plot surface theme")
     ap.add_argument("--accent", help="Optional primary accent hex color")
     args = ap.parse_args()
 
+    accent = args.accent
+    if not accent and args.brief and Path(args.brief).exists():
+        brief = json.loads(Path(args.brief).read_text(encoding="utf-8"))
+        accent = brief.get("color_palette", {}).get("primary")
+
     outdir = Path(args.outdir)
     outdir.mkdir(parents=True, exist_ok=True)
 
-    configure_matplotlib(theme=args.theme, accent=args.accent)
+    configure_matplotlib(theme=args.theme, accent=accent)
     summary = verify_nrel_5mw_physics()
     (outdir / "verification-summary.json").write_text(json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8")
 

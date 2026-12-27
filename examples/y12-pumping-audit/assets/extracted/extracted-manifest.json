@@ -1,0 +1,53 @@
+{
+  "source_pdf": "C:\\Users\\hakuna\\Downloads\\Optimisation Énergétique d'un Système de Pompage Surdimensionné.pdf",
+  "images": [
+    {
+      "file": "p01_img01_399x325.png",
+      "page": 1,
+      "width": 399,
+      "height": 325,
+      "aspect": 1.23,
+      "bytes": 31023
+    },
+    {
+      "file": "p01_img03_1264x848.png",
+      "page": 1,
+      "width": 1264,
+      "height": 848,
+      "aspect": 1.49,
+      "bytes": 2619521
+    },
+    {
+      "file": "p03_img01_1215x810.png",
+      "page": 3,
+      "width": 1215,
+      "height": 810,
+      "aspect": 1.5,
+      "bytes": 2307443
+    },
+    {
+      "file": "p05_img01_730x730.png",
+      "page": 5,
+      "width": 730,
+      "height": 730,
+      "aspect": 1.0,
+      "bytes": 436679
+    },
+    {
+      "file": "p07_img01_366x500.png",
+      "page": 7,
+      "width": 366,
+      "height": 500,
+      "aspect": 0.73,
+      "bytes": 251426
+    },
+    {
+      "file": "p13_img01_360x495.png",
+      "page": 13,
+      "width": 360,
+      "height": 495,
+      "aspect": 0.73,
+      "bytes": 278748
+    }
+  ]
+}

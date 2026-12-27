@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
- * Visual Studio (v2.1) — Theme-Driven & Custom-Slide Editable PowerPoint Builder
+ * Visual Studio (v4.5) — Theme-Driven & Custom-Slide Editable PowerPoint Builder
  * Loads base design tokens + project-design-brief.json + selected theme archetype,
- * applies per-slide light/dark surface overrides, and dynamically executes either
+ * enforces v4.3 native chart & Morph progress bar defaults, and dynamically executes
  * per-project bespoke slide renderers (<project-dir>/custom-slides.mjs) or reusable patterns.
  *
  * Usage: node scripts/build-deck.mjs <path/to/deck.json> <path/to/output.pptx>
@@ -12,7 +12,9 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import PptxGenJS from 'pptxgenjs';
 import { PATTERNS } from '../templates/slide-patterns/index.mjs';
-import { PRIMITIVES } from '../templates/layout-primitives.mjs';
+import { PRIMITIVES, prepareNativeChart, addNativeChart, formatChartNumberCode } from '../templates/layout-primitives.mjs';
+
+export { prepareNativeChart, addNativeChart, formatChartNumberCode };
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const SKILL_ROOT = path.resolve(__dirname, '..');
@@ -24,7 +26,8 @@ export function loadTokens() {
 }
 
 export function loadTheme(themeId) {
-  const id = themeId || 'keynote-light';
+  const rawId = themeId || 'keynote-light';
+  const id = rawId === 'studio-dark' ? 'studio-light' : rawId;
   const p = path.join(THEMES_DIR, `${id}.json`);
   if (!fs.existsSync(p)) {
     throw new Error(`Unknown theme archetype "${id}" (expected ${p})`);
@@ -68,7 +71,7 @@ export function resolveSlideTokens(baseTokens, theme, brief, slideData) {
   };
 }
 
-export async function buildDeck(specPath, outputPath) {
+export async function buildDeck(specPath, outputPath, explicitBriefPath = null) {
   const absSpec = path.resolve(specPath);
   const absOut = path.resolve(outputPath);
   const baseDir = path.dirname(absSpec);
@@ -79,8 +82,10 @@ export async function buildDeck(specPath, outputPath) {
     throw new Error('Invalid deck.json: missing meta or non-empty slides array.');
   }
 
-  // Load project-design-brief.json if present alongside deck.json
-  const briefPath = path.join(baseDir, spec.meta.designBrief || 'project-design-brief.json');
+  // Load project-design-brief.json (explicit --brief flag or auto-detected next to deck.json)
+  const briefPath = explicitBriefPath
+    ? path.resolve(explicitBriefPath)
+    : path.join(baseDir, spec.meta.designBrief || 'project-design-brief.json');
   const brief = fs.existsSync(briefPath) ? JSON.parse(fs.readFileSync(briefPath, 'utf8')) : null;
 
   const themeId = spec.meta.theme || brief?.theme_archetype || 'keynote-light';
@@ -106,9 +111,19 @@ export async function buildDeck(specPath, outputPath) {
   pptx.company = spec.meta.institution || '';
 
   const totalSlides = spec.slides.length;
+  const isUnnumberedSlide = (s) => Boolean(s.hidden || s.unnumbered || s.pattern === '18-thank-you');
+  const visibleTotalSlides = spec.slides.filter((s) => !isUnnumberedSlide(s)).length;
+  const slideIdMap = {};
+  spec.slides.forEach((s, i) => {
+    if (s.id) slideIdMap[s.id] = i + 1;
+    if (s.annexId) slideIdMap[s.annexId] = i + 1;
+  });
 
+  let visibleIdx = 0;
   for (let idx = 0; idx < totalSlides; idx++) {
     const slideData = spec.slides[idx];
+    const unnumbered = isUnnumberedSlide(slideData);
+    if (!unnumbered) visibleIdx += 1;
     const slideTokens = resolveSlideTokens(baseTokens, theme, brief, slideData);
     const slide = pptx.addSlide();
     const ctx = {
@@ -119,6 +134,9 @@ export async function buildDeck(specPath, outputPath) {
       baseDir,
       slideIndex: idx + 1,
       totalSlides,
+      visibleSlideIndex: unnumbered ? null : visibleIdx,
+      visibleTotalSlides,
+      slideIdMap,
       meta: spec.meta,
     };
 
@@ -139,7 +157,75 @@ export async function buildDeck(specPath, outputPath) {
       renderer(slide, slideData, ctx);
     }
 
-    if (slideData.notes) {
+    // Optional persistent !! Morph anchor(s) & creative Morph elements (traveling focus contours, zoom frames, etc.)
+    const morphList = [];
+    if (slideData.morphAnchor) morphList.push(slideData.morphAnchor);
+    if (Array.isArray(slideData.morphElements)) morphList.push(...slideData.morphElements);
+    for (const ma of morphList) {
+      const hasFill = ma.fill && ma.fill !== 'none' && ma.fill !== 'transparent';
+      const borderHex = stripHash(ma.borderColor || (hasFill ? ma.fill : slideTokens.colors.accentPrimary));
+      const borderPt = ma.borderPt ?? (hasFill ? 0 : 2.0);
+      const shapeOpts = {
+        x: ma.x,
+        y: ma.y,
+        w: ma.w,
+        h: ma.h,
+        rectRadius: ma.rectRadius ?? 0.12,
+        ...(hasFill
+          ? { fill: { color: stripHash(ma.fill), ...(ma.transparency != null ? { transparency: ma.transparency } : {}) } }
+          : { fill: { type: 'none' } }),
+        line: { color: borderHex, pt: borderPt, ...(ma.dashType ? { dashType: ma.dashType } : {}) },
+        objectName: ma.morphId,
+      };
+      if (ma.text) {
+        slide.addText(ma.text, {
+          shape: ma.shape || 'roundRect',
+          ...shapeOpts,
+          fontFace: slideTokens.typography.fontFamily,
+          fontSize: ma.fontSize ?? 11,
+          bold: ma.bold ?? true,
+          color: stripHash(ma.textColor || borderHex),
+          align: ma.align || 'center',
+          valign: 'middle',
+          margin: 0,
+        });
+      } else {
+        slide.addShape(ma.shape || 'roundRect', shapeOpts);
+      }
+    }
+
+    // Optional continuous Morph progress bar (!!nav_cursor) on content slides
+    if (slideData.morphProgress) {
+      PRIMITIVES.addMorphProgressBar(slide, slideData.morphProgress, slideTokens);
+    }
+
+    // Optional bidirectional solid-fill jump buttons (e.g. Conclusion <-> Hidden Q&A Annex)
+    if (Array.isArray(slideData.jumpButtons)) {
+      for (const btn of slideData.jumpButtons) {
+        PRIMITIVES.addJumpButton(slide, btn, slideTokens, ctx);
+      }
+    }
+
+    // v4.6: Structured clickScript -> [À L'ÉCRAN] + 👉 [CLIC N → Affiche : ...] in PowerPoint Speaker Notes
+    if (slideData.clickScript && typeof slideData.clickScript === 'object') {
+      const cs = slideData.clickScript;
+      const parts = [];
+      if (cs.onScreen || cs.intro) {
+        parts.push(`[À L'ÉCRAN : ${cs.onScreen || 'Cadrage initial'}]\n${cs.intro || ''}`.trim());
+      }
+      if (Array.isArray(cs.clicks)) {
+        cs.clicks.forEach((c, cIdx) => {
+          const n = c.num ?? cIdx + 1;
+          parts.push(`👉 [CLIC ${n} → Affiche : ${c.label || `Bloc ${n}`}]\n${c.text || ''}`.trim());
+        });
+      }
+      if (cs.transition) {
+        parts.push(`→ Transition : ${cs.transition}`);
+      }
+      if (parts.length > 0) {
+        slide.addNotes(parts.join('\n\n'));
+      }
+    } else if (slideData.notes) {
       slide.addNotes(slideData.notes);
     }
   }
@@ -149,14 +235,26 @@ export async function buildDeck(specPath, outputPath) {
   return { outputPath: absOut, slideCount: totalSlides, theme: theme.id };
 }
 
-// CLI execution
+// CLI execution (supports both positional <deck> <out> and --deck <deck> --out <out> [--brief <brief>])
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const [, , specArg, outArg] = process.argv;
+  const args = process.argv.slice(2);
+  if (args.includes('--help') || args.includes('-h')) {
+    console.log('Visual Studio v4.5 — build-deck.mjs');
+    console.log('Usage: node scripts/build-deck.mjs <deck.json> <output.pptx> [--brief <project-design-brief.json>]');
+    process.exit(0);
+  }
+  const getFlag = (f) => {
+    const i = args.indexOf(f);
+    return i >= 0 ? args[i + 1] : null;
+  };
+  const specArg = getFlag('--deck') || (!args[0]?.startsWith('--') ? args[0] : null);
+  const outArg = getFlag('--out') || (!args[1]?.startsWith('--') ? args[1] : null);
+  const briefArg = getFlag('--brief');
   if (!specArg || !outArg) {
-    console.error('Usage: node scripts/build-deck.mjs <deck.json> <output.pptx>');
+    console.error('Usage: node scripts/build-deck.mjs <deck.json> <output.pptx> [--brief <project-design-brief.json>]');
     process.exit(1);
   }
-  buildDeck(specArg, outArg)
+  buildDeck(specArg, outArg, briefArg)
     .then((res) => {
       console.log(`Built ${res.slideCount} slides (theme=${res.theme}) -> ${res.outputPath}`);
     })

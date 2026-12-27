@@ -1,6 +1,6 @@
 # Reference Corpus Audit — Visual Studio (`visual-studio`)
 
-> **Audit scope:** Phase 0 & Phase 1 inspection of the user's real engineering presentation corpus on Windows (`C:\Users\hakuna\Downloads\`).
+> **Audit scope:** Phase 0 & Phase 1 inspection of the user's real engineering presentation corpus on Windows (`<local-downloads>\`).
 > **Purpose:** Separate **visual inspiration** from **technical evidence**, codify high-performing engineering slide patterns to standardize, and explicitly ban recurring visual, typographic, and scientific failure modes.
 
 ---
@@ -9,13 +9,13 @@
 
 | # | Reference Domain | Resolved Path on Disk | Pages / Slides | Status |
 |---|---|---|---|---|
-| 1 | **NREL 5 MW DFIG Wind Turbine** *(primary demo source)* | `C:\Users\hakuna\Downloads\Modélisation électromécanique d'une éolienne .pdf` *(note trailing space before `.pdf`)* | 17 pages (`1440×810`) | Verified & inspected |
-| 2 | **Oversized Pumping System Optimization (Y-12 Complex)** | `C:\Users\hakuna\Downloads\Optimisation Énergétique d'un Système de Pompage Surdimensionné.pdf` | 16 pages (`1440×810`) | Verified & inspected |
-| 3 | **Hydrogen RSCE Engine Thermodynamic Optimization** | `C:\Users\hakuna\Downloads\Black and White Modern Education Presentation.pdf` | 20 pages (`1440×810`) | Verified & inspected |
-| 4 | **Semi-Monocoque Fuselage Structural Optimization** | `C:\Users\hakuna\Downloads\fv.pdf` *(plus cover-only mixed export `Copy of Copy of wind energy.pdf`, 28 pp.)* | 24 pages (`1440×810`) | Verified & inspected |
-| 5 | **Thermal Machines Operating Principle & Classification** | `C:\Users\hakuna\Downloads\Copy of PRINCIPE DE FONCTIONNEMENT ET CLASSIFICATION DES MACHINES THERMIQUES.pdf` | 21 pages (`1440×810`) | Verified & inspected |
-| 6 | **Wind Energy / Dakhla Wind Farm Case Study** | `C:\Users\hakuna\Downloads\Copy of wind energy.pdf` | 28 pages (`1440×810`) | Verified & inspected |
-| 7 | **Existing NREL 5 MW DFIG PPTX Demo** | `C:\Users\hakuna\Downloads\apple-engineering-keynote-designer-package\apple-engineering-keynote-designer\Demo_Apple_Engineering_Keynote_NREL5MW_DFIG.pptx` | 8 slides (`13.333×7.5 in`) | Verified & inspected |
+| 1 | **NREL 5 MW DFIG Wind Turbine** *(primary demo source)* | `<local-downloads>\Modélisation électromécanique d'une éolienne .pdf` *(note trailing space before `.pdf`)* | 17 pages (`1440×810`) | Verified & inspected |
+| 2 | **Oversized Pumping System Optimization (Y-12 Complex)** | `<local-downloads>\Optimisation Énergétique d'un Système de Pompage Surdimensionné.pdf` | 16 pages (`1440×810`) | Verified & inspected |
+| 3 | **Hydrogen RSCE Engine Thermodynamic Optimization** | `<local-downloads>\Black and White Modern Education Presentation.pdf` | 20 pages (`1440×810`) | Verified & inspected |
+| 4 | **Semi-Monocoque Fuselage Structural Optimization** | `<local-downloads>\fv.pdf` *(plus cover-only mixed export `Copy of Copy of wind energy.pdf`, 28 pp.)* | 24 pages (`1440×810`) | Verified & inspected |
+| 5 | **Thermal Machines Operating Principle & Classification** | `<local-downloads>\Copy of PRINCIPE DE FONCTIONNEMENT ET CLASSIFICATION DES MACHINES THERMIQUES.pdf` | 21 pages (`1440×810`) | Verified & inspected |
+| 6 | **Wind Energy / Dakhla Wind Farm Case Study** | `<local-downloads>\Copy of wind energy.pdf` | 28 pages (`1440×810`) | Verified & inspected |
+| 7 | **Existing NREL 5 MW DFIG PPTX Demo** | `<local-downloads>\apple-engineering-keynote-designer-package\apple-engineering-keynote-designer\Demo_Apple_Engineering_Keynote_NREL5MW_DFIG.pptx` | 8 slides (`13.333×7.5 in`) | Verified & inspected |
 
 ---
 

@@ -6,14 +6,15 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import PptxGenJS from 'pptxgenjs';
 import { PATTERNS, PATTERN_NAMES } from '../templates/slide-patterns/index.mjs';
-import { loadTokens, buildDeck } from '../scripts/build-deck.mjs';
+import { loadTokens, buildDeck, prepareNativeChart } from '../scripts/build-deck.mjs';
+import { addMorphProgressBar, addJumpButton } from '../templates/layout-primitives.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const SKILL_ROOT = path.resolve(__dirname, '..');
 
-test('All 16 mandatory slide patterns + Slide 2 Plan pattern (17 total) are registered', () => {
-  assert.equal(PATTERN_NAMES.length, 17);
-  for (let i = 1; i <= 17; i++) {
+test('All 16 mandatory slide patterns + Plan (17) + Thank-You (18) are registered', () => {
+  assert.equal(PATTERN_NAMES.length, 18);
+  for (let i = 1; i <= 18; i++) {
     const prefix = String(i).padStart(2, '0') + '-';
     assert.ok(
       PATTERN_NAMES.some((n) => n.startsWith(prefix)),
@@ -77,12 +78,18 @@ test('NREL 5 MW DFIG deck.json matches required schema fields, has Plan on Slide
   });
 });
 
-test('buildDeck produces a valid editable .pptx for NREL 5 MW DFIG', async () => {
+test('buildDeck produces a valid editable .pptx for NREL 5 MW DFIG (isolated in tmpdir)', async () => {
   const specPath = path.join(SKILL_ROOT, 'examples', 'nrel-5mw-dfig', 'deck.json');
-  const outPath = path.join(SKILL_ROOT, 'examples', 'nrel-5mw-dfig', 'NREL-5MW-DFIG-Demo.pptx');
-  const res = await buildDeck(specPath, outPath);
-  assert.equal(res.slideCount, 10);
-  assert.ok(fs.existsSync(outPath));
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vs-test-'));
+  try {
+    const outPath = path.join(tmpDir, 'NREL-5MW-DFIG-Demo.pptx');
+    const res = await buildDeck(specPath, outPath);
+    assert.equal(res.slideCount, 10);
+    assert.ok(fs.existsSync(outPath));
+    assert.ok(fs.statSync(outPath).size > 20000);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
 });
 
 test('Reserved user-sourced imageSlot renders cleanly on visual patterns', async () => {
@@ -116,4 +123,103 @@ test('Reserved user-sourced imageSlot renders cleanly on visual patterns', async
   await pptx.writeFile({ fileName: tmpFile });
   assert.ok(fs.existsSync(tmpFile));
   fs.unlinkSync(tmpFile);
+});
+
+test('addMorphProgressBar emits !!nav_cursor (2 pt) gliding across sections & addJumpButton enforces zero underline', async () => {
+  const tokens = loadTokens();
+  const pptx = new PptxGenJS();
+  pptx.defineLayout({ name: 'MORPH_16_9', width: 13.333, height: 7.5 });
+  pptx.layout = 'MORPH_16_9';
+
+  const s1 = pptx.addSlide();
+  const bar1 = addMorphProgressBar(s1, { sectionIndex: 1, totalSections: 4 }, tokens);
+  const s2 = pptx.addSlide();
+  const bar2 = addMorphProgressBar(s2, { sectionIndex: 2, totalSections: 4 }, tokens);
+  addJumpButton(s2, { label: 'Annexe A1 →', targetSlide: 1, tone: 'primary' }, tokens);
+
+  assert.equal(bar1.morphId, '!!nav_cursor');
+  assert.equal(bar2.morphId, '!!nav_cursor');
+  assert.ok(Math.abs(bar1.h - 2 / 72) < 0.002, `Expected 2 pt (~0.0278 in) height, got ${bar1.h}`);
+  assert.equal(bar1.x, 0);
+  assert.ok(bar2.x > bar1.x, 'Expected !!nav_cursor to glide right on section 2');
+
+  const tmpFile = path.join(os.tmpdir(), `vs-morph-bar-${Date.now()}.pptx`);
+  await pptx.writeFile({ fileName: tmpFile });
+  assert.ok(fs.existsSync(tmpFile));
+  fs.unlinkSync(tmpFile);
+});
+
+test('prepareNativeChart enforces v4.3 defaults (showLegendKey=false, valAxisMinVal=0, FR formatting, stacked <3% mask, dominant bar)', () => {
+  const tokens = loadTokens();
+  const box = { x: 0.65, y: 1.5, w: 6.0, h: 3.5 };
+
+  // 1. Positive comparative chart with dominant highlight & French formatting
+  const comp = prepareNativeChart(
+    {
+      title: 'Puissance par poste',
+      labels: ['Pompage', 'CVC', 'Éclairage'],
+      values: [1656.4, 420.2, 180.0],
+      valueFormat: '#,##0.0',
+      highlightDominant: true,
+    },
+    box,
+    tokens,
+    { lang: 'fr' }
+  );
+  assert.equal(comp.options.showLegendKey, false);
+  assert.equal(comp.options.valAxisMinVal, 0);
+  assert.equal(comp.options.dataLabelFormatCode, '# ##0,0');
+  assert.equal(comp.options.valAxisLabelFormatCode, '# ##0');
+  assert.equal(comp.options.varyColors, true);
+  assert.equal(comp.options.chartColors[0], tokens.colors.accentPrimary);
+  assert.equal(comp.options.chartColors[1], tokens.colors.semanticBaseline);
+
+  // 2. Negative values must NOT force valAxisMinVal = 0
+  const neg = prepareNativeChart(
+    { labels: ['Été', 'Hiver'], values: [45, -18] },
+    box,
+    tokens,
+    { lang: 'fr' }
+  );
+  assert.equal(neg.options.valAxisMinVal, undefined);
+
+  // 3. Stacked chart masks 0 and < 3% thin segments
+  const stacked = prepareNativeChart(
+    {
+      barGrouping: 'stacked',
+      series: [
+        { name: 'Base', labels: ['A', 'B'], values: [98, 50] },
+        { name: 'Micro', labels: ['A', 'B'], values: [2, 0] },
+      ],
+    },
+    box,
+    tokens,
+    { lang: 'fr' }
+  );
+  assert.equal(stacked.options.showLegendKey, false);
+  assert.ok(stacked.suppressedPoints.length >= 2, 'Expected 0 and <3% segments to be flagged for suppression');
+  assert.ok(stacked.options.dataLabelFormatCode.startsWith('[>='), 'Expected OOXML threshold format suppressing tiny/zero labels');
+});
+
+test('templates/user-defaults.json is valid JSON with all required v4.5 Mode Titre Seul fields', () => {
+  const defaultsPath = path.join(SKILL_ROOT, 'templates', 'user-defaults.json');
+  assert.ok(fs.existsSync(defaultsPath), 'Missing templates/user-defaults.json');
+  const cfg = JSON.parse(fs.readFileSync(defaultsPath, 'utf8'));
+
+  assert.equal(cfg.default_language, 'auto');
+  assert.equal(cfg.default_mode, 'academic-defense');
+  assert.equal(cfg.default_duration_minutes, 15);
+  assert.equal(cfg.default_output_root, 'examples');
+  assert.equal(cfg.always_light_canvas, true);
+  assert.equal(cfg.title_style, 'short-objective-nominal');
+  assert.equal(cfg.morph_continuity, true);
+  assert.equal(cfg.include_hidden_annexes, 'auto');
+
+  assert.ok(cfg.academic_profile && typeof cfg.academic_profile === 'object');
+  for (const key of ['university', 'school', 'department', 'program', 'default_presenter', 'academic_year']) {
+    assert.ok(
+      typeof cfg.academic_profile[key] === 'string' && cfg.academic_profile[key].trim().length > 0,
+      `Missing or empty academic_profile.${key}`
+    );
+  }
 });

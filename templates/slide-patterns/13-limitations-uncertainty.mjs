@@ -110,7 +110,7 @@ export function render(slide, data, ctx) {
     slide.addText(it.title || '', {
       x: rx + 0.22,
       y: iy + 0.14,
-      w: rw - 2.0,
+      w: rw - 0.38,
       h: 0.3,
       fontFace: typography.fontFamily,
       fontSize: 12.5,
@@ -118,9 +118,6 @@ export function render(slide, data, ctx) {
       color: colors.textPrimary,
       margin: 0,
     });
-    if (it.status) {
-      addPill(slide, it.status, { x: rx + rw - 1.68, y: iy + 0.14, w: 1.5, h: 0.26, tone: it.tone || 'caution' }, tokens);
-    }
     slide.addText(it.detail || '', {
       x: rx + 0.22,
       y: iy + 0.5,

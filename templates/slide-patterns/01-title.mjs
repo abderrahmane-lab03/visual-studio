@@ -51,28 +51,32 @@ export function render(slide, data, ctx) {
       addImageFit(slide, rightLogoPath, { x: 11.15, y: 0.22, w: 1.55, h: 0.98 }, baseDir);
     }
 
-    const uni = p.university || academicHeader.university || 'Université Abdelmalek Essaadi';
-    const school = p.school || academicHeader.school || "École Nationale des Sciences Appliquées d'Al Hoceïma";
-    const dept = p.department || academicHeader.department || 'Département : Génie Civil, Énergétique et Environnement';
-    const program = p.program || academicHeader.program || 'Filière : Génie Énergétique et Énergies Renouvelables';
+    const uni = (p.university || academicHeader.university || 'Université Abdelmalek Essaadi').trim();
+    const school = (p.school || academicHeader.school || "École Nationale des Sciences Appliquées d'Al Hoceïma").trim();
+    const dept = (p.department || academicHeader.department || 'Département : Génie Civil, Énergétique et Environnement').trim();
+    const program = (p.program || academicHeader.program || 'Filière : Génie Énergétique et Énergies Renouvelables').trim();
 
+    // Locked strictly centered 4-line official UAE / ENSAH header (identical centering on every line, zero drift on Filière)
+    const headerW = 7.133;
+    const headerX = Number(((tokens.meta.slideWidthIn - headerW) / 2).toFixed(3));
     slide.addText(
       [
-        { text: `${uni}\n`, options: { fontSize: 13.5, bold: true, color: colors.textPrimary } },
-        { text: `${school}\n`, options: { fontSize: 13.5, bold: true, color: colors.textPrimary } },
-        { text: `${dept}\n`, options: { fontSize: 10.5, italic: true, color: colors.textSecondary } },
-        { text: program, options: { fontSize: 10.5, italic: true, color: colors.textSecondary } },
+        { text: uni, options: { fontSize: 13.5, bold: true, color: colors.textPrimary, align: 'center', breakLine: true } },
+        { text: school, options: { fontSize: 13.5, bold: true, color: colors.textPrimary, align: 'center', breakLine: true } },
+        { text: dept, options: { fontSize: 10.5, italic: true, color: colors.textSecondary, align: 'center', breakLine: true } },
+        { text: program, options: { fontSize: 10.5, italic: true, color: colors.textSecondary, align: 'center', breakLine: false } },
       ],
       {
-        x: 3.1,
+        x: headerX,
         y: 0.19,
-        w: 7.133,
+        w: headerW,
         h: 1.04,
         fontFace: typography.fontFamily,
         align: 'center',
         valign: 'middle',
+        paraSpaceBefore: 0,
         paraSpaceAfter: 2,
-        margin: 0,
+        margin: [0, 0, 0, 0],
       }
     );
   } else {

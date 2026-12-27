@@ -1,19 +1,22 @@
 /**
- * Bespoke Custom Slide Renderers for Y-12 Pumping Energy Audit (industrial-contrast theme)
- * Demonstrates true creative freedom using Visual Studio's composable layout-primitives.mjs.
+ * Bespoke Custom Slide Renderers for Y-12 Pumping Energy Audit (warm alabaster industrial-contrast)
  */
 
 export function industrialCover(slide, data, ctx) {
   const { primitives } = ctx;
   const p = data.props || {};
   primitives.fullBleedHero(slide, data, ctx, {
-    bg: 'F8FAFC',
+    bg: 'FAF8F5',
     tone: 'primary',
     eyebrow: p.eyebrow,
     subtitle: data.subtitle,
-    titleSize: 38,
-    titleY: 1.72,
-    imageSlot: p.imageSlot,
+    titleSize: 33,
+    titleY: 1.52,
+    visualPath: p.visualPath,
+    visualX: 6.05,
+    visualY: 1.05,
+    visualW: 6.6,
+    visualH: 4.85,
     metaItems: p.metaItems,
   });
 }
@@ -21,6 +24,7 @@ export function industrialCover(slide, data, ctx) {
 export function baselineFlow(slide, data, ctx) {
   ctx.primitives.horizontalFlow(slide, data, ctx, {
     steps: data.props?.steps || [],
+    breakdownBar: data.props?.breakdownBar,
   });
 }
 
@@ -38,7 +42,7 @@ export function hqDiagnostic(slide, data, ctx) {
 export function beforeAfterContrast(slide, data, ctx) {
   const p = data.props || {};
   ctx.primitives.contrastBand(slide, data, ctx, {
-    leftBg: 'EDF2F7',
+    leftBg: 'F2EFE9',
     rightBg: 'FFFFFF',
     left: p.left,
     right: p.right,
@@ -70,5 +74,17 @@ export function fieldValidation(slide, data, ctx) {
 export function industrialClosing(slide, data, ctx) {
   ctx.primitives.editorialColumns(slide, data, ctx, {
     columns: data.props?.columns || [],
+    bottomBanner: data.props?.bottomBanner,
+  });
+}
+
+export function annexSimilitudeGif(slide, data, ctx) {
+  const p = data.props || {};
+  ctx.primitives.asymmetricSplit(slide, data, ctx, {
+    ratio: 0.64,
+    visualSide: 'left',
+    visualPath: p.visualPath,
+    leadStat: p.leadStat,
+    points: p.points,
   });
 }

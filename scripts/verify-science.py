@@ -99,13 +99,17 @@ def verify_provenance(prov_path: Path, summary_path: Path = None) -> dict:
 
 def main():
     ap = argparse.ArgumentParser(description="Visual Studio Scientific Verification & Provenance Auditor")
-    ap.add_argument("--provenance", required=True, help="Path to provenance.json")
+    ap.add_argument("--project", help="Optional project directory containing provenance.json")
+    ap.add_argument("--provenance", "--input", dest="provenance", help="Path to provenance.json")
     ap.add_argument("--summary", help="Optional path to verification-summary.json")
     ap.add_argument("--out", help="Optional path to write verification report JSON")
     args = ap.parse_args()
 
+    prov_path = Path(args.provenance) if args.provenance else (Path(args.project) / "provenance.json" if args.project else Path("examples/nrel-5mw-dfig/provenance.json"))
+    summ_path = Path(args.summary) if args.summary else (Path(args.project) / "figures" / "verification-summary.json" if args.project else None)
+
     calc_res = verify_nrel_calculations()
-    prov_res = verify_provenance(Path(args.provenance), Path(args.summary) if args.summary else None)
+    prov_res = verify_provenance(prov_path, summ_path if (summ_path and summ_path.exists()) else None)
 
     report = {
         "ok": calc_res["all_passed"] and prov_res["ok"],

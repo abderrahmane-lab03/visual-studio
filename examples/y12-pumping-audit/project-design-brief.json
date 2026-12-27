@@ -4,9 +4,9 @@
   "engineering_domain": "pumping",
   "presentation_mode": "industrial-energy-audit",
   "theme_archetype": "industrial-contrast",
-  "pacing_rhythm": "uniform-light",
+  "pacing_rhythm": "light-tonal-editorial",
   "audience": "Industrial engineering leadership and plant stakeholders",
-  "visual_direction": "High-contrast industrial energy audit: dramatic dark opener/climax KPI slides alternating with crisp white H(Q) throttling-loss plots and dark-vs-light baseline/optimized splits.",
+  "visual_direction": "Crisp warm-alabaster industrial energy audit: clean light-canvas opener and giant KPI climax alternating with sharp H(Q) throttling-loss plots and tonal before/after comparison splits.",
   "color_palette": {
     "primary": "#0284C7",
     "secondary": "#0F766E",
@@ -27,12 +27,62 @@
   },
   "preferred_visuals": [
     "H(Q) throttling loss diagnostic plot",
-    "contrast dark-vs-light comparison band",
+    "tonal before-vs-after comparison band",
     "giant ROI statement climax",
     "borderless editorial options"
   ],
+  "rhythm_map": [
+    {
+      "slide": 1,
+      "role": "hook",
+      "density": "visual-hero",
+      "composition": "custom:industrialCover"
+    },
+    {
+      "slide": 2,
+      "role": "tension",
+      "density": "balanced-diagram",
+      "composition": "custom:baselineFlow"
+    },
+    {
+      "slide": 3,
+      "role": "tension",
+      "density": "balanced-diagram",
+      "composition": "custom:hqDiagnostic"
+    },
+    {
+      "slide": 4,
+      "role": "evidence",
+      "density": "analytical-dense",
+      "composition": "custom:beforeAfterContrast"
+    },
+    {
+      "slide": 5,
+      "role": "climax",
+      "density": "visual-hero",
+      "composition": "custom:savingsClimax"
+    },
+    {
+      "slide": 6,
+      "role": "evidence",
+      "density": "balanced-diagram",
+      "composition": "custom:fieldValidation"
+    },
+    {
+      "slide": 7,
+      "role": "tension",
+      "density": "balanced-diagram",
+      "composition": "custom:industrialClosing"
+    },
+    {
+      "slide": 8,
+      "role": "synthesis",
+      "density": "balanced-diagram",
+      "composition": "custom:annexSimilitudeGif"
+    }
+  ],
   "layout_strategy": {
-    "slide_count": 7,
+    "slide_count": 8,
     "unique_compositions": [
       "custom:industrialCover",
       "custom:baselineFlow",
@@ -40,10 +90,12 @@
       "custom:beforeAfterContrast",
       "custom:savingsClimax",
       "custom:fieldValidation",
-      "custom:industrialClosing"
+      "custom:industrialClosing",
+      "custom:annexSimilitudeGif"
     ],
-    "custom_slide_count": 7,
+    "custom_slide_count": 8,
     "consecutive_pattern_repeats": [],
+    "max_consecutive_analytical_dense": 1,
     "no_layout_inheritance": true
   },
   "reference_sources": [
@@ -51,8 +103,9 @@
   ],
   "constraints": [
     "Editable 16:9 PowerPoint (13.333 x 7.5 in)",
-    "Theme-matched figures and zero visible internal meta-tags",
-    "Manual click-only PowerPoint animations (AdvanceOnTime = false)",
+    "Light canvas only (zero dark slide backgrounds)",
+    "Native bar-by-bar ByCategory chart animations + manual click-only reveals",
+    "Zero visible internal provenance meta-tags on slides",
     "Zero fabricated simulation time-series or unverified measurements"
   ]
 }

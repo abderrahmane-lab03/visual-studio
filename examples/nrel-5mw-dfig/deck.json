@@ -25,12 +25,7 @@
         "school": "École Nationale des Sciences Appliquées d'Al Hoceïma",
         "department": "Département : Génie Civil, Énergétique et Environnement",
         "program": "Filière : Génie Énergétique et Énergies Renouvelables",
-        "imageSlot": {
-          "badge": "Image à insérer",
-          "title": "Photo réelle d'une éolienne offshore 5 MW ou vue CAO",
-          "searchHint": "NREL 5MW offshore wind turbine photo or CAD render",
-          "ratio": "1:1 ou 4:3 · ≥ 1200 px"
-        },
+        "visualPath": "assets/extracted/p01_img03_972x972.png",
         "metaItems": [
           {
             "label": "Présenté par",
@@ -389,21 +384,21 @@
         "bottomCards": [
           {
             "badge": "Hyposynchrone",
-            "condition": "s > 0 · ωg < ωs",
+            "condition": "s > 0 · ω < ωₛ",
             "title": "Le rotor absorbe du réseau",
             "detail": "Vents faibles : le convertisseur injecte la puissance de glissement au rotor.",
             "tone": "primary"
           },
           {
             "badge": "Synchrone",
-            "condition": "s = 0 · ωg = ωs",
+            "condition": "s = 0 · ω = ωₛ",
             "title": "Échange rotorique nul",
             "detail": "Transit actif assuré quasi exclusivement par le stator vers le réseau.",
             "tone": "baseline"
           },
           {
             "badge": "Hypersynchrone",
-            "condition": "s < 0 · ωg > ωs",
+            "condition": "s < 0 · ω > ωₛ",
             "title": "Stator et rotor produisent",
             "detail": "Vents forts : la voie rotorique renvoie la puissance de glissement au réseau.",
             "tone": "positive"
@@ -603,25 +598,21 @@
         "limitations": [
           {
             "title": "Absence de limitation active stricte à 5 MW",
-            "status": "À corriger",
             "tone": "negative",
             "detail": "Zone de transition 11,4–12,5 m/s sensible au gain du pitch."
           },
           {
             "title": "Transmission mécanique simplifiée (1 masse)",
-            "status": "Hypothèse",
             "tone": "caution",
             "detail": "Néglige les oscillations de torsion arbre lent / arbre rapide."
           },
           {
             "title": "Convertisseurs RSC/GSC non détaillés",
-            "status": "Hors périmètre",
             "tone": "caution",
             "detail": "Dynamique bus DC, harmoniques et tenue aux creux non modélisés."
           },
           {
             "title": "Validation externe NREL/FAST non effectuée",
-            "status": "En attente",
             "tone": "baseline",
             "detail": "Comparaison quantitative requise face au rapport Jonkman (2009)."
           }

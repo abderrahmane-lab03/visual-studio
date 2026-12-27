@@ -1,54 +1,32 @@
-# Visual Studio (v2.0) — QA & Visual Verification Report
+# Visual Studio (v4.5) — QA & Visual Verification Report
 
-**Target Deliverable:** `examples/nrel-5mw-dfig/NREL-5MW-DFIG-Demo.pptx` (10 slides, 16:9 widescreen, French, `academic-defense`)
+**Verified Deliverables:**
+1. `examples/nrel-5mw-dfig/NREL-5MW-DFIG-Demo.pptx` — 10 visible slides (`0.85 MB`), 16:9 widescreen, French, `academic-defense` (`keynote-light`)
+2. `examples/y12-pumping-audit/Y12-Pumping-Audit.pptx` — 7 visible slides + 1 hidden Q&A annex (`show="0"`), 16:9 widescreen, French, `industrial-energy-audit` (`industrial-contrast`, warm alabaster `#FAF8F5`)
+
 **Environment:** Windows · Node `v26.15.1` · npm `11.21.3` · Python `3.13.17` · Microsoft PowerPoint (`Office16\POWERPNT.EXE` COM)
 
 ---
 
-## 1. Pre-Upgrade File Audit (SHA-256 Baseline Hashes)
-
-Recorded prior to v2.0 upgrade (v1 backup saved to conversation scratch directory):
-- `SKILL.md`: `B38376B3EB8AD83E` · `templates/deck-schema.json`: `1D3BD9CC893E5FF6`
-- `scripts/audit-pptx.py`: `F267533A66585CA8` · `scripts/apply-animations.ps1`: `28FBFBC2F6FA1CD3`
-- `examples/nrel-5mw-dfig/deck.json`: `11181C8823B47A99` · `NREL-5MW-DFIG-Demo.pptx`: `6310441396088198`
-
----
-
-## 2. Executed Verification Matrix (`PASS / FAIL / BLOCKED / NOT TESTED`)
+## 1. Executed Verification Matrix (`PASS / FAIL / BLOCKED / NOT TESTED`)
 
 | Check / Test Suite | Status | Evidence / Detail |
 |---|---|---|
-| Node pattern, schema & `imageSlot` tests (`tests/patterns.test.mjs`) | **PASS** | `6 / 6` tests passed (`0` fail) |
-| Python pipeline unit tests (`tests/test_pipeline.py`) | **PASS** | `4 / 4` tests passed (9 SVGs XML-valid, science checks, 20-min rehearsal, QA matrix) |
-| Independent physics & unit recalculation (`scripts/verify-science.py`) | **PASS** | `9 / 9` checks passed (`R_hub=1.5 m`, `A=12469 m²`, `λ=7.002`, `P_vent=11.31 MW`, `S2 +12.8 %`) |
-| Project design brief & 2-concept evaluation (`scripts/plan-deck.mjs`) | **PASS** | `wind-energy`, `10` slides, `10` unique patterns, `0` consecutive repeats |
-| 9-domain vector diagram engine (`scripts/generate-diagrams.py`) | **PASS** | `9 / 9` SVGs generated and parsed cleanly via `lxml` |
-| 20-minute presenter rehearsal guide (`scripts/generate-rehearsal.py`) | **PASS** | `rehearsal-guide.md` generated (`10` slides, `799` note words, jury Q&A) |
-| PPTX OOXML integrity & 16:9 dimensions (`audit-pptx.py`) | **PASS** | `13.333 × 7.500 in`, `10` slides, `352` shapes, `9` images, `2` tables |
-| Mode-aware Plan slide check (`audit-pptx.py`) | **PASS** | `mode=academic-defense`, `requirePlan=true`, Slide 2 = `17-plan` |
-| Anti-generic layout diversity & evidence headlines (`audit-pptx.py`) | **PASS** | `0` consecutive pattern repeats; all headings descriptive |
-| Bounds, zero overlaps, image aspect ratios & speaker notes | **PASS** | `0` bounds/overlap/aspect errors; `10/10` slides have substantive notes |
-| Zero forbidden placeholders, raw underscores, ASCII arrows & meta-tags | **PASS** | `0` violations (blocks `TODO`, `-->`, `T_wall`, `[SOURCE]`, `CALCULATED`, `VÉRIFICATION PYTHON`) |
-| Native PowerPoint animations (manual click-only) | **PASS** | `9` timed slides (`41` click beats), `9` fade transitions, `0` auto-advance timers |
-| Provenance manifest (`provenance.json`) | **PASS** | `10` verified entries across `SOURCE`, `CALCULATED`, `ASSUMED`, `DIGITIZED`, `ILLUSTRATIVE` |
-| Layout-similarity audit vs prior deck (`--compare-pptx`) | **PASS** | `max_jaccard = 0.17` vs `Demo_Apple_Engineering_Keynote_NREL5MW_DFIG.pptx` (`0` warnings) |
-| PowerPoint COM PDF + PNG + contact-sheet render & visual inspection | **PASS** | `10/10` slides (`1920×1080`) + `contact-sheet.png` visually inspected & polished |
+| Node pattern, schema, user-defaults, Morph progress bar & native chart tests (`tests/patterns.test.mjs`) | **PASS** | `9 / 9` tests passed (`0` fail); `templates/user-defaults.json`, `addMorphProgressBar` (`!!nav_cursor`), zero-underline `addJumpButton`, and `prepareNativeChart` defaults verified |
+| Python pipeline & v4.4 unit tests (`tests/test_pipeline.py`) | **PASS** | `14 / 14` tests passed (includes v4.4 short nominal objective title check: PASS on *Conclusion*/*Méthodologie*, WARN on `> 7` words / `> 55` chars or promotional phrasing) |
+| Zero-Repair OOXML Integrity (`audit-pptx.py`: `cNvPr`, `spid`, `.rels`, `mc:AlternateContent`) | **PASS** | NREL: `0` dup `cNvPr`, `0` dangling `spid`, `0` broken rels · Y-12: `0` dup `cNvPr`, `0` dangling `spid`, `0` broken rels |
+| Continuous « Invisible » Morph (`0.75 s`) & click economy (`<= 3` clicks) | **PASS** | Verified on `Y12-Pumping-Audit.pptx` Slide 4 → 5 (`!!y12_accent_rail`): Office16 COM emitted valid `<p159:morph>` OOXML (`0` auto-timers, within Morph click budget) |
+| PDF-Safe Zero-Codec Looping Scientific GIFs (`scripts/generate-sim-gif.py`) | **PASS** | Universal Frame 0 rule verified (`frame0_hold_ms = 800 ms`, complete readable family/shift state in Frame 0, luminance `>= 0.85`) |
+| Hidden Jury Q&A Annexes (`show="0"`) & zero-underline solid-fill jump buttons | **PASS** | Y-12 Slide 8 (`show="0"`) + `4` bidirectional solid-fill jump links with explicit `u="none"` (`Slide 7 ↔ Slide 8`) |
+| NREL 5 MW DFIG full v4.3 OOXML & rulebook audit (`audit-pptx.py`) | **PASS** | `29 / 29` active checks PASS (`0` errors, `0` warnings; `2` native charts verified `showLegendKey=false`, kickers `<= 6` Plan axes) |
+| Y-12 Pumping Audit full v4.3 OOXML & rulebook audit (`audit-pptx.py`) | **PASS** | `30 / 30` active checks PASS (`0` errors, `0` warnings; `max_jaccard = 0.15` vs NREL) |
+| Multi-IDE Global Sync (`scripts/sync-skill.ps1 -InstallDeps`) | **PASS** | Synced & verified across `~/.gemini`, `~/.copilot`, and `~/.agents` (`Visual Studio v4.5`, exit `0`) |
 | LibreOffice (`soffice`) fallback renderer | **NOT TESTED** | `soffice` is not installed on this Windows machine (native PowerPoint COM verified) |
-| Programmatic PowerPoint Morph transitions | **BLOCKED** | `pptxgenjs` does not emit native Morph XML; smooth native `Fade` verified via PowerPoint COM |
 
 ---
 
-## 3. Visual Inspection Fixes Applied Across Iterations
-1. **Slide 5 (`nrel_cp_lambda_beta.png` & `eq_lambda.png`):** Relocated Betz limit label to open upper-left away from legend; enlarged $\lambda$ equation PNG.
-2. **Slide 7 (`08-methodology-assumptions.mjs`):** Tightened Simulink feedback bus lines cleanly inside the architecture card.
-3. **Slide 8 (`nrel_scenarios_s1_s4.png`):** Moved `"Cible nominale : 5,00 MW"` above S1 to eliminate collision with S4 bar label.
-4. **Slide 1 & 2 & 10:** Added official UAE/ENSAH 3-column academic header + minimalist title-only cover, sequential Slide 2 Plan (`01`–`06`), and closed cleanly on Conclusion (removed forced References slide).
-5. **Typography, tables & whitespace:** Removed arbitrary ALL CAPS (`.toUpperCase()`), centered all table cells with semantic highlights, stripped visible internal provenance tags (`SOURCE`/`CALCULATED`/`VÉRIFICATION PYTHON`), and vertically centered KPI cards to eliminate awkward bottom voids.
-6. **XML validity bug caught by v2 test suite:** Escaped `&` characters in `scripts/generate-diagrams.py` using `xml.sax.saxutils.escape`, resolving `lxml.etree.XMLSyntaxError` across all 9 domain SVGs.
-
----
-
-## 4. Honest Limitations
-- **Fonts:** `Aptos` and `Inter` are not installed on this Windows machine; `Segoe UI` (installed) is used with zero substitution in PowerPoint COM.
-- **Scientific validation boundary:** `verify-science.py` confirms arithmetic and dimensional consistency; full scientific validation against Jonkman et al. (2009) / OpenFAST transient time-series remains pending.
-- **Subjective art direction:** Automated checks cannot fully certify aesthetic originality; visual inspection of `contact-sheet.png` remains mandatory for every deck.
+## 2. Key Generalizations Delivered in v4.3
+1. **Continuous « Invisible » Morph & `!!nav_cursor`:** Added `addMorphProgressBar` (`2 pt` top bar with `!!nav_cursor`) in `layout-primitives.mjs`, automatic `morph_chain` & `morph_policy` pivot detection (`!!context_anchor`, `!!chart_frame`, `!!visual_card` + `!!step_1..N`, `!!problem_kpi`, `!!condense_1..4`, `!!annex_1..N`) in `plan-deck.mjs`, `0.75 s` Morph default and strict `0–2` click economy in `apply-animations.ps1`.
+2. **PDF-Safe Looping Scientific GIFs (Universal Frame 0 Rule):** `generate-sim-gif.py` places the complete, readable state/family in Frame 0 (`~800 ms` hold) before looping the progressive animation.
+3. **Locked Visual & French Rules:** Unified `prepareNativeChart` / `addNativeChart` (`showLegendKey: false`, `valAxisMinVal: 0` for non-negative series, stacked `< 3%` / `0` label suppression, French `# ##0` / `0,0`, dominant-bar accenting), strictly centered 4-line UAE/ENSAH cover header (`01-title.mjs`), and `underline: { style: 'none' }` on `addJumpButton`.
+4. **5 New Automated Guardrails in `audit-pptx.py`:** Plan ↔ kicker section numbering consistency, zero raw filenames (`.pdf`, `.csv`, `.xlsx`, `.png`, `.jpg`) in visible footers, zero unfilled placeholders (`[Nom complet]`, `[À compléter]`, `[Nom de l'encadrant]`, unauthorized `Photo réelle à insérer`), zero hyperlink underline on jump buttons + `showLegendKey=false` on native charts, and Morph click economy (`<= 3` superfluous internal clicks).

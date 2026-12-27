@@ -1,18 +1,23 @@
-﻿<#
+<#
 .SYNOPSIS
-  Visual Studio — Native Microsoft PowerPoint Progressive Animation & Transition Engine
+  Visual Studio (v4.4) - Smart Restrained PowerPoint Animation Engine (Manual Click Only & Invisible Morph)
 .DESCRIPTION
-  Adds subtle Apple Keynote-style Fade transitions (0.5 s) and progressive click-by-click
-  body reveals inside each slide using Microsoft PowerPoint COM automation:
-    - Slide header (kicker, title, divider) and footer remain visible immediately on entry.
-    - Body shapes are grouped into logical visual beats (2 to 4 clicks per slide) so the
-      speaker reveals each zone (visual, equation, cards, takeaway) one step at a time.
+  Applies Morph (0.75 s) on consecutive slides sharing paired !! objects (or explicit transition: "morph")
+  and subtle Fade transitions elsewhere (AdvanceOnClick = true, AdvanceOnTime = false).
+  Enforces strict click economy:
+    - Slide 1 (Cover), Slide 2 (Plan), Thank-You, Hidden Q&A Annexes, and pure text/KPI slides: 0 clicks.
+    - Morph-arriving slides: 0 to 2 internal clicks max (never static text-box appearances; reserved strictly
+      for ByCategory/BySeries native charts, Wipe Right temporal curves/flows, or 1 final synthesis banner).
+    - Native editable PowerPoint charts: animated bar-by-bar (ByCategory, Wipe upward) on click.
+    - Complex Matplotlib plots / schematics: clean left-to-right Wipe Right click.
 #>
 param(
   [Parameter(Mandatory = $true)]
   [string]$PptxPath,
 
-  [double]$TransitionSec = 0.5,
+  [string]$DeckPath = "",
+  [double]$TransitionSec = 0.45,
+  [double]$MorphSec = 0.75,
   [double]$EffectSec = 0.35
 )
 
@@ -20,20 +25,28 @@ param(
 $ErrorActionPreference = "Stop"
 
 $absPptx = (Resolve-Path -LiteralPath $PptxPath).Path
+if (-not $DeckPath) {
+  $candidateDeck = Join-Path (Split-Path -Parent $absPptx) "deck.json"
+  if (Test-Path -LiteralPath $candidateDeck) { $DeckPath = $candidateDeck }
+}
+$deckSlides = @()
+if ($DeckPath -and (Test-Path -LiteralPath $DeckPath)) {
+  $deckObj = Get-Content -LiteralPath $DeckPath -Raw -Encoding UTF8 | ConvertFrom-Json
+  if ($deckObj.slides) { $deckSlides = @($deckObj.slides) }
+}
+
 $pptExe = (Get-ItemProperty "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\powerpnt.exe" -ErrorAction SilentlyContinue).'(default)'
 if (-not ($pptExe -and (Test-Path $pptExe))) {
   throw "Microsoft PowerPoint is required for native COM animation injection."
 }
 
-# PowerPoint COM constants
 $ppEffectFadeSmoothly = 3849
+$ppEffectPushLeft = 3844
+$ppEffectMorphByObject = 3954
 $msoAnimEffectFade = 10
 $msoAnimEffectWipe = 22
 $msoAnimDirectionUp = 1
 $msoAnimDirectionLeft = 4
-$msoAnimateChartAllAtOnce = 7
-$msoAnimateChartByCategory = 8
-$msoAnimateChartBySeries = 10
 $msoAnimTriggerOnPageClick = 1
 $msoAnimTriggerWithPrevious = 2
 $msoPicture = 13
@@ -42,139 +55,148 @@ $ppt = $null
 $pres = $null
 $animatedSlides = 0
 $totalClicks = 0
+$morphApplied = 0
+$hiddenApplied = 0
 
 try {
   $ppt = New-Object -ComObject PowerPoint.Application
   $pres = $ppt.Presentations.Open($absPptx, $false, $false, $false)
 
   $slideCount = $pres.Slides.Count
+  $prevMorphNames = @()
   for ($sIdx = 1; $sIdx -le $slideCount; $sIdx++) {
     $slide = $pres.Slides.Item($sIdx)
+    $metaSlide = if ($sIdx -le $deckSlides.Count) { $deckSlides[$sIdx - 1] } else { $null }
+    $curMorphNames = @()
+    foreach ($shNameObj in $slide.Shapes) {
+      if ($shNameObj.Name -and $shNameObj.Name.StartsWith("!!")) {
+        $curMorphNames += $shNameObj.Name
+      }
+    }
+    $hasPairedMorph = $false
+    foreach ($mn in $curMorphNames) {
+      if ($prevMorphNames -contains $mn) {
+        $hasPairedMorph = $true
+        break
+      }
+    }
+    $reqTrans = if ($metaSlide -and $metaSlide.transition) {
+      [string]$metaSlide.transition
+    } elseif ($sIdx -gt 1 -and $hasPairedMorph) {
+      "morph"
+    } else {
+      "fade"
+    }
+    $isMorphSlide = ($sIdx -gt 1 -and $reqTrans -eq "morph")
+    $isHidden = if ($metaSlide -and $metaSlide.hidden -eq $true) { $true } else { $false }
+    $prevMorphNames = $curMorphNames
 
-    # 1. Manual-only slide advancement (AdvanceOnClick = true, AdvanceOnTime = false — ZERO auto-advance timers)
+    # Manual-only slide advancement (ZERO auto-advance timers)
     $slide.SlideShowTransition.AdvanceOnClick = $true
     $slide.SlideShowTransition.AdvanceOnTime = $false
+    $slide.SlideShowTransition.Hidden = if ($isHidden) { -1 } else { 0 }
+    if ($isHidden) { $hiddenApplied++ }
+
     if ($sIdx -gt 1) {
-      $slide.SlideShowTransition.EntryEffect = $ppEffectFadeSmoothly
-      $slide.SlideShowTransition.Duration = [single]$TransitionSec
+      if ($reqTrans -eq "morph") {
+        try {
+          $slide.SlideShowTransition.EntryEffect = $ppEffectMorphByObject
+          $slide.SlideShowTransition.Duration = [single]$MorphSec
+          $morphApplied++
+        } catch {
+          Write-Output ("Slide {0:D2}: Morph COM not supported, falling back to Fade" -f $sIdx)
+          $slide.SlideShowTransition.EntryEffect = $ppEffectFadeSmoothly
+          $slide.SlideShowTransition.Duration = [single]$TransitionSec
+        }
+      } elseif ($reqTrans -eq "push-left") {
+        $slide.SlideShowTransition.EntryEffect = $ppEffectPushLeft
+        $slide.SlideShowTransition.Duration = [single]$TransitionSec
+      } else {
+        $slide.SlideShowTransition.EntryEffect = $ppEffectFadeSmoothly
+        $slide.SlideShowTransition.Duration = [single]$TransitionSec
+      }
     }
 
-    # Clear any prior timeline animations to make the script idempotent
+    # Clear existing animations for idempotency
     $seq = $slide.TimeLine.MainSequence
     while ($seq.Count -gt 0) {
       $seq.Item(1).Delete()
     }
 
-    # Skip animations on Slide 1 (Title cover appears cleanly as a whole)
-    if ($sIdx -eq 1) { continue }
+    # Never animate Slide 1 (Cover), Slide 2 (Plan/Overview), Thank-You slide, or Hidden Q&A Annexes -- show cleanly immediately
+    $isThankYou = if ($metaSlide -and ($metaSlide.pattern -eq "18-thank-you" -or $metaSlide.unnumbered -eq $true)) { $true } else { $false }
+    if ($sIdx -le 2 -or $isHidden -or $isThankYou) {
+      $tag = if ($isHidden) { "hidden Q&A annex (show=0)" } elseif ($isThankYou) { "thank-you closing slide (unnumbered)" } else { "clean immediate display" }
+      Write-Output ("Slide {0:D2}: 0 clicks ({1})" -f $sIdx, $tag)
+      continue
+    }
 
-    # 2. Collect body shapes (points: 1 inch = 72 pt -> header < 105 pt, footer > 498 pt)
-    $bodyShapes = @()
+    # Categorize high-value body objects (skip header < 105 pt and footer > 498 pt, and skip !! Morph objects)
+    $charts = @()
+    $plots = @()
+    $tables = @()
     foreach ($sh in $slide.Shapes) {
+      if ($sh.Name -and $sh.Name.StartsWith("!!")) { continue }
       $top = [double]$sh.Top
-      $left = [double]$sh.Left
-      $w = [double]$sh.Width
-      $h = [double]$sh.Height
       if ($top -lt 105.0 -or $top -gt 498.0) { continue }
-      # Skip pure decorative zero-height hairline lines
-      if ($h -lt 2.0 -and $w -gt 500.0) { continue }
-      $bodyShapes += [PSCustomObject]@{
-        Shape = $sh
-        Left  = $left
-        Top   = $top
-        Right = $left + $w
-        Bot   = $top + $h
-        Area  = $w * $h
+      if ($sh.HasChart -eq -1) {
+        $charts += $sh
+      } elseif ($sh.HasTable -eq -1) {
+        $tables += $sh
+      } elseif ($sh.Type -eq $msoPicture -and [double]$sh.Width -gt 240.0) {
+        $plots += $sh
       }
     }
 
-    if ($bodyShapes.Count -eq 0) { continue }
-
-    # 3. Cluster body shapes into logical visual beats using bounding-box containment/overlap
-    #    (Shapes inside the same card/panel animate together on one click!)
-    $containers = $bodyShapes | Sort-Object -Property Area -Descending
-    $groups = @()
-    $assigned = New-Object System.Collections.Generic.HashSet[int]
-
-    for ($i = 0; $i -lt $containers.Count; $i++) {
-      if ($assigned.Contains($i)) { continue }
-      $seed = $containers[$i]
-      $grp = New-Object System.Collections.ArrayList
-      [void]$grp.Add($seed)
-      [void]$assigned.Add($i)
-
-      $gLeft = $seed.Left - 8
-      $gTop = $seed.Top - 8
-      $gRight = $seed.Right + 8
-      $gBot = $seed.Bot + 8
-
-      for ($j = $i + 1; $j -lt $containers.Count; $j++) {
-        if ($assigned.Contains($j)) { continue }
-        $cand = $containers[$j]
-        $cx = ($cand.Left + $cand.Right) / 2.0
-        $cy = ($cand.Top + $cand.Bot) / 2.0
-        if ($cx -ge $gLeft -and $cx -le $gRight -and $cy -ge $gTop -and $cy -le $gBot) {
-          [void]$grp.Add($cand)
-          [void]$assigned.Add($j)
-        }
-      }
-
-      # Sort key: reading order (top band first, then left-to-right)
-      $rowBucket = [math]::Floor($seed.Top / 140.0)
-      $groups += [PSCustomObject]@{
-        RowBucket = $rowBucket
-        SortLeft  = $seed.Left
-        SortTop   = $seed.Top
-        Items     = $grp
-      }
-    }
-
-    $orderedGroups = $groups | Sort-Object -Property RowBucket, SortLeft, SortTop
-
-    # Cap to at most 4-6 clean click beats per slide (merge tiny orphan shapes into nearest beat)
     $slideClicks = 0
-    foreach ($g in $orderedGroups) {
-      $firstInGroup = $true
-      foreach ($item in $g.Items) {
-        $trigger = if ($firstInGroup) { $msoAnimTriggerOnPageClick } else { $msoAnimTriggerWithPrevious }
-        $sh = $item.Shape
-        if ($sh.HasChart -eq -1) {
-          # Native editable PowerPoint chart: add base Wipe (Up) effect (expanded to bar-by-bar ByCategory in OOXML below)
-          $eff = $seq.AddEffect($sh, $msoAnimEffectWipe, 0, $msoAnimTriggerOnPageClick)
-          $eff.EffectParameters.Direction = $msoAnimDirectionUp
-          $eff.Timing.TriggerDelayTime = [single]0
-          $eff.Timing.Duration = [single]0.45
-          $slideClicks++
-          $totalClicks++
-          $firstInGroup = $false
-          continue
-        }
-        $isPlotPicture = ($sh.Type -eq $msoPicture -and $sh.Width -gt 220)
-        if ($isPlotPicture) {
-          # Complex Matplotlib curves: smooth directional Wipe (Left->Right) on click
-          $eff = $seq.AddEffect($sh, $msoAnimEffectWipe, 0, $trigger)
-          $eff.EffectParameters.Direction = $msoAnimDirectionLeft
-          $eff.Timing.TriggerDelayTime = [single]0
-          $eff.Timing.Duration = [single]0.55
-        } else {
-          $eff = $seq.AddEffect($sh, $msoAnimEffectFade, 0, $trigger)
-          $eff.Timing.TriggerDelayTime = [single]0
-          $eff.Timing.Duration = [single]$EffectSec
-        }
-        if ($firstInGroup) {
-          $slideClicks++
-          $totalClicks++
-          $firstInGroup = $false
-        }
+    # Strict click economy on Morph slides: 0 to 2 internal clicks max
+    $maxBeats = if ($isMorphSlide) { 2 } else { 4 }
+
+    if ($charts.Count -gt 0) {
+      # Strategy A: Native PowerPoint charts -> animate bar-by-bar (ByCategory) on click, then table (if any) in 1 click
+      foreach ($ch in ($charts | Sort-Object -Property Left)) {
+        if ($slideClicks -ge $maxBeats) { break }
+        $eff = $seq.AddEffect($ch, $msoAnimEffectWipe, 0, $msoAnimTriggerOnPageClick)
+        $eff.EffectParameters.Direction = $msoAnimDirectionUp
+        $eff.Timing.TriggerDelayTime = [single]0
+        $eff.Timing.Duration = [single]0.45
+        $slideClicks++
+        $totalClicks++
       }
+      foreach ($tb in $tables) {
+        if ($slideClicks -ge $maxBeats) { break }
+        $eff = $seq.AddEffect($tb, $msoAnimEffectFade, 0, $msoAnimTriggerOnPageClick)
+        $eff.Timing.TriggerDelayTime = [single]0
+        $eff.Timing.Duration = [single]$EffectSec
+        $slideClicks++
+        $totalClicks++
+      }
+    } elseif ($plots.Count -gt 0) {
+      # Strategy B: Complex Matplotlib plot/curve -> clean left-to-right Wipe Right click on the plot only (text stays readable)
+      foreach ($pl in ($plots | Sort-Object -Property Left)) {
+        if ($slideClicks -ge $maxBeats) { break }
+        $eff = $seq.AddEffect($pl, $msoAnimEffectWipe, 0, $msoAnimTriggerOnPageClick)
+        $eff.EffectParameters.Direction = $msoAnimDirectionLeft
+        $eff.Timing.TriggerDelayTime = [single]0
+        $eff.Timing.Duration = [single]0.55
+        $slideClicks++
+        $totalClicks++
+      }
+    } else {
+      # Strategy C: Pure text / KPI / diagram / editorial slides -> 0 unnecessary clicks!
+      Write-Output ("Slide {0:D2}: 0 clicks (clean immediate display - no text micro-animation)" -f $sIdx)
+      continue
     }
 
-    if ($slideClicks -gt 0) { $animatedSlides++ }
-    Write-Output ("Slide {0:D2}: {1} click beats ({2} animated shapes)" -f $sIdx, $slideClicks, $bodyShapes.Count)
+    if ($slideClicks -gt 0) {
+      $animatedSlides++
+      $modeTag = if ($isMorphSlide) { "Morph slide, max 2" } else { "charts/plots/tables only" }
+      Write-Output ("Slide {0:D2}: {1} purposeful click beat(s) ({2})" -f $sIdx, $slideClicks, $modeTag)
+    }
   }
 
   $pres.Save()
-  Write-Output "Saved native PowerPoint animations ($animatedSlides slides, $totalClicks total click beats) -> $absPptx"
+  Write-Output "Saved smart restrained PowerPoint animations ($animatedSlides animated slides, $totalClicks base beats, $morphApplied morph, $hiddenApplied hidden) -> $absPptx"
 }
 finally {
   if ($pres) { $pres.Close(); [System.Runtime.InteropServices.Marshal]::ReleaseComObject($pres) | Out-Null }
@@ -200,8 +222,7 @@ buf_files = {}
 expanded_charts = 0
 
 with zipfile.ZipFile(pptx_path, "r") as zin:
-    names = zin.namelist()
-    for name in names:
+    for name in zin.namelist():
         buf_files[name] = zin.read(name)
 
 for name in list(buf_files.keys()):
@@ -215,7 +236,6 @@ for name in list(buf_files.keys()):
     rels = etree.fromstring(buf_files[rel_name])
     rel_map = {r.get("Id"): r.get("Target") for r in rels}
 
-    # Find native chart graphicFrames on this slide and count their categories
     chart_spids = {}
     for gf in root.xpath(".//p:graphicFrame", namespaces=NS):
         c_el = gf.xpath(".//c:chart", namespaces=NS)
@@ -236,7 +256,6 @@ for name in list(buf_files.keys()):
     if not chart_spids:
         continue
 
-    # Expand each chart's single Wipe click-group into N bar-by-bar ByCategory click-groups
     timing = root.find(f"{{{P_NS}}}timing")
     if timing is None:
         continue
@@ -244,14 +263,12 @@ for name in list(buf_files.keys()):
     if bld_lst is None:
         bld_lst = etree.SubElement(timing, f"{{{P_NS}}}bldLst")
 
-    # Find highest existing cTn id
-    max_id = max([int(el.get("id", "0")) for el in timing.xpath(".//p:cTn[@id]", namespaces=NS)] + [100])
+    id_box = [max([int(el.get("id", "0")) for el in timing.xpath(".//p:cTn[@id]", namespaces=NS)] + [100])]
 
     def renumber_ids(node):
-        nonlocal max_id
         for ctn in node.xpath(".//p:cTn[@id]", namespaces=NS):
-            max_id += 1
-            ctn.set("id", str(max_id))
+            id_box[0] += 1
+            ctn.set("id", str(id_box[0]))
 
     main_seq_ch = timing.xpath(".//p:seq/p:cTn[@nodeType='mainSeq']/p:childTnLst", namespaces=NS)
     if not main_seq_ch:
@@ -259,7 +276,6 @@ for name in list(buf_files.keys()):
     main_list = main_seq_ch[0]
 
     for spid, cat_count in chart_spids.items():
-        # Locate the top-level click <p:par> containing spTgt[@spid=spid]
         target_par = None
         for par in list(main_list):
             if par.xpath(f".//p:spTgt[@spid='{spid}']", namespaces=NS):
@@ -271,7 +287,6 @@ for name in list(buf_files.keys()):
         idx_in_parent = list(main_list).index(target_par)
         main_list.remove(target_par)
 
-        # Insert 1 click per category (categoryIdx 0 .. cat_count-1)
         for cat_idx in range(cat_count):
             clone = copy.deepcopy(target_par)
             renumber_ids(clone)
@@ -284,7 +299,6 @@ for name in list(buf_files.keys()):
                 ch_el.set("categoryIdx", str(cat_idx))
             main_list.insert(idx_in_parent + cat_idx, clone)
 
-        # Register <p:bldGraphic><p:bldSub><a:bldChart bld="category"/></p:bldSub></p:bldGraphic>
         for old_b in bld_lst.xpath(f"./p:bldGraphic[@spid='{spid}']", namespaces=NS):
             bld_lst.remove(old_b)
         bg = etree.SubElement(bld_lst, f"{{{P_NS}}}bldGraphic", spid=spid, grpId="0")
@@ -300,4 +314,3 @@ if expanded_charts > 0:
             zout.writestr(k, v)
     print(f"Expanded {expanded_charts} native PowerPoint chart(s) into bar-by-bar ByCategory click animations.")
 '@ | python - $absPptx
-
