@@ -1,8 +1,8 @@
-# Visual Studio (v4.0) — Storytelling Rhythm & Click Choreography
+# Visual Studio (v4.3) — Storytelling Rhythm, Invisible Morph & Click Choreography
 
 ## 1. Narrative Arc & Rhythm Map (`rhythm_map`)
 
-Every presentation planned via `scripts/plan-deck.mjs` stores a `rhythm_map` inside `project-design-brief.json` assigning each slide:
+Every presentation planned via `scripts/plan-deck.mjs` stores a `rhythm_map` and a `morph_chain` inside `project-design-brief.json` assigning each slide:
 
 | Narrative Role | Purpose in the Talk | Typical Visual Density |
 |---|---|---|
@@ -20,37 +20,46 @@ Every presentation planned via `scripts/plan-deck.mjs` stores a `rhythm_map` ins
 
 ---
 
-## 2. Restrained, Manual Click-Only Choreography
+## 2. Restrained, Manual Click-Only Choreography & Morph Click Economy
 
 Animations exist to **pace the audience's eyes**, never to decorate text.
 
 ### Core Rules
-1. **Manual click ONLY (`AdvanceOnClick = true`, `AdvanceOnTime = false`):** Zero auto-advance timers, zero timed builds. The presenter controls every beat with the clicker or arrow key.
+1. **Manual click ONLY (`AdvanceOnClick = msoTrue`, `AdvanceOnTime = msoFalse`):** Zero auto-advance timers, zero timed builds. The presenter controls every beat with the clicker or arrow key.
 2. **Immediate framing:** Titles, kickers, footers, and static context appear immediately when the slide opens.
-3. **Purposeful restraint (`0` or `1–4` click beats per slide):**
-   - **Cover, Plan, KPI-only, and text-only slides:** `0` clicks (clean immediate display — never micro-animate individual bullet points or text boxes).
-   - **Plots, diagrams, and tables:** `1–4` purposeful click beats revealing primary visual evidence (e.g., `[CLIC 1]` shows the diagnostic curve, `[CLIC 2]` shows the comparison table).
-   - **Native PowerPoint bar/column charts (`slide.addChart`):** Expand via `ByCategory` (`<a:bldChart bld="category"/>`) so each bar/percentage reveals on click (`[CLIC 1]` bar 1, `[CLIC 2]` bar 2, etc.).
+3. **Strict click economy on Morph slides (`0` to `2` internal clicks max):**
+   - When a slide arrives via **Morph (`0.75 s`)**, **never add static entrance animations on text boxes**.
+   - Reserve internal clicks strictly for high-value causal reveals:
+     - `BySeries` / `ByCategory` (`<a:bldChart bld="category"/>`) on native editable PowerPoint charts,
+     - `Wipe Right` (from left to right) on temporal curves or physical flows,
+     - or **1** final synthesis banner.
+   - `audit-pptx.py` alerts whenever a Morph-arriving slide exceeds `3` superfluous internal clicks.
+4. **Standard non-Morph slides (`0` or `1–4` click beats max):**
+   - **Cover, Plan, Thank-You, Hidden Q&A Annexes, KPI-only, and text-only slides:** `0` clicks (clean immediate display — never micro-animate individual bullet points or text boxes).
    - Reserve **Matplotlib** for continuous scientific curves ($C_p(\lambda,\beta)$, $H(Q)$) or FEA plots; use native PowerPoint charts for discrete bar/column comparisons.
 
 ### Allowed vs. Banned Effects
-- **Allowed:** Subtle `Fade`, clean directional `Wipe` (left-to-right for flows/curves, bottom-to-top for bars), `Appear`, subtle slide transitions (`Fade` / gentle `Push`), and **creative native Morph (`transition: "morph"` + `!!name` pairs)**.
+- **Allowed:** Continuous **Invisible Morph (`transition: "morph"`, `0.75 s`)**, subtle `Fade`, clean directional `Wipe` (`Wipe Right` for flows/curves, `Wipe Up` for bars), `Appear`.
 - **Banned:** `Bounce`, `Spin`, `Swivel`, `Zoom` chaos, or chaotic `Fly` entrances.
 
 ---
 
-## 3. Creative Morph Choreography (Apple Keynote Magic Move Style)
+## 3. Continuous Morph Chain & « Invisible Transitions » (`!!name` Pivots)
 
-Do **not** limit transitions to flat fades or simply sliding an image left/right. Use `morphElements` with shared `"morphId": "!!<name>"` across consecutive `"transition": "morph"` slides to guide the audience's eye organically:
+Use `addMorphProgressBar` (`templates/layout-primitives.mjs`) and shared `!!` object names across consecutive `"transition": "morph"` slides (`0.75 s`, `AdvanceOnClick = msoTrue`, `AdvanceOnTime = msoFalse`) so the deck flows like a single continuous visual canvas:
 
-| Creative Morph Pattern | How It Works (`morphElements` + `!!name`) | Best Engineering Use Case |
+| Morph Continuity Pattern | Shared Pivot (`!!name`) | Engineering Storytelling Purpose |
 |---|---|---|
-| **Traveling Focus Contour** (`!!focus_frame`) | A hollow rounded contour (`fill: "none"`, `borderColor: accent`, `borderPt: 2.0`) wraps paragraph/card #1 on Slide A, then glides and resizes smoothly onto paragraph/card #2 on Slide B. | Walking through a 2–3 step physical argument, comparing hypotheses, or stepping through an equation's terms. |
-| **Subsystem Zoom Frame** (`!!subsystem_box`) | A thin highlight frame circles one block of an architecture schematic (e.g., *RSC/GSC* or *Vanne de laminage*) on Slide A and expands into the main content container on Slide B. | Moving from global system overview to a deep-dive subsystem slide. |
-| **Metric-to-Climax Continuity** (`!!climax_rail`) | An accent bar or badge anchored beside a comparison metric on Slide A smoothly glides and expands into the central climax callout on Slide B. | Transitioning from a before/after table or split into a headline KPI/ROI slide. |
-| **Gliding Roadmap Marker** (`!!phase_dot`) | A subtle accent pill/underline moves horizontally across numbered section steps from one chapter to the next. | Multi-part academic defenses or multi-phase industrial audits. |
+| **Continuous Section Progress Cursor** | `!!nav_cursor` | Discreet `2 pt` top bar via `addMorphProgressBar` whose active segment glides smoothly from section `01 → 02 → … → N`. |
+| **Context Zoom → Detail** | `!!context_anchor` | System overview anchor zooms smoothly into a subsystem deep-dive container. |
+| **Global View → Decomposition** | `!!chart_frame` | Fixed chart container stays locked in place while the analytical breakdown evolves inside/beside it. |
+| **Symmetric Comparison A ↔ B** | `!!visual_card` + `!!step_1..N` | Left/right spatial swap for paired regimes (e.g. summer/winter, before/after, baseline/optimized). |
+| **Quantified Problem → Action Lever #1** | `!!problem_kpi` | Headline diagnostic loss metric glides directly into the first corrective engineering lever. |
+| **Final Condensation** | `!!condense_1..4` | Multiple result or recommendation cards condense cleanly into a single horizontal takeaway banner on the Conclusion slide. |
+| **Conclusion → Thank-You** | `!!annex_1..N` | Solid-fill Q&A annex jump buttons glide cleanly from Conclusion onto the closing *Merci pour votre attention* slide. |
+| **Traveling Focus Contour** | `!!focus_frame` | Hollow rounded contour (`fill: "none"`, `borderPt: 2.0`) glides from block #1 to block #2 across consecutive slides. |
 
-*Rule:* Keep Morph elements restrained (`1–2` paired `!!` elements per transition, `0.75–0.85 s` duration, manual click only) so the motion clarifies structure without ever looking gimmicky.
+*Automatic Planning:* `scripts/plan-deck.mjs` automatically detects these consecutive transitions and emits a `morph_chain` + `morph_policy` in `project-design-brief.json`.
 
 ---
 

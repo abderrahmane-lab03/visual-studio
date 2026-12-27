@@ -1,5 +1,5 @@
 /**
- * Visual Studio (v2.1) — Composable Art-Directed Layout Primitives (12-Column Grid)
+ * Visual Studio (v4.3) — Composable Art-Directed Layout Primitives (12-Column Grid)
  * Enables genuinely bespoke, non-repetitive slide compositions without boxed card fatigue.
  *
  * Exported primitives:
@@ -11,6 +11,8 @@
  *   6. horizontalFlow
  *   7. contrastBand
  *   8. compactDataStrip
+ *   9. addJumpButton (solid-fill bidirectional Q&A annex jump, zero underline)
+ *  10. addMorphProgressBar (discreet 2 pt top bar with !!nav_cursor Morph segment)
  */
 import { addChrome, addImageFit, addImageSlot, addPill, resolveTone } from './slide-patterns/_shared.mjs';
 
@@ -865,7 +867,8 @@ export function compactDataStrip(slide, data, ctx, opts = {}) {
 
 /**
  * 9. Solid-Fill Bidirectional Slide Jump Button (for Hidden Jury Q&A Annexes)
- * Uses a solid fill (never transparent text-only box) so clicks always register in PowerPoint Slideshow.
+ * Uses a solid fill (never transparent text-only box) so clicks always register in PowerPoint Slideshow,
+ * and forces underline: { style: 'none' } so PowerPoint never draws HTML-style link underlines.
  */
 export function addJumpButton(slide, btn, tokens, ctx = {}) {
   const { colors, typography } = tokens;
@@ -896,12 +899,206 @@ export function addJumpButton(slide, btn, tokens, ctx = {}) {
     fontSize: 9.5,
     bold: true,
     color: txtHex,
+    underline: { style: 'none' },
     align: 'center',
     valign: 'middle',
     margin: 0,
     hyperlink: { slide: targetSlide },
     ...(btn.morphId ? { objectName: btn.morphId } : {}),
   });
+}
+
+/**
+ * 10. Continuous Morph Progress Bar (!!nav_cursor)
+ * Draws a discreet 2 pt (~0.028 in) top progress bar across content slides whose active segment
+ * named `!!nav_cursor` glides smoothly via PowerPoint Morph according to sectionIndex (1..totalSections).
+ */
+export function addMorphProgressBar(slide, opts = {}, tokens = {}) {
+  const colors = tokens.colors || { accentPrimary: '0071E3', borderSubtle: 'E5E5EA' };
+  const slideW = tokens.meta?.slideWidthIn || 13.333;
+  const trackX = opts.x ?? 0;
+  const trackY = opts.y ?? 0;
+  const trackW = opts.w ?? slideW;
+  const barH = opts.h ?? Number((2 / 72).toFixed(4)); // 2 pt = 0.0278 in
+  const totalSections = Math.max(1, Number(opts.totalSections || 5));
+  const rawIdx = Number(opts.sectionIndex || 1);
+  const sectionIdx = Math.min(totalSections, Math.max(1, rawIdx));
+  const mode = opts.mode || 'segment'; // 'segment' (gliding cursor) | 'fill' (growing bar)
+  const pal = resolveTone(opts.tone || 'primary', colors);
+  const trackColor = (opts.trackColor || colors.borderSubtle || 'E5E5EA').replace(/^#/, '');
+  const activeColor = (opts.activeColor || pal.fg || colors.accentPrimary || '0071E3').replace(/^#/, '');
+  const morphId = opts.morphId || '!!nav_cursor';
+
+  // Subtle background track
+  slide.addShape('rect', {
+    x: trackX,
+    y: trackY,
+    w: trackW,
+    h: barH,
+    fill: { color: trackColor },
+    line: { color: trackColor, pt: 0 },
+  });
+
+  // Active Morph cursor segment (!!nav_cursor)
+  const segW = mode === 'fill'
+    ? (sectionIdx / totalSections) * trackW
+    : trackW / totalSections;
+  const segX = mode === 'fill'
+    ? trackX
+    : trackX + (sectionIdx - 1) * segW;
+
+  slide.addShape('rect', {
+    x: Number(segX.toFixed(4)),
+    y: trackY,
+    w: Number(segW.toFixed(4)),
+    h: barH,
+    fill: { color: activeColor },
+    line: { color: activeColor, pt: 0 },
+    objectName: morphId,
+  });
+
+  return { morphId, x: Number(segX.toFixed(4)), y: trackY, w: Number(segW.toFixed(4)), h: barH };
+}
+
+/**
+ * Format chart number code with strict French locale rules when lang === 'fr':
+ *   - space for thousands (# ##0) instead of English comma (#,##0)
+ *   - decimal comma (0,0 / 0,00) instead of decimal point (0.0 / 0.00)
+ */
+export function formatChartNumberCode(fmt, lang = 'fr') {
+  const raw = (fmt || '# ##0').trim();
+  if (lang !== 'fr') return raw;
+  // Convert English thousands '#,##0' -> '# ##0' and decimal '.' -> ','
+  let out = raw.replace(/#,##0/g, '# ##0');
+  out = out.replace(/(\d)\.(\d)/g, '$1,$2');
+  return out;
+}
+
+/**
+ * Prepare clean PptxGenJS native chart data & options enforcing Visual Studio v4.3 defaults:
+ *   1. showLegendKey: false (never parasitic colored squares on data labels)
+ *   2. valAxisMinVal: 0 for non-negative physical quantities (unless negative values exist)
+ *   3. Stacked charts: suppress data labels for 0 or overly thin segments (< 3% of bar total)
+ *   4. Strict French formatting (# ##0, 0,0) when lang === 'fr'
+ *   5. Comparative dominant-bar highlight: accent only the critical bar, neutral slate-gray for others
+ */
+export function prepareNativeChart(cfg, box, tokens, opts = {}) {
+  const { colors, typography } = tokens;
+  const lang = opts.lang || cfg.lang || 'fr';
+  const seriesInput = Array.isArray(cfg.series) && cfg.series.length > 0
+    ? cfg.series
+    : [{ name: cfg.seriesName || cfg.title || 'Valeur', labels: cfg.labels || [], values: cfg.values || [] }];
+
+  const allVals = seriesInput.flatMap((s) => (s.values || []).map(Number).filter(Number.isFinite));
+  const hasNegative = allVals.some((v) => v < 0);
+  const grouping = cfg.barGrouping || 'clustered';
+  const isStacked = grouping === 'stacked' || grouping === 'percentStacked';
+
+  let baseFmt = formatChartNumberCode(cfg.valueFormat || (allVals.every((v) => Number.isInteger(v)) ? '# ##0' : '0.00'), lang);
+  let dataLabelFmt = baseFmt;
+  const suppressedPoints = [];
+
+  if (isStacked && seriesInput.length > 0) {
+    const catCount = Math.max(...seriesInput.map((s) => (s.values || []).length), 0);
+    const barTotals = Array.from({ length: catCount }, (_, ci) =>
+      seriesInput.reduce((acc, s) => acc + Math.abs(Number(s.values?.[ci] ?? 0)), 0)
+    );
+    const maxBarTotal = Math.max(...barTotals, 0);
+    seriesInput.forEach((s, si) => {
+      (s.values || []).forEach((v, ci) => {
+        const tot = barTotals[ci] || 0;
+        if (v === 0 || (tot > 0 && Math.abs(v) / tot < 0.03)) {
+          suppressedPoints.push({ seriesIdx: si, categoryIdx: ci, value: v });
+        }
+      });
+    });
+    if (grouping === 'percentStacked') {
+      dataLabelFmt = `[>=0.03]${baseFmt};;""`;
+    } else if (maxBarTotal > 0) {
+      const thresh = Number((maxBarTotal * 0.03).toFixed(4));
+      dataLabelFmt = `[>=${thresh}]${baseFmt};;""`;
+    } else {
+      dataLabelFmt = `${baseFmt};-${baseFmt};""`;
+    }
+  }
+
+  // Dominant bar highlighting for single-series comparative bar charts
+  let chartColors = (cfg.colors || [colors.accentPrimary]).map((c) => c.replace(/^#/, ''));
+  let varyColors = false;
+  if (seriesInput.length === 1 && (cfg.highlightIndex != null || cfg.highlightDominant)) {
+    const vals = seriesInput[0].values || [];
+    const domIdx = cfg.highlightIndex != null
+      ? Number(cfg.highlightIndex)
+      : vals.reduce((best, v, i) => (v > (vals[best] ?? -Infinity) ? i : best), 0);
+    const accentHex = (cfg.highlightColor || colors.accentPrimary || '0071E3').replace(/^#/, '');
+    const neutralHex = (cfg.neutralColor || colors.semanticBaseline || '94A3B8').replace(/^#/, '');
+    chartColors = vals.map((_, i) => (i === domIdx ? accentHex : neutralHex));
+    varyColors = true;
+  }
+
+  const valAxisMinVal = cfg.minVal !== undefined
+    ? cfg.minVal
+    : (hasNegative ? undefined : 0);
+
+  const chartOptions = {
+    x: box.x,
+    y: box.y,
+    w: box.w,
+    h: box.h,
+    barDir: cfg.barDir || 'col',
+    barGrouping: grouping,
+    barGapWidthPct: cfg.barGapWidthPct ?? 65,
+    chartColors,
+    ...(varyColors ? { varyColors: true } : {}),
+    showTitle: Boolean(cfg.title),
+    title: cfg.title || '',
+    titleFontFace: typography.fontFamily,
+    titleFontSize: cfg.titleFontSize ?? 11,
+    titleColor: colors.textPrimary,
+    showLegend: cfg.showLegend ?? (seriesInput.length > 1),
+    showLegendKey: false,
+    showValue: cfg.showValue ?? true,
+    dataLabelPosition: isStacked ? 'ctr' : (cfg.dataLabelPosition || 'outEnd'),
+    dataLabelFontFace: typography.fontFamily,
+    dataLabelFontSize: cfg.dataLabelFontSize ?? 9.5,
+    dataLabelColor: isStacked ? 'FFFFFF' : colors.textPrimary,
+    dataLabelFormatCode: dataLabelFmt,
+    catAxisLabelFontFace: typography.fontFamily,
+    catAxisLabelFontSize: 9,
+    catAxisLabelColor: colors.textSecondary,
+    catAxisLineShow: true,
+    catAxisLineColor: colors.border,
+    valAxisLabelFontFace: typography.fontFamily,
+    valAxisLabelFontSize: 9,
+    valAxisLabelColor: colors.textMuted,
+    valAxisLabelFormatCode: formatChartNumberCode(cfg.axisFormat || '# ##0', lang),
+    ...(valAxisMinVal !== undefined ? { valAxisMinVal } : {}),
+    ...(cfg.maxVal !== undefined ? { valAxisMaxVal: cfg.maxVal } : {}),
+    valAxisTitle: cfg.yAxisTitle || '',
+    showValAxisTitle: Boolean(cfg.yAxisTitle),
+    valAxisTitleFontFace: typography.fontFamily,
+    valAxisTitleFontSize: 9,
+    valAxisTitleColor: colors.textSecondary,
+    valGridLine: { color: colors.chartGrid, size: 0.5 },
+    catGridLine: { style: 'none' },
+    plotArea: { border: { pt: 0, color: colors.surface } },
+  };
+
+  return {
+    type: cfg.type || 'bar',
+    data: seriesInput,
+    options: chartOptions,
+    suppressedPoints,
+  };
+}
+
+/**
+ * 11. Clean Native PowerPoint Chart primitive (enforces v4.3 visual & French rules)
+ */
+export function addNativeChart(slide, cfg, box, tokens, opts = {}) {
+  const prepared = prepareNativeChart(cfg, box, tokens, opts);
+  slide.addChart(prepared.type, prepared.data, prepared.options);
+  return prepared;
 }
 
 export const PRIMITIVES = {
@@ -915,4 +1112,8 @@ export const PRIMITIVES = {
   contrastBand,
   compactDataStrip,
   addJumpButton,
+  addMorphProgressBar,
+  formatChartNumberCode,
+  prepareNativeChart,
+  addNativeChart,
 };

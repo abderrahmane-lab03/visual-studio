@@ -1,4 +1,5 @@
 import { addChrome, addCard, addImageFit, addImageSlot, addPill, resolveTone } from './_shared.mjs';
+import { addNativeChart } from '../layout-primitives.mjs';
 
 /**
  * Pattern 10: Results Dashboard with Clean Charts
@@ -98,53 +99,13 @@ export function render(slide, data, ctx) {
 
     charts.forEach((cfg, idx) => {
       const cx = innerX + idx * (cw + gap);
-      const chartData = [
-        {
-          name: cfg.seriesName || cfg.title || 'Valeur',
-          labels: cfg.labels || [],
-          values: cfg.values || [],
-        },
-      ];
-      slide.addChart(cfg.type || 'bar', chartData, {
-        x: cx,
-        y: topY + 0.12,
-        w: cw,
-        h: ch,
-        barDir: cfg.barDir || 'col',
-        barGrouping: 'clustered',
-        barGapWidthPct: 65,
-        chartColors: (cfg.colors || [colors.accentPrimary]).map((c) => c.replace(/^#/, '')),
-        showTitle: Boolean(cfg.title),
-        title: cfg.title || '',
-        titleFontFace: typography.fontFamily,
-        titleFontSize: 11,
-        titleColor: colors.textPrimary,
-        showLegend: false,
-        showValue: true,
-        dataLabelPosition: 'outEnd',
-        dataLabelFontFace: typography.fontFamily,
-        dataLabelFontSize: 9.5,
-        dataLabelColor: colors.textPrimary,
-        dataLabelFormatCode: cfg.valueFormat || '0.00',
-        catAxisLabelFontFace: typography.fontFamily,
-        catAxisLabelFontSize: 9,
-        catAxisLabelColor: colors.textSecondary,
-        catAxisLineShow: true,
-        catAxisLineColor: colors.border,
-        valAxisLabelFontFace: typography.fontFamily,
-        valAxisLabelFontSize: 9,
-        valAxisLabelColor: colors.textMuted,
-        valAxisMinVal: cfg.minVal ?? 0,
-        valAxisMaxVal: cfg.maxVal,
-        valAxisTitle: cfg.yAxisTitle || '',
-        showValAxisTitle: Boolean(cfg.yAxisTitle),
-        valAxisTitleFontFace: typography.fontFamily,
-        valAxisTitleFontSize: 9,
-        valAxisTitleColor: colors.textSecondary,
-        valGridLine: { color: colors.chartGrid, size: 0.5 },
-        catGridLine: { style: 'none' },
-        plotArea: { border: { pt: 0, color: colors.surface } },
-      });
+      addNativeChart(
+        slide,
+        cfg,
+        { x: cx, y: topY + 0.12, w: cw, h: ch },
+        tokens,
+        { lang: ctx.meta?.language || 'fr' }
+      );
     });
   } else if (p.visualPath) {
     addImageFit(slide, p.visualPath, { x: grid.marginX + 0.16, y: topY + 0.12, w: grid.contentWidth - 0.32, h: chartH - 0.24 }, baseDir);

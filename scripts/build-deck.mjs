@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
- * Visual Studio (v4.2) — Theme-Driven & Custom-Slide Editable PowerPoint Builder
+ * Visual Studio (v4.3) — Theme-Driven & Custom-Slide Editable PowerPoint Builder
  * Loads base design tokens + project-design-brief.json + selected theme archetype,
- * applies per-slide light/dark surface overrides, and dynamically executes either
+ * enforces v4.3 native chart & Morph progress bar defaults, and dynamically executes
  * per-project bespoke slide renderers (<project-dir>/custom-slides.mjs) or reusable patterns.
  *
  * Usage: node scripts/build-deck.mjs <path/to/deck.json> <path/to/output.pptx>
@@ -12,7 +12,9 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import PptxGenJS from 'pptxgenjs';
 import { PATTERNS } from '../templates/slide-patterns/index.mjs';
-import { PRIMITIVES } from '../templates/layout-primitives.mjs';
+import { PRIMITIVES, prepareNativeChart, addNativeChart, formatChartNumberCode } from '../templates/layout-primitives.mjs';
+
+export { prepareNativeChart, addNativeChart, formatChartNumberCode };
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const SKILL_ROOT = path.resolve(__dirname, '..');
@@ -192,6 +194,11 @@ export async function buildDeck(specPath, outputPath, explicitBriefPath = null) 
       }
     }
 
+    // Optional continuous Morph progress bar (!!nav_cursor) on content slides
+    if (slideData.morphProgress) {
+      PRIMITIVES.addMorphProgressBar(slide, slideData.morphProgress, slideTokens);
+    }
+
     // Optional bidirectional solid-fill jump buttons (e.g. Conclusion <-> Hidden Q&A Annex)
     if (Array.isArray(slideData.jumpButtons)) {
       for (const btn of slideData.jumpButtons) {
@@ -213,7 +220,7 @@ export async function buildDeck(specPath, outputPath, explicitBriefPath = null) 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2);
   if (args.includes('--help') || args.includes('-h')) {
-    console.log('Visual Studio v4.2 — build-deck.mjs');
+    console.log('Visual Studio v4.3 — build-deck.mjs');
     console.log('Usage: node scripts/build-deck.mjs <deck.json> <output.pptx> [--brief <project-design-brief.json>]');
     process.exit(0);
   }

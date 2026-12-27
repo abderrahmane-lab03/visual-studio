@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Visual Studio — Automated OOXML, Geometry, Anti-Generic, Animation & Similarity QA Auditor
+Visual Studio (v4.3) — Automated OOXML, Geometry, Anti-Generic, Animation & Similarity QA Auditor
 Classifies every check explicitly as PASS, FAIL, BLOCKED, or NOT TESTED.
 """
 import argparse
@@ -19,11 +19,14 @@ TOKENS = json.loads((SKILL_ROOT / "templates" / "design-tokens.json").read_text(
 
 FORBIDDEN_PLACEHOLDERS = [
     r"\bTODO\b", r"\bTBD\b", r"\bLorem\b", r"\bLarana\b", r"\{\{", r"\bXXX\b",
+    r"\[Nom complet\]", r"\[À compléter\]", r"\[Nom de l['’]encadrant\]",
     r"\[SOURCE\]", r"\[CALCULATED\]", r"\[ASSUMED\]", r"\[DIGITIZED\]", r"\[ILLUSTRATIVE\]",
     r"\bSOURCE\b", r"\bCALCULATED\b", r"\bASSUMED\b", r"\bDIGITIZED\b", r"\bILLUSTRATIVE\b",
     r"\bUNVERIFIED\b", r"\bVÉRIFICATION PYTHON\b",
     r"\bÀ corriger\b", r"\bÀ vérifier\b", r"\bEn attente\b", r"\bHors périmètre\b",
 ]
+RAW_FOOTER_FILENAME_RE = re.compile(r"(?i)\b[\w.\-]+\.(pdf|csv|xlsx|png|jpe?g)\b")
+KICKER_SECTION_NUM_RE = re.compile(r"^\s*0?(\d{1,2})\s*[/·—–-]")
 FORBIDDEN_ASCII_ARROWS = [r"-->", r"<-", r"(?<!\w)->(?!\w)"]
 RAW_UNDERSCORE_RE = re.compile(r"\b[A-Za-zÀ-ÿ]{1,4}_[A-Za-zÀ-ÿ0-9]{1,8}\b")
 GENERIC_TITLES = {"résultats", "results", "introduction", "analyse", "analysis", "overview", "conclusion", "méthodologie", "methodology"}
@@ -108,6 +111,7 @@ def check_ooxml_animations(pptx_path: Path):
     by_category_charts = 0
     banned_effect_slides = []
     excessive_click_slides = []
+    non_chart_clicks_by_slide = {}
     with zipfile.ZipFile(str(pptx_path)) as z:
         slide_xmls = sorted(
             [f for f in z.namelist() if re.fullmatch(r"ppt/slides/slide\d+\.xml", f)],
@@ -123,6 +127,7 @@ def check_ooxml_animations(pptx_path: Path):
                 # Count non-chart click beats (exclude chart categoryIdx sub-steps)
                 click_nodes = root.xpath(".//p:cTn[@nodeType='clickEffect']", namespaces=ns)
                 non_chart_clicks = sum(1 for cn in click_nodes if not cn.xpath(".//a:chart[@categoryIdx]", namespaces=ns))
+                non_chart_clicks_by_slide[idx] = non_chart_clicks
                 if non_chart_clicks > 5:
                     excessive_click_slides.append(f"S{idx}({non_chart_clicks})")
                 for cn in root.xpath(".//p:cTn[@presetID]", namespaces=ns):
@@ -141,6 +146,7 @@ def check_ooxml_animations(pptx_path: Path):
         "by_category_charts": by_category_charts,
         "banned_effect_slides": banned_effect_slides,
         "excessive_click_slides": excessive_click_slides,
+        "non_chart_clicks_by_slide": non_chart_clicks_by_slide,
     }
 
 
@@ -155,6 +161,7 @@ def check_ooxml_zero_repair(pptx_path: Path):
     ns = {
         "p": "http://schemas.openxmlformats.org/presentationml/2006/main",
         "a": "http://schemas.openxmlformats.org/drawingml/2006/main",
+        "c": "http://schemas.openxmlformats.org/drawingml/2006/chart",
         "r": "http://schemas.openxmlformats.org/officeDocument/2006/relationships",
         "mc": "http://schemas.openxmlformats.org/markup-compatibility/2006",
     }
@@ -167,6 +174,9 @@ def check_ooxml_zero_repair(pptx_path: Path):
     morph_names_by_slide = {}
     jump_links = []
     transparent_jump_links = []
+    underlined_jump_links = []
+    chart_legend_key_enabled = []
+    chart_files_checked = 0
 
     with zipfile.ZipFile(str(pptx_path)) as z:
         names_set = set(z.namelist())
@@ -236,17 +246,22 @@ def check_ooxml_zero_repair(pptx_path: Path):
                     if norm_target not in names_set:
                         broken_rels.append(f"S{idx}({rid}->{norm_target})")
 
-            # 4. Internal slide-jump hyperlinks (ppaction://hlinksldjump) & solid-fill check
+            # 4. Internal slide-jump hyperlinks (ppaction://hlinksldjump), solid-fill & zero-underline check
             for hlink in root.xpath(".//a:hlinkClick[@action='ppaction://hlinksldjump']", namespaces=ns):
                 rid = hlink.get(f"{{{ns['r']}}}id")
                 tgt = rel_map.get(rid, ("", ""))[0] if rid else ""
                 jump_links.append((idx, rid, tgt))
-                # Walk up to owning p:sp and verify <a:solidFill> exists in p:spPr
+                # Walk up to owning p:sp and verify <a:solidFill> exists in p:spPr and no underline u='sng'
                 sp_anc = hlink.xpath("ancestor::p:sp[1]", namespaces=ns)
                 if sp_anc:
                     has_solid = bool(sp_anc[0].xpath("./p:spPr/a:solidFill", namespaces=ns))
                     if not has_solid:
                         transparent_jump_links.append(f"S{idx}(rid={rid})")
+                    for rpr in sp_anc[0].xpath(".//a:rPr", namespaces=ns):
+                        u_attr = rpr.get("u")
+                        if u_attr and u_attr.lower() != "none":
+                            underlined_jump_links.append(f"S{idx}(rid={rid},u={u_attr})")
+                            break
 
             # 5. Native Morph XML check (<p159:morph> or any local-name()='morph')
             if root.xpath(".//*[local-name()='morph']"):
@@ -272,6 +287,17 @@ def check_ooxml_zero_repair(pptx_path: Path):
             if alt_boxes:
                 alt_boxes_by_slide[idx] = alt_boxes
 
+        # 7. Native chart showLegendKey check (must be disabled: val="0")
+        chart_xmls = sorted(f for f in names_set if re.fullmatch(r"ppt/charts/chart\d+\.xml", f))
+        for ch_path in chart_xmls:
+            chart_files_checked += 1
+            ch_root = etree.fromstring(z.read(ch_path))
+            for lk in ch_root.xpath(".//c:dLbls/c:showLegendKey", namespaces=ns):
+                val = (lk.get("val") or "1").lower()
+                if val in ("1", "true"):
+                    chart_legend_key_enabled.append(Path(ch_path).name)
+                    break
+
     return {
         "dup_cnvpr": dup_cnvpr,
         "dangling_spids": dangling_spids,
@@ -282,6 +308,9 @@ def check_ooxml_zero_repair(pptx_path: Path):
         "morph_names_by_slide": morph_names_by_slide,
         "jump_links": jump_links,
         "transparent_jump_links": transparent_jump_links,
+        "underlined_jump_links": underlined_jump_links,
+        "chart_legend_key_enabled": chart_legend_key_enabled,
+        "chart_files_checked": chart_files_checked,
     }
 
 
@@ -441,7 +470,17 @@ def audit_pptx(pptx_path: Path, spec_path: Path = None, provenance_path: Path = 
     cover_clutter_errs = 0
     allcaps_warnings = []
     table_align_warnings = []
+    raw_footer_filename_errs = []
+    kicker_section_nums = []
     body_area_total = 12.033 * 5.32  # usable body zone in sq inches
+
+    spec_plan_axes = None
+    spec_slides_ref = []
+    if spec_path and spec_path.exists():
+        _sp_meta = json.loads(spec_path.read_text(encoding="utf-8"))
+        spec_slides_ref = _sp_meta.get("slides", [])
+        if len(spec_slides_ref) >= 2 and spec_slides_ref[1].get("pattern") == "17-plan":
+            spec_plan_axes = len(spec_slides_ref[1].get("props", {}).get("sections", []))
 
     for s_idx, slide in enumerate(slides, 1):
         text_boxes = []
@@ -542,6 +581,18 @@ def audit_pptx(pptx_path: Path, spec_path: Path = None, provenance_path: Path = 
                         # Count explanatory body prose words (exclude header y<1.40, footer y>6.90, and pure short numeric KPIs/badges)
                         if 1.40 <= y1 <= 6.88 and len(txt.split()) >= 4:
                             body_prose_words += len(txt.split())
+                    # Collect kicker section numbers (e.g. '01 / ...', '05 / ...') in header zone (applies to TEXT_BOX & AUTO_SHAPE)
+                    if s_idx > 2 and s_idx not in hidden_set and y1 < 0.75:
+                        m_sec = KICKER_SECTION_NUM_RE.match(txt)
+                        if m_sec:
+                            kicker_section_nums.append((s_idx, int(m_sec.group(1)), txt[:40]))
+                    # Reject raw filenames (.pdf, .csv, .xlsx, .png, .jpg) in visible footers
+                    if y1 >= 6.80:
+                        m_fn = RAW_FOOTER_FILENAME_RE.search(txt)
+                        if m_fn:
+                            msg = f"Slide {s_idx}: raw filename '{m_fn.group(0)}' in visible footer (keep filenames in provenance.json/notes)"
+                            errors.append(msg)
+                            raw_footer_filename_errs.append(msg)
                     for para in sh.text_frame.paragraphs:
                         for run in para.runs:
                             if run.font.name and run.font.name not in allowed_fonts:
@@ -577,6 +628,13 @@ def audit_pptx(pptx_path: Path, spec_path: Path = None, provenance_path: Path = 
             tok = m_u.group(0)
             if tok not in ("NREL_5MW",):
                 errors.append(f"Slide {s_idx}: raw underscore token '{tok}' in visible slide text")
+                markup_errs += 1
+        if "Photo réelle à insérer" in joined:
+            has_auth_slot = ("Image à insérer" in joined) or (
+                s_idx <= len(spec_slides_ref) and bool(spec_slides_ref[s_idx - 1].get("props", {}).get("imageSlot"))
+            )
+            if not has_auth_slot:
+                errors.append(f"Slide {s_idx}: unfilled 'Photo réelle à insérer' placeholder outside an explicitly authorized imageSlot")
                 markup_errs += 1
         if "Image à insérer" in joined and spec_path:
             ext_dir = spec_path.parent / "assets" / "extracted"
@@ -651,6 +709,41 @@ def audit_pptx(pptx_path: Path, spec_path: Path = None, provenance_path: Path = 
     record("Image integrity & aspect ratio", "PASS" if aspect_errs == 0 else "FAIL", f"{stats['images']} images checked")
     record("Light-canvas (>=0.85) & contrast", "PASS" if contrast_errs == 0 else "FAIL", f"{len(slides)} slides checked (100% light)")
     record("Zero forbidden placeholders/meta-tags/ASCII arrows", "PASS" if markup_errs == 0 else "FAIL", f"{markup_errs} violations")
+    record("Zero raw filenames in visible footers", "PASS" if not raw_footer_filename_errs else "FAIL", f"{len(raw_footer_filename_errs)} violation(s)")
+
+    # Plan <-> Surtitres section numbering consistency
+    if spec_plan_axes is not None and spec_plan_axes > 0:
+        out_of_range_kickers = [
+            f"S{si}({sec_n:02d}>{spec_plan_axes:02d}: '{ktxt}')"
+            for si, sec_n, ktxt in kicker_section_nums
+            if sec_n > spec_plan_axes
+        ]
+        # Also check spec kickers directly in case a custom renderer placed kicker differently
+        seen_k_slides = {si for si, _, _ in kicker_section_nums}
+        for i_k, sl_k in enumerate(spec_slides_ref, 1):
+            if i_k > 2 and i_k not in hidden_set and i_k not in seen_k_slides:
+                k_val = (sl_k.get("kicker") or "").strip()
+                m_sk = KICKER_SECTION_NUM_RE.match(k_val)
+                if m_sk and int(m_sk.group(1)) > spec_plan_axes:
+                    out_of_range_kickers.append(f"S{i_k}({int(m_sk.group(1)):02d}>{spec_plan_axes:02d}: '{k_val[:40]}')")
+        if out_of_range_kickers:
+            errors.append(f"Plan <-> kicker section number mismatch (> {spec_plan_axes} Plan axes): {', '.join(out_of_range_kickers)}")
+            record("Plan <-> kicker section numbering", "FAIL", ", ".join(out_of_range_kickers))
+        else:
+            record("Plan <-> kicker section numbering", "PASS", f"All section kickers <= {spec_plan_axes} Plan axes")
+    else:
+        record("Plan <-> kicker section numbering", "NOT TESTED", "No Slide 2 Plan axes declared")
+
+    # Native chart showLegendKey disabled check
+    if zr["chart_files_checked"] > 0:
+        if zr["chart_legend_key_enabled"]:
+            errors.append(f"Native chart(s) have showLegendKey enabled (parasitic squares): {', '.join(zr['chart_legend_key_enabled'])}")
+            record("Native charts showLegendKey=false", "FAIL", ", ".join(zr["chart_legend_key_enabled"]))
+        else:
+            record("Native charts showLegendKey=false", "PASS", f"{zr['chart_files_checked']} native chart(s) verified")
+    else:
+        record("Native charts showLegendKey=false", "NOT TESTED", "No native charts in deck")
+
     record("Slide visual balance (occupancy)", balance_status, f"{len(balance_warnings)} warning(s), {len(severe_void_slides)} severe void(s)")
     record("Explanatory prose density (~25-45w target)", "PASS", f"{len(prose_warnings)} advisory warning(s)")
 
@@ -696,11 +789,14 @@ def audit_pptx(pptx_path: Path, spec_path: Path = None, provenance_path: Path = 
         elif zr["transparent_jump_links"]:
             errors.append(f"Non-solid-fill slide jump button(s): {zr['transparent_jump_links']}")
             record("Hidden Q&A annexes & jump buttons", "FAIL", f"Transparent jump buttons: {zr['transparent_jump_links']}")
+        elif zr["underlined_jump_links"]:
+            errors.append(f"Hyperlink underline detected on annex jump button(s): {zr['underlined_jump_links']}")
+            record("Hidden Q&A annexes & jump buttons", "FAIL", f"Underlined jump buttons: {zr['underlined_jump_links']}")
         else:
             record(
                 "Hidden Q&A annexes & jump buttons",
                 "PASS",
-                f"{len(zr['hidden_slides'])} hidden show='0', {len(zr['jump_links'])} solid-fill jump link(s)",
+                f"{len(zr['hidden_slides'])} hidden show='0', {len(zr['jump_links'])} solid-fill zero-underline jump link(s)",
             )
     else:
         record("Hidden Q&A annexes & jump buttons", "NOT TESTED", "No hidden annexes declared")
@@ -725,6 +821,21 @@ def audit_pptx(pptx_path: Path, spec_path: Path = None, provenance_path: Path = 
 
     # Animations & manual click-only verification
     anim = check_ooxml_animations(pptx_path)
+    morph_slide_set = set(spec_morph_slides) | set(zr["morph_xml_slides"])
+    morph_click_excess = [
+        f"S{ms}({anim['non_chart_clicks_by_slide'].get(ms, 0)} clicks > 3)"
+        for ms in sorted(morph_slide_set)
+        if anim["non_chart_clicks_by_slide"].get(ms, 0) > 3
+    ]
+    if morph_slide_set:
+        if morph_click_excess:
+            warnings.append(f"Morph click economy exceeded (> 3 superfluous internal clicks): {', '.join(morph_click_excess)}")
+            record("Morph click economy (<= 3 internal clicks)", "FAIL", ", ".join(morph_click_excess))
+        else:
+            record("Morph click economy (<= 3 internal clicks)", "PASS", f"{len(morph_slide_set)} Morph slide(s) within click budget")
+    else:
+        record("Morph click economy (<= 3 internal clicks)", "NOT TESTED", "No Morph slides in deck")
+
     if anim["auto_advance_slides"]:
         errors.append(f"Auto-advance timer detected on slides {anim['auto_advance_slides']}")
         record("Native animations (manual click-only)", "FAIL", f"Auto-advance on {anim['auto_advance_slides']}")

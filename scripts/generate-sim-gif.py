@@ -1,8 +1,14 @@
 #!/usr/bin/env python3
 """
-Visual Studio (v4.1) — Zero-Codec Looping Scientific GIF Generator
+Visual Studio (v4.3) — Zero-Codec PDF-Safe Looping Scientific GIF Generator
 Generates crisp, projector-ready, 100% light-canvas looping engineering GIFs
 from physically derived analytical equations using Matplotlib + Pillow.
+
+Universal PDF-Safe Frame 0 Rule (v4.3):
+  Every generated scientific GIF places the COMPLETE, fully readable final/envelope
+  trajectory state in Frame 0 (held ~0.8 s / 800 ms), followed by the progressive
+  animated build in a continuous loop. Any PDF or print export (which freezes Frame 0)
+  therefore displays a complete, jury-ready diagram while Slideshow (F5) stays fluid.
 
 Built-in modes:
   - cp_pitch_sweep      : NREL 5 MW aerodynamic Cp(lambda, beta) pitch-control sweep (0 deg -> 20 deg)
@@ -97,29 +103,99 @@ def render_fig_to_pil(fig) -> Image.Image:
     return img.quantize(colors=128, method=Image.Quantize.MEDIANCUT)
 
 
-def save_loop_gif(frames, out_path: Path, fps: int = 14):
+def save_loop_gif(frames, out_path: Path, fps: int = 14, frame0_hold_ms: int = 800):
+    """Save looping GIF with PDF-safe Frame 0 held ~0.8 s (default 800 ms) before progressive loop."""
+    if not frames:
+        raise ValueError("save_loop_gif requires at least 1 frame.")
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    duration_ms = int(round(1000.0 / max(6, fps)))
+    step_ms = int(round(1000.0 / max(6, fps)))
+    if len(frames) == 1:
+        durations = [max(step_ms, int(frame0_hold_ms))]
+    else:
+        durations = [max(step_ms, int(frame0_hold_ms))] + [step_ms] * (len(frames) - 1)
     frames[0].save(
         str(out_path),
         save_all=True,
         append_images=frames[1:],
-        duration=duration_ms,
+        duration=durations,
         loop=0,
         optimize=True,
     )
     size_kb = out_path.stat().st_size / 1024.0
-    return {"path": str(out_path), "frames": len(frames), "fps": fps, "size_kb": round(size_kb, 1)}
+    return {
+        "path": str(out_path),
+        "frames": len(frames),
+        "fps": fps,
+        "frame0_hold_ms": durations[0],
+        "size_kb": round(size_kb, 1),
+    }
 
 
-def generate_cp_pitch_sweep(out_dir: Path, pal: dict, lang: str = "fr", fps: int = 14):
+def _render_cp_complete_frame0(lam: np.ndarray, cp_ref0: np.ndarray, pal: dict, lang: str) -> Image.Image:
+    """Universal Frame 0: Complete, readable Cp(lambda, beta) family (0°..20°) for PDF/print export."""
+    fig, ax = plt.subplots(figsize=(6.8, 4.1), facecolor=pal["bg"])
+    ax.set_facecolor(pal["bg"])
+
+    ax.axhline(16.0 / 27.0, color=pal["alert"], linestyle="--", linewidth=1.2, alpha=0.75)
+    ax.text(
+        2.0, 0.605,
+        f"Limite de Betz ({fmt_num(16/27, 4, lang)})" if lang == "fr" else f"Betz limit ({fmt_num(16/27, 4, lang)})",
+        color=pal["alert"], fontsize=9, fontweight="bold",
+    )
+
+    for b_val, alpha_v, lw in [(20.0, 0.35, 1.4), (15.0, 0.45, 1.5), (10.0, 0.55, 1.7), (5.0, 0.72, 1.9)]:
+        ax.plot(lam, cp_model(lam, b_val), color=pal["secondary"], linewidth=lw, alpha=alpha_v)
+
+    peak_idx = int(np.argmax(cp_ref0))
+    peak_lam = float(lam[peak_idx])
+    peak_cp = float(cp_ref0[peak_idx])
+
+    ax.fill_between(lam, 0, cp_ref0, color=pal["primary"], alpha=0.10)
+    ax.plot(lam, cp_ref0, color=pal["primary"], linewidth=2.6, label="β = 0° (optimal)")
+    ax.scatter([peak_lam], [peak_cp], color=pal["positive"], s=60, zorder=5)
+
+    badge_txt = (
+        f"Famille complète β = 0° → 20°\n"
+        f"Cp,max = {fmt_num(peak_cp, 3, lang)}  (λ = {fmt_num(peak_lam, 1, lang)}, β = 0°)"
+        if lang == "fr"
+        else f"Complete family β = 0° → 20°\nCp,max = {fmt_num(peak_cp, 3, lang)}  (λ = {fmt_num(peak_lam, 1, lang)}, β = 0°)"
+    )
+    ax.text(
+        0.97, 0.92, badge_txt,
+        transform=ax.transAxes, ha="right", va="top", fontsize=9.2, fontweight="bold",
+        color=pal["text"],
+        bbox=dict(boxstyle="round,pad=0.45", facecolor="#FFFFFF", edgecolor=pal["primary"], linewidth=1.0),
+    )
+
+    ax.set_xlim(1.5, 13.5)
+    ax.set_ylim(0.0, 0.66)
+    ax.set_xlabel("Vitesse spécifique λ = R·ωr / v [sans unité]" if lang == "fr" else "Tip-speed ratio λ [-]", fontsize=9.5, color=pal["muted"])
+    ax.set_ylabel("Coefficient de puissance Cp [-]" if lang == "fr" else "Power coefficient Cp [-]", fontsize=9.5, color=pal["muted"])
+    ax.set_title(
+        "Effet du calage β sur la courbe Cp(λ, β) — Écrêtage aérodynamique" if lang == "fr" else "Pitch angle β effect on Cp(λ, β)",
+        fontsize=11, fontweight="bold", color=pal["text"], pad=10,
+    )
+    ax.grid(True, color=pal["grid"], linewidth=0.6, alpha=0.8)
+    for spine in ("top", "right"):
+        ax.spines[spine].set_visible(False)
+    for spine in ("left", "bottom"):
+        ax.spines[spine].set_color("#D2D2D7")
+    ax.tick_params(colors=pal["muted"], labelsize=8.5)
+    fig.tight_layout()
+    img = render_fig_to_pil(fig)
+    plt.close(fig)
+    return img
+
+
+def generate_cp_pitch_sweep(out_dir: Path, pal: dict, lang: str = "fr", fps: int = 14, frame0_hold_ms: int = 800):
     lam = np.linspace(1.5, 13.5, 240)
     betas_up = np.linspace(0.0, 20.0, 22)
     betas = np.concatenate([betas_up, [20.0] * 4, betas_up[::-1], [0.0] * 5])
     cp_ref0 = cp_model(lam, 0.0)
 
     plt.rcParams["font.sans-serif"] = ["Segoe UI", "DejaVu Sans"]
-    frames = []
+    # Frame 0: complete, readable multi-beta family (PDF/print-safe)
+    frames = [_render_cp_complete_frame0(lam, cp_ref0, pal, lang)]
     for beta in betas:
         fig, ax = plt.subplots(figsize=(6.8, 4.1), facecolor=pal["bg"])
         ax.set_facecolor(pal["bg"])
@@ -171,10 +247,62 @@ def generate_cp_pitch_sweep(out_dir: Path, pal: dict, lang: str = "fr", fps: int
         frames.append(render_fig_to_pil(fig))
         plt.close(fig)
 
-    return save_loop_gif(frames, out_dir / "nrel_cp_pitch_sweep.gif", fps=fps)
+    return save_loop_gif(frames, out_dir / "nrel_cp_pitch_sweep.gif", fps=fps, frame0_hold_ms=frame0_hold_ms)
 
 
-def generate_pump_affinity_shift(out_dir: Path, pal: dict, lang: str = "fr", fps: int = 14):
+def _render_pump_complete_frame0(Q: np.ndarray, H1_curve: np.ndarray, H_sys: np.ndarray, a_pump: float, Q_op: float, H_req: float, N1: float, N2: float, pal: dict, lang: str) -> Image.Image:
+    """Universal Frame 0: Complete 4-pole vs 6-pole affinity shift & full throttling savings for PDF/print export."""
+    r2 = N2 / N1
+    H2_curve = np.maximum(0.0, (405.0 * (r2 ** 2)) - a_pump * (Q ** 2))
+    H1_op = float(405.0 - a_pump * (Q_op ** 2))
+    H2_op = float((405.0 * (r2 ** 2)) - a_pump * (Q_op ** 2))
+
+    fig, ax = plt.subplots(figsize=(6.8, 4.1), facecolor=pal["bg"])
+    ax.set_facecolor(pal["bg"])
+
+    ax.plot(Q, H1_curve, color=pal["alert"], linestyle="--", linewidth=1.6, alpha=0.80, label="4 pôles — 1 785 tr/min (réf.)")
+    ax.plot(Q, H_sys, color=pal["primary"], linestyle=":", linewidth=1.7, label="Courbe réseau (140 ft à 1 200 gpm)")
+    ax.plot(Q, H2_curve, color=pal["positive"], linewidth=2.6, label="6 pôles — 1 190 tr/min (optimisé)")
+
+    ax.vlines(Q_op, H_req, H1_op, color=pal["caution"], linewidth=2.8, linestyle="-", alpha=0.85, zorder=4)
+    ax.scatter([Q_op, Q_op, Q_op], [H1_op, H2_op, H_req], color=[pal["alert"], pal["positive"], pal["primary"]], s=56, zorder=5)
+
+    badge_txt = (
+        f"Bilan complet : 1 785 → 1 190 tr/min\n"
+        f"Laminage ΔH : {int(round(H1_op - H_req))} → {int(round(max(0.0, H2_op - H_req)))} ft\n"
+        f"Puissance : 154,0 → 62,0 kW (−60 %)"
+        if lang == "fr"
+        else f"Complete shift: 1785 → 1190 rpm\nThrottling ΔH: {int(round(H1_op - H_req))} → {int(round(max(0.0, H2_op - H_req)))} ft\nPower: 154.0 → 62.0 kW (-60%)"
+    )
+    ax.text(
+        0.97, 0.93, badge_txt,
+        transform=ax.transAxes, ha="right", va="top", fontsize=9, fontweight="bold",
+        color=pal["text"],
+        bbox=dict(boxstyle="round,pad=0.45", facecolor="#FFFFFF", edgecolor=pal["positive"], linewidth=1.0),
+    )
+
+    ax.set_xlim(0, 3000)
+    ax.set_ylim(0, 440)
+    ax.set_xlabel("Débit volumique Q [gpm]" if lang == "fr" else "Flow rate Q [gpm]", fontsize=9.5, color=pal["muted"])
+    ax.set_ylabel("Hauteur manométrique totale HMT [ft]" if lang == "fr" else "Total dynamic head [ft]", fontsize=9.5, color=pal["muted"])
+    ax.set_title(
+        "Lois de similitude — Passage 4 pôles → 6 pôles (suppression du laminage)" if lang == "fr" else "Pump affinity shift (4-pole to 6-pole)",
+        fontsize=10.5, fontweight="bold", color=pal["text"], pad=10,
+    )
+    ax.legend(loc="lower left", fontsize=8, frameon=True, facecolor="#FFFFFF", edgecolor=pal["grid"])
+    ax.grid(True, color=pal["grid"], linewidth=0.6, alpha=0.8)
+    for spine in ("top", "right"):
+        ax.spines[spine].set_visible(False)
+    for spine in ("left", "bottom"):
+        ax.spines[spine].set_color("#D2D2D7")
+    ax.tick_params(colors=pal["muted"], labelsize=8.5)
+    fig.tight_layout()
+    img = render_fig_to_pil(fig)
+    plt.close(fig)
+    return img
+
+
+def generate_pump_affinity_shift(out_dir: Path, pal: dict, lang: str = "fr", fps: int = 14, frame0_hold_ms: int = 800):
     """Y-12 hydraulic affinity-law sweep: N from 1785 rpm (4 poles) -> 1190 rpm (6 poles) at Q = 1200 gpm."""
     Q = np.linspace(0.0, 3200.0, 220)
     Q_op = 1200.0
@@ -192,7 +320,8 @@ def generate_pump_affinity_shift(out_dir: Path, pal: dict, lang: str = "fr", fps
     speeds = np.concatenate([[N1] * 5, speeds_down, [N2] * 7, speeds_down[::-1]])
 
     plt.rcParams["font.sans-serif"] = ["Segoe UI", "DejaVu Sans"]
-    frames = []
+    # Frame 0: complete, readable 4-pole -> 6-pole shift summary (PDF/print-safe)
+    frames = [_render_pump_complete_frame0(Q, H1_curve, H_sys, a_pump, Q_op, H_req, N1, N2, pal, lang)]
     for N in speeds:
         r = N / N1
         H_cur = np.maximum(0.0, (405.0 * (r ** 2)) - a_pump * (Q ** 2))
@@ -244,28 +373,29 @@ def generate_pump_affinity_shift(out_dir: Path, pal: dict, lang: str = "fr", fps
         frames.append(render_fig_to_pil(fig))
         plt.close(fig)
 
-    return save_loop_gif(frames, out_dir / "y12_pump_affinity_shift.gif", fps=fps)
+    return save_loop_gif(frames, out_dir / "y12_pump_affinity_shift.gif", fps=fps, frame0_hold_ms=frame0_hold_ms)
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Generate zero-codec looping scientific GIFs on 100% light canvas.")
+    ap = argparse.ArgumentParser(description="Generate PDF-safe zero-codec looping scientific GIFs on 100% light canvas.")
     ap.add_argument("--mode", choices=["cp_pitch_sweep", "pump_affinity_shift", "all"], default="cp_pitch_sweep")
     ap.add_argument("--out", required=True, help="Output directory for GIF file(s)")
     ap.add_argument("--brief", help="Optional path to project-design-brief.json")
     ap.add_argument("--lang", choices=["fr", "en"], default="fr")
     ap.add_argument("--fps", type=int, default=14)
+    ap.add_argument("--frame0-hold-ms", type=int, default=800, help="Frame 0 hold duration in ms (default: 800 ms)")
     args = ap.parse_args()
 
     out_dir = Path(args.out)
     pal = load_palette(Path(args.brief) if args.brief else None)
     results = []
     if args.mode in ("cp_pitch_sweep", "all"):
-        results.append(generate_cp_pitch_sweep(out_dir, pal, lang=args.lang, fps=args.fps))
+        results.append(generate_cp_pitch_sweep(out_dir, pal, lang=args.lang, fps=args.fps, frame0_hold_ms=args.frame0_hold_ms))
     if args.mode in ("pump_affinity_shift", "all"):
-        results.append(generate_pump_affinity_shift(out_dir, pal, lang=args.lang, fps=args.fps))
+        results.append(generate_pump_affinity_shift(out_dir, pal, lang=args.lang, fps=args.fps, frame0_hold_ms=args.frame0_hold_ms))
 
     for r in results:
-        print(f"Generated looping GIF: {r['path']} ({r['frames']} frames @ {r['fps']} fps, {r['size_kb']} KB)")
+        print(f"Generated PDF-safe looping GIF: {r['path']} ({r['frames']} frames @ {r['fps']} fps, frame0={r['frame0_hold_ms']} ms, {r['size_kb']} KB)")
 
 
 if __name__ == "__main__":

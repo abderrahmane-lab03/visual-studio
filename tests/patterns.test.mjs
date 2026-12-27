@@ -6,7 +6,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import PptxGenJS from 'pptxgenjs';
 import { PATTERNS, PATTERN_NAMES } from '../templates/slide-patterns/index.mjs';
-import { loadTokens, buildDeck } from '../scripts/build-deck.mjs';
+import { loadTokens, buildDeck, prepareNativeChart } from '../scripts/build-deck.mjs';
+import { addMorphProgressBar, addJumpButton } from '../templates/layout-primitives.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const SKILL_ROOT = path.resolve(__dirname, '..');
@@ -122,4 +123,80 @@ test('Reserved user-sourced imageSlot renders cleanly on visual patterns', async
   await pptx.writeFile({ fileName: tmpFile });
   assert.ok(fs.existsSync(tmpFile));
   fs.unlinkSync(tmpFile);
+});
+
+test('addMorphProgressBar emits !!nav_cursor (2 pt) gliding across sections & addJumpButton enforces zero underline', async () => {
+  const tokens = loadTokens();
+  const pptx = new PptxGenJS();
+  pptx.defineLayout({ name: 'MORPH_16_9', width: 13.333, height: 7.5 });
+  pptx.layout = 'MORPH_16_9';
+
+  const s1 = pptx.addSlide();
+  const bar1 = addMorphProgressBar(s1, { sectionIndex: 1, totalSections: 4 }, tokens);
+  const s2 = pptx.addSlide();
+  const bar2 = addMorphProgressBar(s2, { sectionIndex: 2, totalSections: 4 }, tokens);
+  addJumpButton(s2, { label: 'Annexe A1 →', targetSlide: 1, tone: 'primary' }, tokens);
+
+  assert.equal(bar1.morphId, '!!nav_cursor');
+  assert.equal(bar2.morphId, '!!nav_cursor');
+  assert.ok(Math.abs(bar1.h - 2 / 72) < 0.002, `Expected 2 pt (~0.0278 in) height, got ${bar1.h}`);
+  assert.equal(bar1.x, 0);
+  assert.ok(bar2.x > bar1.x, 'Expected !!nav_cursor to glide right on section 2');
+
+  const tmpFile = path.join(os.tmpdir(), `vs-morph-bar-${Date.now()}.pptx`);
+  await pptx.writeFile({ fileName: tmpFile });
+  assert.ok(fs.existsSync(tmpFile));
+  fs.unlinkSync(tmpFile);
+});
+
+test('prepareNativeChart enforces v4.3 defaults (showLegendKey=false, valAxisMinVal=0, FR formatting, stacked <3% mask, dominant bar)', () => {
+  const tokens = loadTokens();
+  const box = { x: 0.65, y: 1.5, w: 6.0, h: 3.5 };
+
+  // 1. Positive comparative chart with dominant highlight & French formatting
+  const comp = prepareNativeChart(
+    {
+      title: 'Puissance par poste',
+      labels: ['Pompage', 'CVC', 'Éclairage'],
+      values: [1656.4, 420.2, 180.0],
+      valueFormat: '#,##0.0',
+      highlightDominant: true,
+    },
+    box,
+    tokens,
+    { lang: 'fr' }
+  );
+  assert.equal(comp.options.showLegendKey, false);
+  assert.equal(comp.options.valAxisMinVal, 0);
+  assert.equal(comp.options.dataLabelFormatCode, '# ##0,0');
+  assert.equal(comp.options.valAxisLabelFormatCode, '# ##0');
+  assert.equal(comp.options.varyColors, true);
+  assert.equal(comp.options.chartColors[0], tokens.colors.accentPrimary);
+  assert.equal(comp.options.chartColors[1], tokens.colors.semanticBaseline);
+
+  // 2. Negative values must NOT force valAxisMinVal = 0
+  const neg = prepareNativeChart(
+    { labels: ['Été', 'Hiver'], values: [45, -18] },
+    box,
+    tokens,
+    { lang: 'fr' }
+  );
+  assert.equal(neg.options.valAxisMinVal, undefined);
+
+  // 3. Stacked chart masks 0 and < 3% thin segments
+  const stacked = prepareNativeChart(
+    {
+      barGrouping: 'stacked',
+      series: [
+        { name: 'Base', labels: ['A', 'B'], values: [98, 50] },
+        { name: 'Micro', labels: ['A', 'B'], values: [2, 0] },
+      ],
+    },
+    box,
+    tokens,
+    { lang: 'fr' }
+  );
+  assert.equal(stacked.options.showLegendKey, false);
+  assert.ok(stacked.suppressedPoints.length >= 2, 'Expected 0 and <3% segments to be flagged for suppression');
+  assert.ok(stacked.options.dataLabelFormatCode.startsWith('[>='), 'Expected OOXML threshold format suppressing tiny/zero labels');
 });

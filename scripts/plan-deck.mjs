@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
- * Visual Studio (v4.2) — Design Intelligence & Theme-Driven Brief Planner
+ * Visual Studio (v4.3) — Design Intelligence, Morph Continuity & Theme-Driven Brief Planner
  * Selects a distinct theme archetype + pacing rhythm per domain (avoiding prior-project theme reuse),
- * evaluates 2 composition concepts for key slides, and outputs project-design-brief.json.
+ * identifies shared Morph visual pivots (!!) across consecutive slides, and outputs project-design-brief.json.
  *
  * Usage:
  *   node scripts/plan-deck.mjs --deck <deck.json> --out <project-design-brief.json> [--theme <id>] [--avoid-theme <id>]
@@ -136,6 +136,86 @@ export function generateDesignBrief(specPath, outPath, opts = {}) {
     }
   }
 
+  // Automatically identify shared Morph visual pivots (!!) linking consecutive slides
+  const morphChain = [];
+  for (let i = 1; i < slides.length; i++) {
+    const prev = slides[i - 1];
+    const cur = slides[i];
+    const prevPat = prev.pattern || '';
+    const curPat = cur.pattern || '';
+    const prevRole = rhythmMap[i - 1]?.role || '';
+    const curRole = rhythmMap[i]?.role || '';
+    const prevTitle = `${prev.title || ''} ${prev.kicker || ''}`.toLowerCase();
+    const curTitle = `${cur.title || ''} ${cur.kicker || ''}`.toLowerCase();
+
+    const pivots = [];
+    let transitionRule = null;
+
+    // Continuous section progress cursor on content slides (excluding cover/hidden)
+    if (i >= 2 && !cur.hidden && curPat !== '01-title' && curPat !== '18-thank-you') {
+      pivots.push('!!nav_cursor');
+    }
+
+    // 1. Zoom context -> detail
+    if (
+      (prevRole === 'hook' && (curRole === 'tension' || curRole === 'mechanism')) ||
+      (prevPat === '03-hero-visual' && curPat === '08-methodology-assumptions')
+    ) {
+      pivots.push('!!context_anchor');
+      transitionRule = 'context-zoom';
+    }
+    // 2. Global view -> decomposition (fixed chart frame)
+    if (
+      (prevRole === 'mechanism' && curRole === 'evidence') ||
+      (prevPat === '10-results-dashboard' && curPat === '11-sensitivity-analysis')
+    ) {
+      pivots.push('!!chart_frame');
+      transitionRule = transitionRule || 'global-to-decomposition';
+    }
+    // 3. Symmetric comparison A <-> B (summer/winter, before/after)
+    if (
+      curPat === '06-baseline-vs-optimized' ||
+      (/(été|hiver|avant|après|baseline|optimis|scénario\s*a|scénario\s*b)/.test(prevTitle) &&
+        /(été|hiver|avant|après|baseline|optimis|scénario\s*a|scénario\s*b)/.test(curTitle))
+    ) {
+      pivots.push('!!visual_card', '!!step_1', '!!step_2');
+      transitionRule = transitionRule || 'symmetric-swap';
+    }
+    // 4. Quantified problem -> Action lever #1
+    if (prevRole === 'tension' && (curRole === 'mechanism' || curRole === 'climax' || curPat === '14-recommendations')) {
+      pivots.push('!!problem_kpi');
+      transitionRule = transitionRule || 'problem-to-lever';
+    }
+    // 5. Final condensation: multiple result/recommendation cards -> single conclusion banner
+    if (
+      (prevPat === '14-recommendations' || prevPat === '10-results-dashboard' || prevRole === 'climax') &&
+      (curPat === '15-conclusion-next-steps' || curRole === 'synthesis')
+    ) {
+      pivots.push('!!condense_1', '!!condense_2', '!!condense_3', '!!condense_4');
+      transitionRule = 'final-condensation';
+    }
+    // 6. Conclusion -> Thank-You: sliding annex buttons
+    if (
+      (prevPat === '15-conclusion-next-steps' || prevRole === 'synthesis') &&
+      (curPat === '18-thank-you' || cur.unnumbered)
+    ) {
+      pivots.push('!!annex_1', '!!annex_2');
+      transitionRule = 'conclusion-to-thankyou';
+    }
+
+    if (pivots.length > 0) {
+      morphChain.push({
+        from_slide: i,
+        to_slide: i + 1,
+        transition: 'morph',
+        duration_sec: 0.75,
+        rule: transitionRule || 'section-progress',
+        shared_pivots: [...new Set(pivots)],
+        max_internal_clicks: 2,
+      });
+    }
+  }
+
   const brief = {
     project_id: opts.projectId || (absSpec ? path.basename(path.dirname(absSpec)) : 'new-project'),
     project_title: opts.title || spec.meta?.title || 'Untitled Engineering Deck',
@@ -156,6 +236,25 @@ export function generateDesignBrief(specPath, outPath, opts = {}) {
     },
     preferred_visuals: preset.preferred_visuals,
     rhythm_map: rhythmMap,
+    morph_policy: {
+      transition: 'morph',
+      duration_sec: 0.75,
+      advance_on_click: true,
+      advance_on_time: false,
+      max_internal_clicks: 2,
+      progress_cursor: '!!nav_cursor',
+      pivot_catalog: [
+        '!!nav_cursor',
+        '!!context_anchor',
+        '!!chart_frame',
+        '!!visual_card',
+        '!!step_1..N',
+        '!!problem_kpi',
+        '!!condense_1..4',
+        '!!annex_1..N',
+      ],
+    },
+    morph_chain: morphChain,
     layout_strategy: {
       slide_count: slides.length,
       unique_compositions: uniqueCompositions,
@@ -168,8 +267,9 @@ export function generateDesignBrief(specPath, outPath, opts = {}) {
     constraints: [
       'Editable 16:9 PowerPoint (13.333 x 7.5 in)',
       'Light canvas only (zero dark slide backgrounds)',
-      'Native bar-by-bar ByCategory chart animations + manual click-only reveals',
-      'Zero visible internal provenance meta-tags on slides',
+      'Native bar-by-bar ByCategory chart animations + manual click-only reveals (0-2 clicks max on Morph slides)',
+      'Continuous Morph chain (0.75 s) with !!nav_cursor and shared !! visual pivots',
+      'Zero visible internal provenance meta-tags or raw filenames in footers',
       'Zero fabricated simulation time-series or unverified measurements',
     ],
   };

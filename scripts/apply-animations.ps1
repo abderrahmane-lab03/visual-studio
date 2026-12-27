@@ -1,14 +1,15 @@
 <#
 .SYNOPSIS
-  Visual Studio (v4.2) - Smart Restrained PowerPoint Animation Engine (Manual Click Only)
+  Visual Studio (v4.3) - Smart Restrained PowerPoint Animation Engine (Manual Click Only & Invisible Morph)
 .DESCRIPTION
-  Applies subtle Fade slide transitions (AdvanceOnClick = true, AdvanceOnTime = false) and
-  animates ONLY where progressive reveal adds storytelling value—NEVER micro-animating every
-  text box or label:
-    - Slide 1 (Cover) and pure overview/KPI/editorial slides: 0 animations (shown cleanly immediately).
+  Applies Morph (0.75 s) on consecutive slides sharing paired !! objects (or explicit transition: "morph")
+  and subtle Fade transitions elsewhere (AdvanceOnClick = true, AdvanceOnTime = false).
+  Enforces strict click economy:
+    - Slide 1 (Cover), Slide 2 (Plan), Thank-You, Hidden Q&A Annexes, and pure text/KPI slides: 0 clicks.
+    - Morph-arriving slides: 0 to 2 internal clicks max (never static text-box appearances; reserved strictly
+      for ByCategory/BySeries native charts, Wipe Right temporal curves/flows, or 1 final synthesis banner).
     - Native editable PowerPoint charts: animated bar-by-bar (ByCategory, Wipe upward) on click.
-    - Complex Matplotlib plots / schematics paired with a summary table or bottom takeaway:
-      at most 1–2 grouped clicks (chart/visual first, then summary/takeaway together as 1 beat).
+    - Complex Matplotlib plots / schematics: clean left-to-right Wipe Right click.
 #>
 param(
   [Parameter(Mandatory = $true)]
@@ -16,7 +17,7 @@ param(
 
   [string]$DeckPath = "",
   [double]$TransitionSec = 0.45,
-  [double]$MorphSec = 0.80,
+  [double]$MorphSec = 0.75,
   [double]$EffectSec = 0.35
 )
 
@@ -62,11 +63,33 @@ try {
   $pres = $ppt.Presentations.Open($absPptx, $false, $false, $false)
 
   $slideCount = $pres.Slides.Count
+  $prevMorphNames = @()
   for ($sIdx = 1; $sIdx -le $slideCount; $sIdx++) {
     $slide = $pres.Slides.Item($sIdx)
     $metaSlide = if ($sIdx -le $deckSlides.Count) { $deckSlides[$sIdx - 1] } else { $null }
-    $reqTrans = if ($metaSlide -and $metaSlide.transition) { [string]$metaSlide.transition } else { "fade" }
+    $curMorphNames = @()
+    foreach ($shNameObj in $slide.Shapes) {
+      if ($shNameObj.Name -and $shNameObj.Name.StartsWith("!!")) {
+        $curMorphNames += $shNameObj.Name
+      }
+    }
+    $hasPairedMorph = $false
+    foreach ($mn in $curMorphNames) {
+      if ($prevMorphNames -contains $mn) {
+        $hasPairedMorph = $true
+        break
+      }
+    }
+    $reqTrans = if ($metaSlide -and $metaSlide.transition) {
+      [string]$metaSlide.transition
+    } elseif ($sIdx -gt 1 -and $hasPairedMorph) {
+      "morph"
+    } else {
+      "fade"
+    }
+    $isMorphSlide = ($sIdx -gt 1 -and $reqTrans -eq "morph")
     $isHidden = if ($metaSlide -and $metaSlide.hidden -eq $true) { $true } else { $false }
+    $prevMorphNames = $curMorphNames
 
     # Manual-only slide advancement (ZERO auto-advance timers)
     $slide.SlideShowTransition.AdvanceOnClick = $true
@@ -108,11 +131,12 @@ try {
       continue
     }
 
-    # Categorize high-value body objects (skip header < 105 pt and footer > 498 pt)
+    # Categorize high-value body objects (skip header < 105 pt and footer > 498 pt, and skip !! Morph objects)
     $charts = @()
     $plots = @()
     $tables = @()
     foreach ($sh in $slide.Shapes) {
+      if ($sh.Name -and $sh.Name.StartsWith("!!")) { continue }
       $top = [double]$sh.Top
       if ($top -lt 105.0 -or $top -gt 498.0) { continue }
       if ($sh.HasChart -eq -1) {
@@ -125,10 +149,13 @@ try {
     }
 
     $slideClicks = 0
+    # Strict click economy on Morph slides: 0 to 2 internal clicks max
+    $maxBeats = if ($isMorphSlide) { 2 } else { 4 }
 
     if ($charts.Count -gt 0) {
       # Strategy A: Native PowerPoint charts -> animate bar-by-bar (ByCategory) on click, then table (if any) in 1 click
       foreach ($ch in ($charts | Sort-Object -Property Left)) {
+        if ($slideClicks -ge $maxBeats) { break }
         $eff = $seq.AddEffect($ch, $msoAnimEffectWipe, 0, $msoAnimTriggerOnPageClick)
         $eff.EffectParameters.Direction = $msoAnimDirectionUp
         $eff.Timing.TriggerDelayTime = [single]0
@@ -137,6 +164,7 @@ try {
         $totalClicks++
       }
       foreach ($tb in $tables) {
+        if ($slideClicks -ge $maxBeats) { break }
         $eff = $seq.AddEffect($tb, $msoAnimEffectFade, 0, $msoAnimTriggerOnPageClick)
         $eff.Timing.TriggerDelayTime = [single]0
         $eff.Timing.Duration = [single]$EffectSec
@@ -144,8 +172,9 @@ try {
         $totalClicks++
       }
     } elseif ($plots.Count -gt 0) {
-      # Strategy B: Complex Matplotlib plot/curve -> 1 clean left-to-right Wipe click on the plot only (text stays readable)
+      # Strategy B: Complex Matplotlib plot/curve -> clean left-to-right Wipe Right click on the plot only (text stays readable)
       foreach ($pl in ($plots | Sort-Object -Property Left)) {
+        if ($slideClicks -ge $maxBeats) { break }
         $eff = $seq.AddEffect($pl, $msoAnimEffectWipe, 0, $msoAnimTriggerOnPageClick)
         $eff.EffectParameters.Direction = $msoAnimDirectionLeft
         $eff.Timing.TriggerDelayTime = [single]0
@@ -161,7 +190,8 @@ try {
 
     if ($slideClicks -gt 0) {
       $animatedSlides++
-      Write-Output ("Slide {0:D2}: {1} purposeful click beat(s) (charts/plots/tables only)" -f $sIdx, $slideClicks)
+      $modeTag = if ($isMorphSlide) { "Morph slide, max 2" } else { "charts/plots/tables only" }
+      Write-Output ("Slide {0:D2}: {1} purposeful click beat(s) ({2})" -f $sIdx, $slideClicks, $modeTag)
     }
   }
 

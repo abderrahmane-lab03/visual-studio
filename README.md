@@ -1,6 +1,6 @@
-# Visual Studio (`visual-studio`) — Engineering Presentation Skill (v4.2)
+# Visual Studio (`visual-studio`) — Engineering Presentation Skill (v4.3)
 
-![Version](https://img.shields.io/badge/version-v4.2-0071E3?style=flat-square)
+![Version](https://img.shields.io/badge/version-v4.3-0071E3?style=flat-square)
 ![License](https://img.shields.io/badge/license-MIT-1D8348?style=flat-square)
 ![Compatible](https://img.shields.io/badge/Agent_Skills-Antigravity_%7C_VS_Code_Copilot-0A7E8C?style=flat-square)
 
@@ -22,11 +22,11 @@ Designed around **Apple Keynote visual restraint**, **NASA system clarity**, and
 
 ## Key Capabilities
 
-- **Agent as Creative Motor, Skill as Guide:** Every new project starts from a fresh `project-design-brief.json` with a domain-tailored light theme (`templates/themes/`), storytelling `rhythm_map`, and bespoke `custom-slides.mjs` compositions via 12-column `layout-primitives.mjs`.
-- **100% Editable PowerPoint:** Native `Cambria Math` equations, centered & highlighted tables, editable diagrams, real extracted PDF photos (`extract-pdf-assets.py`), and native PowerPoint charts animated **bar-by-bar (`ByCategory`) on click**.
-- **Zero-Repair OOXML QA (`audit-pptx.py`):** 28 automated checks covering per-slide unique `cNvPr` IDs, dangling `<p:timing>` `spid`s, `.rels` target integrity, `mc:AlternateContent` 3D overlap bounds, `>= 0.85` light-canvas luminance, adaptive visual balance, anti-clone Jaccard similarity, and manual click-only animation hygiene.
-- **Native PowerPoint COM Morph (`!!name`) & Hidden Jury Q&A Annexes (`show="0"`):** Verified native `<p159:morph>` transitions and solid-fill bidirectional jump buttons (`addJumpButton`) to hidden backup slides.
-- **Zero-Codec Looping Scientific GIFs (`generate-sim-gif.py`):** Analytical Matplotlib + Pillow looping animations (`cp_pitch_sweep`, `pump_affinity_shift`) that play natively in PowerPoint without video codecs.
+- **Agent as Creative Motor, Skill as Guide:** Every new project starts from a fresh `project-design-brief.json` with a domain-tailored light theme (`templates/themes/`), storytelling `rhythm_map`, automatic `morph_chain` pivot planning, and bespoke `custom-slides.mjs` compositions via 12-column `layout-primitives.mjs`.
+- **100% Editable PowerPoint & Clean Native Charts:** Native `Cambria Math` equations, centered & highlighted tables, strictly centered UAE/ENSAH academic headers, real extracted PDF photos (`extract-pdf-assets.py`), and `addNativeChart` enforcing `showLegendKey: false`, `valAxisMinVal: 0`, stacked `< 3%` label suppression, strict French `# ##0` / `0,0` formatting, and bar-by-bar `ByCategory` click animations.
+- **Zero-Repair OOXML QA (`audit-pptx.py`):** 32 automated checks covering per-slide unique `cNvPr` IDs, dangling `<p:timing>` `spid`s, `.rels` target integrity, Plan ↔ kicker section numbering consistency, zero raw filenames (`.pdf`/`.csv`/`.xlsx`/`.png`/`.jpg`) in visible footers, zero unfilled placeholders, zero hyperlink underlines on annex buttons, `showLegendKey=false`, Morph click economy (`<= 3`), `>= 0.85` light-canvas luminance, and anti-clone Jaccard similarity.
+- **Continuous « Invisible » Morph (`0.75 s`) & Hidden Jury Q&A Annexes (`show="0"`):** Discreet `2 pt` `addMorphProgressBar` (`!!nav_cursor`), shared `!!` pivots (`!!context_anchor`, `!!chart_frame`, `!!visual_card`, `!!problem_kpi`, `!!condense_1..4`, `!!annex_1..N`), strict `0–2` click economy on Morph slides, and solid-fill zero-underline bidirectional jump buttons (`addJumpButton`).
+- **PDF-Safe Zero-Codec Looping Scientific GIFs (`generate-sim-gif.py`):** Universal Frame 0 rule places the complete, readable trajectory/state in Frame 0 (held `~0.8 s`) so PDF/print exports stay jury-ready while Slideshow (`F5`) animates smoothly.
 - **Presenter Rehearsal Assistant (`generate-rehearsal.py`):** Generates `rehearsal-guide.md` with per-slide speaking scripts, `[CLIC N]` animation cues, timing budgets, and engineering jury Q&A.
 
 ---

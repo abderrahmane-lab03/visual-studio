@@ -162,9 +162,16 @@ class VisualStudioPipelineTests(unittest.TestCase):
             self.assertLessEqual(gif_path.stat().st_size, int(2.5 * 1024 * 1024))
             with Image.open(gif_path) as img:
                 self.assertGreaterEqual(getattr(img, "n_frames", 1), 20)
-                rgb = img.convert("RGB").getpixel((5, 5))
-                lum = (0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2]) / 255.0
+                # v4.3 universal PDF-safe Frame 0 rule: Frame 0 held ~800 ms and displays complete light-canvas state
+                f0_dur = img.info.get("duration", 0)
+                self.assertGreaterEqual(f0_dur, 700, f"Expected Frame 0 hold >= 700 ms (~0.8 s), got {f0_dur} ms")
+                f0_rgb = img.convert("RGB")
+                lum = (0.2126 * f0_rgb.getpixel((5, 5))[0] + 0.7152 * f0_rgb.getpixel((5, 5))[1] + 0.0722 * f0_rgb.getpixel((5, 5))[2]) / 255.0
                 self.assertGreaterEqual(lum, 0.85, f"GIF canvas luminance {lum:.2f} < 0.85")
+                # Verify Frame 0 differs from a mid-sweep frame (Frame 0 shows complete family envelope)
+                img.seek(10)
+                f10_rgb = img.convert("RGB")
+                self.assertNotEqual(f0_rgb.tobytes(), f10_rgb.tobytes(), "Frame 0 must depict the complete summary state distinct from mid-sweep")
 
     def test_thank_you_slide_excluded_from_pagination(self):
         """18-thank-you is out-of-count: 10 counted slides + 11th Thank-You keeps NN / 10 numbering."""
@@ -277,6 +284,104 @@ class VisualStudioPipelineTests(unittest.TestCase):
             statuses = {m["check"]: m for m in report["matrix"]}
             self.assertEqual(statuses["Mode-aware Plan slide"]["status"], "FAIL")
             self.assertIn("> 6 max", statuses["Mode-aware Plan slide"]["detail"])
+
+    def test_audit_rejects_raw_footer_filenames_and_unfilled_placeholders(self):
+        """audit-pptx.py must FAIL if a visible footer contains .pdf/.csv/.xlsx or if [À compléter] remains."""
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_dir = Path(tmp)
+            spec_file = tmp_dir / "bad-footer.json"
+            out_pptx = tmp_dir / "bad-footer.pptx"
+            spec_file.write_text(json.dumps({
+                "meta": {"title": "Footer & Placeholder Test", "language": "fr", "author": "Test", "mode": "industrial-energy-audit"},
+                "slides": [
+                    {"id": "s1", "pattern": "01-title", "title": "Audit énergétique [À compléter]", "notes": "Note orale de couverture suffisamment longue pour passer la longueur minimale."},
+                    {
+                        "id": "s2", "pattern": "04-hero-kpi", "title": "Bilan énergétique annuel mesuré",
+                        "footerSource": "Source : rapport_audit_2026.pdf · mesures.csv · bilan.xlsx",
+                        "notes": "Explication orale du bilan énergétique mesuré sur site industriel.",
+                        "props": {"value": "154 kW", "label": "Puissance appelée"}
+                    }
+                ]
+            }, ensure_ascii=False), encoding="utf-8")
+            subprocess.run(["node", str(SCRIPTS / "build-deck.mjs"), str(spec_file), str(out_pptx)], check=True, capture_output=True, text=True)
+            res = subprocess.run(["python", str(SCRIPTS / "audit-pptx.py"), str(out_pptx), "--spec", str(spec_file), "--json"], capture_output=True, text=True)
+            self.assertEqual(res.returncode, 1)
+            report = json.loads(res.stdout)
+            statuses = {m["check"]: m["status"] for m in report["matrix"]}
+            self.assertEqual(statuses["Zero raw filenames in visible footers"], "FAIL")
+            self.assertEqual(statuses["Zero forbidden placeholders/meta-tags/ASCII arrows"], "FAIL")
+
+    def test_audit_rejects_plan_kicker_section_mismatch(self):
+        """audit-pptx.py must FAIL if a slide kicker section number exceeds the number of Plan axes on Slide 2."""
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_dir = Path(tmp)
+            spec_file = tmp_dir / "bad-kicker.json"
+            out_pptx = tmp_dir / "bad-kicker.pptx"
+            spec_file.write_text(json.dumps({
+                "meta": {"title": "Plan Kicker Test", "language": "fr", "author": "Test", "mode": "academic-defense", "requirePlan": True},
+                "slides": [
+                    {"id": "s1", "pattern": "01-title", "title": "Étude thermique", "notes": "Note orale de couverture pour le test de cohérence plan et surtitres."},
+                    {"id": "s2", "pattern": "17-plan", "title": "Feuille de route", "notes": "Présentation de la feuille de route structurée en trois axes majeurs.", "props": {
+                        "sections": [
+                            {"title": "Contexte", "detail": "Enjeu"},
+                            {"title": "Modèle", "detail": "Simulation"},
+                            {"title": "Résultats", "detail": "Validation"},
+                        ]
+                    }},
+                    {
+                        "id": "s3", "pattern": "04-hero-kpi", "kicker": "05 / SECTION HORS PLAN",
+                        "title": "Indicateur de performance validé",
+                        "notes": "Cette diapositive porte un numéro de section 05 supérieur aux 3 axes du Plan.",
+                        "props": {"value": "42 %", "label": "Rendement global"}
+                    }
+                ]
+            }, ensure_ascii=False), encoding="utf-8")
+            subprocess.run(["node", str(SCRIPTS / "build-deck.mjs"), str(spec_file), str(out_pptx)], check=True, capture_output=True, text=True)
+            res = subprocess.run(["python", str(SCRIPTS / "audit-pptx.py"), str(out_pptx), "--spec", str(spec_file), "--json"], capture_output=True, text=True)
+            self.assertEqual(res.returncode, 1)
+            report = json.loads(res.stdout)
+            statuses = {m["check"]: m["status"] for m in report["matrix"]}
+            self.assertEqual(statuses["Plan <-> kicker section numbering"], "FAIL")
+
+    def test_morph_progress_bar_and_jump_button_zero_underline_ooxml(self):
+        """build-deck.mjs emits !!nav_cursor on morphProgress slides and u='none' on addJumpButton."""
+        import zipfile
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_dir = Path(tmp)
+            spec_file = tmp_dir / "nav-jump.json"
+            out_pptx = tmp_dir / "nav-jump.pptx"
+            spec_file.write_text(json.dumps({
+                "meta": {"title": "Nav Cursor & Jump Test", "language": "fr", "author": "Test", "mode": "industrial-energy-audit"},
+                "slides": [
+                    {
+                        "id": "s1", "pattern": "04-hero-kpi", "title": "Synthèse des performances mesurées",
+                        "morphProgress": {"sectionIndex": 1, "totalSections": 3},
+                        "jumpButtons": [{"label": "Annexe A1 →", "targetId": "a1", "tone": "primary"}],
+                        "notes": "Présentation de la synthèse avec barre de progression Morph et bouton annexe.",
+                        "props": {"value": "92 kW", "label": "Gain de puissance"}
+                    },
+                    {
+                        "id": "a1", "pattern": "04-hero-kpi", "transition": "morph", "hidden": True, "title": "Annexe de calcul détaillé",
+                        "morphProgress": {"sectionIndex": 2, "totalSections": 3},
+                        "jumpButtons": [{"label": "← Retour", "targetId": "s1", "tone": "baseline"}],
+                        "notes": "Annexe Q&A masquée avec bouton de retour sans soulignement hyperlien.",
+                        "props": {"value": "1,4 an", "label": "Temps de retour"}
+                    }
+                ]
+            }, ensure_ascii=False), encoding="utf-8")
+            subprocess.run(["node", str(SCRIPTS / "build-deck.mjs"), str(spec_file), str(out_pptx)], check=True, capture_output=True, text=True)
+            ns = {
+                "p": "http://schemas.openxmlformats.org/presentationml/2006/main",
+                "a": "http://schemas.openxmlformats.org/drawingml/2006/main",
+            }
+            with zipfile.ZipFile(out_pptx) as z:
+                for sl_xml in ("ppt/slides/slide1.xml", "ppt/slides/slide2.xml"):
+                    root = etree.fromstring(z.read(sl_xml))
+                    self.assertTrue(root.xpath(".//p:cNvPr[@name='!!nav_cursor']", namespaces=ns), f"Missing !!nav_cursor on {sl_xml}")
+                    for hl in root.xpath(".//a:hlinkClick[@action='ppaction://hlinksldjump']", namespaces=ns):
+                        sp = hl.xpath("ancestor::p:sp[1]", namespaces=ns)[0]
+                        for rpr in sp.xpath(".//a:rPr", namespaces=ns):
+                            self.assertEqual(rpr.get("u"), "none", f"Jump button must have u='none' on {sl_xml}")
 
 
 if __name__ == "__main__":
