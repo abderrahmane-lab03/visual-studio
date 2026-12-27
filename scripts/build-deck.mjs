@@ -154,20 +154,42 @@ export async function buildDeck(specPath, outputPath, explicitBriefPath = null) 
       renderer(slide, slideData, ctx);
     }
 
-    // Optional persistent !! Morph anchor shape (paired by objectName across consecutive Morph slides)
-    if (slideData.morphAnchor) {
-      const ma = slideData.morphAnchor;
-      const fillHex = stripHash(ma.fill || slideTokens.colors.accentPrimary);
-      slide.addShape(ma.shape || 'roundRect', {
+    // Optional persistent !! Morph anchor(s) & creative Morph elements (traveling focus contours, zoom frames, etc.)
+    const morphList = [];
+    if (slideData.morphAnchor) morphList.push(slideData.morphAnchor);
+    if (Array.isArray(slideData.morphElements)) morphList.push(...slideData.morphElements);
+    for (const ma of morphList) {
+      const hasFill = ma.fill && ma.fill !== 'none' && ma.fill !== 'transparent';
+      const fillObj = hasFill
+        ? { color: stripHash(ma.fill), ...(ma.transparency != null ? { transparency: ma.transparency } : {}) }
+        : { type: 'none' };
+      const borderHex = stripHash(ma.borderColor || (hasFill ? ma.fill : slideTokens.colors.accentPrimary));
+      const borderPt = ma.borderPt ?? (hasFill ? 0 : 2.0);
+      const shapeOpts = {
         x: ma.x,
         y: ma.y,
         w: ma.w,
         h: ma.h,
-        rectRadius: ma.rectRadius ?? 0.45,
-        fill: { color: fillHex },
-        line: { color: fillHex, pt: 0 },
+        rectRadius: ma.rectRadius ?? 0.12,
+        fill: fillObj,
+        line: { color: borderHex, pt: borderPt, ...(ma.dashType ? { dashType: ma.dashType } : {}) },
         objectName: ma.morphId,
-      });
+      };
+      if (ma.text) {
+        slide.addText(ma.text, {
+          shape: ma.shape || 'roundRect',
+          ...shapeOpts,
+          fontFace: slideTokens.typography.fontFamily,
+          fontSize: ma.fontSize ?? 11,
+          bold: ma.bold ?? true,
+          color: stripHash(ma.textColor || borderHex),
+          align: ma.align || 'center',
+          valign: 'middle',
+          margin: 0,
+        });
+      } else {
+        slide.addShape(ma.shape || 'roundRect', shapeOpts);
+      }
     }
 
     // Optional bidirectional solid-fill jump buttons (e.g. Conclusion <-> Hidden Q&A Annex)

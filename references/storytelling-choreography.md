@@ -34,11 +34,26 @@ Animations exist to **pace the audience's eyes**, never to decorate text.
    - Reserve **Matplotlib** for continuous scientific curves ($C_p(\lambda,\beta)$, $H(Q)$) or FEA plots; use native PowerPoint charts for discrete bar/column comparisons.
 
 ### Allowed vs. Banned Effects
-- **Allowed:** Subtle `Fade`, clean directional `Wipe` (left-to-right for flows/curves, bottom-to-top for bars), `Appear`, and subtle slide transitions (`Fade` or gentle directional `Push`).
+- **Allowed:** Subtle `Fade`, clean directional `Wipe` (left-to-right for flows/curves, bottom-to-top for bars), `Appear`, subtle slide transitions (`Fade` / gentle `Push`), and **creative native Morph (`transition: "morph"` + `!!name` pairs)**.
 - **Banned:** `Bounce`, `Spin`, `Swivel`, `Zoom` chaos, or chaotic `Fly` entrances.
 
 ---
 
-## 3. Presenter Rehearsal Cue Sync (`[CLIC N]`)
+## 3. Creative Morph Choreography (Apple Keynote Magic Move Style)
+
+Do **not** limit transitions to flat fades or simply sliding an image left/right. Use `morphElements` with shared `"morphId": "!!<name>"` across consecutive `"transition": "morph"` slides to guide the audience's eye organically:
+
+| Creative Morph Pattern | How It Works (`morphElements` + `!!name`) | Best Engineering Use Case |
+|---|---|---|
+| **Traveling Focus Contour** (`!!focus_frame`) | A hollow rounded contour (`fill: "none"`, `borderColor: accent`, `borderPt: 2.0`) wraps paragraph/card #1 on Slide A, then glides and resizes smoothly onto paragraph/card #2 on Slide B. | Walking through a 2–3 step physical argument, comparing hypotheses, or stepping through an equation's terms. |
+| **Subsystem Zoom Frame** (`!!subsystem_box`) | A thin highlight frame circles one block of an architecture schematic (e.g., *RSC/GSC* or *Vanne de laminage*) on Slide A and expands into the main content container on Slide B. | Moving from global system overview to a deep-dive subsystem slide. |
+| **Metric-to-Climax Continuity** (`!!climax_rail`) | An accent bar or badge anchored beside a comparison metric on Slide A smoothly glides and expands into the central climax callout on Slide B. | Transitioning from a before/after table or split into a headline KPI/ROI slide. |
+| **Gliding Roadmap Marker** (`!!phase_dot`) | A subtle accent pill/underline moves horizontally across numbered section steps from one chapter to the next. | Multi-part academic defenses or multi-phase industrial audits. |
+
+*Rule:* Keep Morph elements restrained (`1–2` paired `!!` elements per transition, `0.75–0.85 s` duration, manual click only) so the motion clarifies structure without ever looking gimmicky.
+
+---
+
+## 4. Presenter Rehearsal Cue Sync (`[CLIC N]`)
 
 `scripts/generate-rehearsal.py` embeds `[CLIC 1]`, `[CLIC 2]`, `[CLIC 3]` cues inside `rehearsal-guide.md` aligned to each slide's actual animated visual beats or native `ByCategory` chart categories, so the presenter knows the exact sentence where to press the clicker.

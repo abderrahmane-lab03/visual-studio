@@ -132,11 +132,48 @@
               "accent"
             ]
           },
-          "transition": { "type": "string", "enum": ["fade", "push-left", "morph"] },
-          "hidden": { "type": "boolean" },
-          "unnumbered": { "type": "boolean" },
-          "annexId": { "type": "string" },
-          "morphId": { "type": "string" },
+          "transition": {
+            "type": "string",
+            "enum": [
+              "fade",
+              "push-left",
+              "morph"
+            ]
+          },
+          "hidden": {
+            "type": "boolean"
+          },
+          "unnumbered": {
+            "type": "boolean"
+          },
+          "annexId": {
+            "type": "string"
+          },
+          "morphId": {
+            "type": "string"
+          },
+          "morphElements": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["morphId", "x", "y", "w", "h"],
+              "properties": {
+                "morphId": { "type": "string" },
+                "shape": { "type": "string" },
+                "x": { "type": "number" },
+                "y": { "type": "number" },
+                "w": { "type": "number" },
+                "h": { "type": "number" },
+                "fill": { "type": "string" },
+                "transparency": { "type": "number" },
+                "borderColor": { "type": "string" },
+                "borderPt": { "type": "number" },
+                "dashType": { "type": "string" },
+                "rectRadius": { "type": "number" },
+                "text": { "type": "string" }
+              }
+            }
+          },
           "jumpButtons": {
             "type": "array",
             "items": {
