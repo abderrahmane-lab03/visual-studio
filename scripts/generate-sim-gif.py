@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Visual Studio (v4.3) — Zero-Codec PDF-Safe Looping Scientific GIF Generator
+Visual Studio (v4.4) — Zero-Codec PDF-Safe Looping Scientific GIF Generator
 Generates crisp, projector-ready, 100% light-canvas looping engineering GIFs
 from physically derived analytical equations using Matplotlib + Pillow.
 

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Visual Studio Engineering Deck Specification (v4.3)",
+  "title": "Visual Studio Engineering Deck Specification (v4.4)",
   "type": "object",
   "required": [
     "meta",

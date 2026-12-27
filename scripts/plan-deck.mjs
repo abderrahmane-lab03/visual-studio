@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Visual Studio (v4.3) — Design Intelligence, Morph Continuity & Theme-Driven Brief Planner
+ * Visual Studio (v4.4) — Design Intelligence, Morph Continuity & Theme-Driven Brief Planner
  * Selects a distinct theme archetype + pacing rhythm per domain (avoiding prior-project theme reuse),
  * identifies shared Morph visual pivots (!!) across consecutive slides, and outputs project-design-brief.json.
  *

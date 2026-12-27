@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Visual Studio (v4.3) - Portable Global Skill Sync Script (Windows)
+  Visual Studio (v4.4) - Portable Global Skill Sync Script (Windows)
 .DESCRIPTION
   Cleanly mirrors the workspace visual-studio skill into:
     - $env:USERPROFILE\.gemini\config\skills\visual-studio  (Google Antigravity)

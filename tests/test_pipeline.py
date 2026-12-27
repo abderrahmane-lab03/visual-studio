@@ -70,7 +70,7 @@ class VisualStudioPipelineTests(unittest.TestCase):
         self.assertEqual(len(data["errors"]), 0)
         statuses = {m["check"]: m["status"] for m in data["matrix"]}
         self.assertEqual(statuses["Visual variety & anti-grid gate"], "PASS")
-        self.assertEqual(statuses["Evidence-based slide headlines"], "PASS")
+        self.assertIn(statuses["Short & objective slide titles"], ("PASS", "WARN"))
 
     def test_brief_first_plan_deck_and_compare_dir_audit(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -382,6 +382,47 @@ class VisualStudioPipelineTests(unittest.TestCase):
                         sp = hl.xpath("ancestor::p:sp[1]", namespaces=ns)[0]
                         for rpr in sp.xpath(".//a:rPr", namespaces=ns):
                             self.assertEqual(rpr.get("u"), "none", f"Jump button must have u='none' on {sl_xml}")
+
+    def test_audit_short_nominal_titles_pass_and_long_or_promotional_warn(self):
+        """v4.4: Short nominal titles (e.g. Conclusion, Méthodologie) PASS; >7 words/>55 chars or promotional wording WARN."""
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_dir = Path(tmp)
+            # 1. Clean short nominal titles (including formerly banned 'Méthodologie' & 'Conclusion') -> PASS
+            good_spec = tmp_dir / "good-titles.json"
+            good_pptx = tmp_dir / "good-titles.pptx"
+            good_spec.write_text(json.dumps({
+                "meta": {"title": "Titre de couverture complet", "language": "fr", "author": "Test", "mode": "industrial-energy-audit"},
+                "slides": [
+                    {"id": "s1", "pattern": "01-title", "title": "Le génie énergétique au Maroc", "notes": "Note orale de couverture suffisamment longue pour l'audit."},
+                    {"id": "s2", "pattern": "04-hero-kpi", "title": "Méthodologie", "notes": "Présentation de la méthodologie d'analyse thermodynamique.", "props": {"value": "12 214 MW", "label": "Capacité installée"}},
+                    {"id": "s3", "pattern": "04-hero-kpi", "title": "Situation énergétique du Maroc", "notes": "Analyse objective de la situation énergétique nationale.", "props": {"value": "46,3 %", "label": "Part EnR + STEP"}},
+                    {"id": "s4", "pattern": "04-hero-kpi", "title": "Conclusion", "notes": "Synthèse finale des principaux enseignements techniques.", "props": {"value": "−20 %", "label": "Cible d'efficacité 2030"}}
+                ]
+            }, ensure_ascii=False), encoding="utf-8")
+            subprocess.run(["node", str(SCRIPTS / "build-deck.mjs"), str(good_spec), str(good_pptx)], check=True, capture_output=True, text=True)
+            res_good = subprocess.run(["python", str(SCRIPTS / "audit-pptx.py"), str(good_pptx), "--spec", str(good_spec), "--json"], capture_output=True, text=True)
+            rep_good = json.loads(res_good.stdout)
+            st_good = {m["check"]: m["status"] for m in rep_good["matrix"]}
+            self.assertEqual(st_good["Short & objective slide titles"], "PASS")
+
+            # 2. Long sentence-title (>7 words / >55 chars) & promotional wording -> WARN
+            bad_spec = tmp_dir / "bad-titles.json"
+            bad_pptx = tmp_dir / "bad-titles.pptx"
+            bad_spec.write_text(json.dumps({
+                "meta": {"title": "Test titres longs", "language": "fr", "author": "Test", "mode": "industrial-energy-audit"},
+                "slides": [
+                    {"id": "s1", "pattern": "01-title", "title": "Couverture", "notes": "Note orale de couverture suffisamment longue pour l'audit."},
+                    {"id": "s2", "pattern": "04-hero-kpi", "title": "Noor et Tarfaya incarnent le moteur technique pour devenir un hub", "notes": "Titre trop long et promotionnel devant déclencher un avertissement.", "props": {"value": "580 MW", "label": "Noor"}}
+                ]
+            }, ensure_ascii=False), encoding="utf-8")
+            subprocess.run(["node", str(SCRIPTS / "build-deck.mjs"), str(bad_spec), str(bad_pptx)], check=True, capture_output=True, text=True)
+            res_bad = subprocess.run(["python", str(SCRIPTS / "audit-pptx.py"), str(bad_pptx), "--spec", str(bad_spec), "--json"], capture_output=True, text=True)
+            rep_bad = json.loads(res_bad.stdout)
+            st_bad = {m["check"]: m["status"] for m in rep_bad["matrix"]}
+            self.assertEqual(st_bad["Short & objective slide titles"], "WARN")
+            joined_w = " ".join(rep_bad["warnings"])
+            self.assertIn("exceeds 7 words / 55 chars", joined_w)
+            self.assertIn("Subjective/promotional wording", joined_w)
 
 
 if __name__ == "__main__":

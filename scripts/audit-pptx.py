@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
-Visual Studio (v4.3) — Automated OOXML, Geometry, Anti-Generic, Animation & Similarity QA Auditor
-Classifies every check explicitly as PASS, FAIL, BLOCKED, or NOT TESTED.
+Visual Studio (v4.4) — Automated OOXML, Geometry, Anti-Generic, Animation & Similarity QA Auditor
+Classifies every check explicitly as PASS, WARN, FAIL, BLOCKED, or NOT TESTED.
 """
 import argparse
 import json
@@ -29,7 +29,9 @@ RAW_FOOTER_FILENAME_RE = re.compile(r"(?i)\b[\w.\-]+\.(pdf|csv|xlsx|png|jpe?g)\b
 KICKER_SECTION_NUM_RE = re.compile(r"^\s*0?(\d{1,2})\s*[/·—–-]")
 FORBIDDEN_ASCII_ARROWS = [r"-->", r"<-", r"(?<!\w)->(?!\w)"]
 RAW_UNDERSCORE_RE = re.compile(r"\b[A-Za-zÀ-ÿ]{1,4}_[A-Za-zÀ-ÿ0-9]{1,8}\b")
-GENERIC_TITLES = {"résultats", "results", "introduction", "analyse", "analysis", "overview", "conclusion", "méthodologie", "methodology"}
+SUBJECTIVE_TITLE_RE = re.compile(
+    r"(?i)\b(incarnent|incarne|moteur|révolutionn\w*|incontournable\w*|exceptionnel\w*|spectaculaire\w*|devenir\s+un\s+hub|game[- ]?changer)\b"
+)
 FORBIDDEN_SOURCES_SLIDE_RE = re.compile(r"(?i)^\s*(traçabilité|sources?\s+et\s+traçabilité|références?\s+et\s+traçabilité|références?|bibliographie)\s*$")
 
 
@@ -438,16 +440,35 @@ def audit_pptx(pptx_path: Path, spec_path: Path = None, provenance_path: Path = 
         else:
             record("Visual variety & anti-grid gate", "PASS", f"{unique_families} distinct compositions, {boxed_ratio*100:.0f}% boxed grids, 0 consecutive repeats")
 
-        generic_hits = [
-            f"S{i+1}: '{s.get('title')}'"
-            for i, s in enumerate(spec_slides)
-            if (s.get("title") or "").strip().lower() in GENERIC_TITLES
-        ]
-        if generic_hits:
-            warnings.append(f"Generic slide headings detected: {', '.join(generic_hits)}")
-            record("Evidence-based slide headlines", "FAIL", ", ".join(generic_hits))
+        # v4.4: Short, nominal & objective slide titles (Slides 2+: <= 7 words, <= 55 chars, zero promotional phrasing)
+        long_title_hits = []
+        promo_title_hits = []
+        for i, s in enumerate(spec_slides):
+            if i == 0:
+                continue  # Exclude Slide 1 Cover
+            t_str = (s.get("title") or "").strip()
+            if not t_str:
+                continue
+            word_count = len(t_str.split())
+            char_count = len(t_str)
+            if word_count > 7 or char_count > 55:
+                long_title_hits.append(f"S{i+1}({word_count}w/{char_count}c: '{t_str[:42]}')")
+            m_sub = SUBJECTIVE_TITLE_RE.search(t_str)
+            if m_sub:
+                promo_title_hits.append(f"S{i+1}('{m_sub.group(0)}')")
+        if long_title_hits or promo_title_hits:
+            if long_title_hits:
+                warnings.append(f"Slide title exceeds 7 words / 55 chars (use short 2-6 word nominal title): {', '.join(long_title_hits)}")
+            if promo_title_hits:
+                warnings.append(f"Subjective/promotional wording in slide title: {', '.join(promo_title_hits)}")
+            parts = []
+            if long_title_hits:
+                parts.append(f"{len(long_title_hits)} too long")
+            if promo_title_hits:
+                parts.append(f"{len(promo_title_hits)} promotional")
+            record("Short & objective slide titles", "WARN", ", ".join(parts))
         else:
-            record("Evidence-based slide headlines", "PASS", "All headings descriptive")
+            record("Short & objective slide titles", "PASS", "All content titles <= 7 words, <= 55 chars & objective")
     else:
         record("Spec & anti-generic checks", "NOT TESTED", "No --spec provided")
 

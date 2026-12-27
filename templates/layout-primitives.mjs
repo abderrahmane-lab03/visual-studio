@@ -1,5 +1,5 @@
 /**
- * Visual Studio (v4.3) — Composable Art-Directed Layout Primitives (12-Column Grid)
+ * Visual Studio (v4.4) — Composable Art-Directed Layout Primitives (12-Column Grid)
  * Enables genuinely bespoke, non-repetitive slide compositions without boxed card fatigue.
  *
  * Exported primitives:

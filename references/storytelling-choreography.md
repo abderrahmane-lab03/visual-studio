@@ -1,4 +1,4 @@
-# Visual Studio (v4.3) — Storytelling Rhythm, Invisible Morph & Click Choreography
+# Visual Studio (v4.4) — Storytelling Rhythm, Invisible Morph & Click Choreography
 
 ## 1. Narrative Arc & Rhythm Map (`rhythm_map`)
 

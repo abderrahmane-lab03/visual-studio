@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Visual Studio (v4.3) - Smart Restrained PowerPoint Animation Engine (Manual Click Only & Invisible Morph)
+  Visual Studio (v4.4) - Smart Restrained PowerPoint Animation Engine (Manual Click Only & Invisible Morph)
 .DESCRIPTION
   Applies Morph (0.75 s) on consecutive slides sharing paired !! objects (or explicit transition: "morph")
   and subtle Fade transitions elsewhere (AdvanceOnClick = true, AdvanceOnTime = false).
