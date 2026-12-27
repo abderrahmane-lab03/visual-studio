@@ -1,6 +1,6 @@
-# Visual Studio (`visual-studio`) — Engineering Presentation Skill (v4.4)
+# Visual Studio (`visual-studio`) — Engineering Presentation Skill (v4.5)
 
-![Version](https://img.shields.io/badge/version-v4.4-0071E3?style=flat-square)
+![Version](https://img.shields.io/badge/version-v4.5-0071E3?style=flat-square)
 ![License](https://img.shields.io/badge/license-MIT-1D8348?style=flat-square)
 ![Compatible](https://img.shields.io/badge/Agent_Skills-Antigravity_%7C_VS_Code_Copilot-0A7E8C?style=flat-square)
 
@@ -56,7 +56,12 @@ powershell -ExecutionPolicy Bypass -File scripts/sync-skill.ps1 -InstallDeps
 ```
 
 ### 3. Use in Antigravity or VS Code Chat (Agent Mode)
-Invoke `/visual-studio` or ask naturally in any project folder:
+
+**Utilisation ultra-rapide : Mode « Titre seul » (Zéro friction)**
+Donnez simplement le titre ou le sujet — le skill charge automatiquement [`templates/user-defaults.json`](./templates/user-defaults.json) (profil académique UAE/ENSAH, français auto-détecté, 15 min, thème clair inédit, titres courts nominaux, Morph `!!nav_cursor`) et propose un plan compact en 1 écran avant de lancer tout le build sur un simple **`OK`** :
+> `visual-studio : Les pompes à chaleur industrielles`
+
+**À partir d'un rapport ou de données techniques :**
 > *"Convert `report.pdf` into an editable 16:9 PowerPoint defense presentation with verified figures, click-only animations, and a 20-minute rehearsal guide."*
 
 ---

@@ -1,0 +1,18 @@
+{
+  "default_language": "auto",
+  "default_mode": "academic-defense",
+  "academic_profile": {
+    "university": "Université Abdelmalek Essaadi",
+    "school": "École Nationale des Sciences Appliquées d'Al Hoceïma",
+    "department": "Département : Génie Civil, Énergétique et Environnement",
+    "program": "Filière : Génie Énergétique et Énergies Renouvelables",
+    "default_presenter": "Abderrahmane El Haimar",
+    "academic_year": "2026–2027"
+  },
+  "default_duration_minutes": 15,
+  "default_output_root": "examples",
+  "always_light_canvas": true,
+  "title_style": "short-objective-nominal",
+  "morph_continuity": true,
+  "include_hidden_annexes": "auto"
+}

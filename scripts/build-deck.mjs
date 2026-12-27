@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Visual Studio (v4.4) — Theme-Driven & Custom-Slide Editable PowerPoint Builder
+ * Visual Studio (v4.5) — Theme-Driven & Custom-Slide Editable PowerPoint Builder
  * Loads base design tokens + project-design-brief.json + selected theme archetype,
  * enforces v4.3 native chart & Morph progress bar defaults, and dynamically executes
  * per-project bespoke slide renderers (<project-dir>/custom-slides.mjs) or reusable patterns.
@@ -220,7 +220,7 @@ export async function buildDeck(specPath, outputPath, explicitBriefPath = null) 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2);
   if (args.includes('--help') || args.includes('-h')) {
-    console.log('Visual Studio v4.4 — build-deck.mjs');
+    console.log('Visual Studio v4.5 — build-deck.mjs');
     console.log('Usage: node scripts/build-deck.mjs <deck.json> <output.pptx> [--brief <project-design-brief.json>]');
     process.exit(0);
   }

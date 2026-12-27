@@ -200,3 +200,26 @@ test('prepareNativeChart enforces v4.3 defaults (showLegendKey=false, valAxisMin
   assert.ok(stacked.suppressedPoints.length >= 2, 'Expected 0 and <3% segments to be flagged for suppression');
   assert.ok(stacked.options.dataLabelFormatCode.startsWith('[>='), 'Expected OOXML threshold format suppressing tiny/zero labels');
 });
+
+test('templates/user-defaults.json is valid JSON with all required v4.5 Mode Titre Seul fields', () => {
+  const defaultsPath = path.join(SKILL_ROOT, 'templates', 'user-defaults.json');
+  assert.ok(fs.existsSync(defaultsPath), 'Missing templates/user-defaults.json');
+  const cfg = JSON.parse(fs.readFileSync(defaultsPath, 'utf8'));
+
+  assert.equal(cfg.default_language, 'auto');
+  assert.equal(cfg.default_mode, 'academic-defense');
+  assert.equal(cfg.default_duration_minutes, 15);
+  assert.equal(cfg.default_output_root, 'examples');
+  assert.equal(cfg.always_light_canvas, true);
+  assert.equal(cfg.title_style, 'short-objective-nominal');
+  assert.equal(cfg.morph_continuity, true);
+  assert.equal(cfg.include_hidden_annexes, 'auto');
+
+  assert.ok(cfg.academic_profile && typeof cfg.academic_profile === 'object');
+  for (const key of ['university', 'school', 'department', 'program', 'default_presenter', 'academic_year']) {
+    assert.ok(
+      typeof cfg.academic_profile[key] === 'string' && cfg.academic_profile[key].trim().length > 0,
+      `Missing or empty academic_profile.${key}`
+    );
+  }
+});
