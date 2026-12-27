@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Visual Studio (v2.1) — Theme-Driven & Custom-Slide Editable PowerPoint Builder
+ * Visual Studio (v4.2) — Theme-Driven & Custom-Slide Editable PowerPoint Builder
  * Loads base design tokens + project-design-brief.json + selected theme archetype,
  * applies per-slide light/dark surface overrides, and dynamically executes either
  * per-project bespoke slide renderers (<project-dir>/custom-slides.mjs) or reusable patterns.
@@ -24,7 +24,8 @@ export function loadTokens() {
 }
 
 export function loadTheme(themeId) {
-  const id = themeId || 'keynote-light';
+  const rawId = themeId || 'keynote-light';
+  const id = rawId === 'studio-dark' ? 'studio-light' : rawId;
   const p = path.join(THEMES_DIR, `${id}.json`);
   if (!fs.existsSync(p)) {
     throw new Error(`Unknown theme archetype "${id}" (expected ${p})`);
@@ -160,9 +161,6 @@ export async function buildDeck(specPath, outputPath, explicitBriefPath = null) 
     if (Array.isArray(slideData.morphElements)) morphList.push(...slideData.morphElements);
     for (const ma of morphList) {
       const hasFill = ma.fill && ma.fill !== 'none' && ma.fill !== 'transparent';
-      const fillObj = hasFill
-        ? { color: stripHash(ma.fill), ...(ma.transparency != null ? { transparency: ma.transparency } : {}) }
-        : { type: 'none' };
       const borderHex = stripHash(ma.borderColor || (hasFill ? ma.fill : slideTokens.colors.accentPrimary));
       const borderPt = ma.borderPt ?? (hasFill ? 0 : 2.0);
       const shapeOpts = {
@@ -171,7 +169,9 @@ export async function buildDeck(specPath, outputPath, explicitBriefPath = null) 
         w: ma.w,
         h: ma.h,
         rectRadius: ma.rectRadius ?? 0.12,
-        fill: fillObj,
+        ...(hasFill
+          ? { fill: { color: stripHash(ma.fill), ...(ma.transparency != null ? { transparency: ma.transparency } : {}) } }
+          : { fill: { type: 'none' } }),
         line: { color: borderHex, pt: borderPt, ...(ma.dashType ? { dashType: ma.dashType } : {}) },
         objectName: ma.morphId,
       };
@@ -212,6 +212,11 @@ export async function buildDeck(specPath, outputPath, explicitBriefPath = null) 
 // CLI execution (supports both positional <deck> <out> and --deck <deck> --out <out> [--brief <brief>])
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2);
+  if (args.includes('--help') || args.includes('-h')) {
+    console.log('Visual Studio v4.2 — build-deck.mjs');
+    console.log('Usage: node scripts/build-deck.mjs <deck.json> <output.pptx> [--brief <project-design-brief.json>]');
+    process.exit(0);
+  }
   const getFlag = (f) => {
     const i = args.indexOf(f);
     return i >= 0 ? args[i + 1] : null;

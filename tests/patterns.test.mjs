@@ -77,12 +77,18 @@ test('NREL 5 MW DFIG deck.json matches required schema fields, has Plan on Slide
   });
 });
 
-test('buildDeck produces a valid editable .pptx for NREL 5 MW DFIG', async () => {
+test('buildDeck produces a valid editable .pptx for NREL 5 MW DFIG (isolated in tmpdir)', async () => {
   const specPath = path.join(SKILL_ROOT, 'examples', 'nrel-5mw-dfig', 'deck.json');
-  const outPath = path.join(SKILL_ROOT, 'examples', 'nrel-5mw-dfig', 'NREL-5MW-DFIG-Demo.pptx');
-  const res = await buildDeck(specPath, outPath);
-  assert.equal(res.slideCount, 10);
-  assert.ok(fs.existsSync(outPath));
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vs-test-'));
+  try {
+    const outPath = path.join(tmpDir, 'NREL-5MW-DFIG-Demo.pptx');
+    const res = await buildDeck(specPath, outPath);
+    assert.equal(res.slideCount, 10);
+    assert.ok(fs.existsSync(outPath));
+    assert.ok(fs.statSync(outPath).size > 20000);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
 });
 
 test('Reserved user-sourced imageSlot renders cleanly on visual patterns', async () => {

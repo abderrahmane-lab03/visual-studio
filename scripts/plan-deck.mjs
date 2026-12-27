@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Visual Studio (v2.1) — Design Intelligence & Theme-Driven Brief Planner
+ * Visual Studio (v4.2) — Design Intelligence & Theme-Driven Brief Planner
  * Selects a distinct theme archetype + pacing rhythm per domain (avoiding prior-project theme reuse),
  * evaluates 2 composition concepts for key slides, and outputs project-design-brief.json.
  *
@@ -33,7 +33,7 @@ const DOMAIN_DIRECTIONS = {
     accent_focus: { primary: '#0284C7', secondary: '#0F766E', positive: '#15803D', alert: '#D92B2B', caution: '#B45309' },
   },
   mechanical: {
-    default_theme: 'studio-dark',
+    default_theme: 'studio-light',
     alt_theme: 'swiss-editorial',
     visual_direction: 'Clean pearl-light engineering studio: luminous light-slate canvas spotlighting high-contrast CAD geometry, FEA stress contours, load-path schematics, and semantic Margin-of-Safety readouts.',
     preferred_visuals: ['clean light-framed CAD/FEA hero', 'load-path SVG', 'asymmetric MoS breakdown'],

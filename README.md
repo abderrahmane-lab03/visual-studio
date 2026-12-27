@@ -1,6 +1,6 @@
-# Visual Studio (`visual-studio`) — Engineering Presentation Skill (v4.1)
+# Visual Studio (`visual-studio`) — Engineering Presentation Skill (v4.2)
 
-![Version](https://img.shields.io/badge/version-v4.1-0071E3?style=flat-square)
+![Version](https://img.shields.io/badge/version-v4.2-0071E3?style=flat-square)
 ![License](https://img.shields.io/badge/license-MIT-1D8348?style=flat-square)
 ![Compatible](https://img.shields.io/badge/Agent_Skills-Antigravity_%7C_VS_Code_Copilot-0A7E8C?style=flat-square)
 
@@ -52,7 +52,7 @@ One command mirrors `visual-studio` cleanly (excluding `.git/`, `node_modules/`,
 - `%USERPROFILE%\.agents\skills\visual-studio\` *(VS Code / Cross-Agent standard)*
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File scripts/sync-skill.ps1
+powershell -ExecutionPolicy Bypass -File scripts/sync-skill.ps1 -InstallDeps
 ```
 
 ### 3. Use in Antigravity or VS Code Chat (Agent Mode)

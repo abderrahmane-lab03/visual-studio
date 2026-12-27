@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Visual Studio Engineering Deck Specification (v4.1)",
+  "title": "Visual Studio Engineering Deck Specification (v4.2)",
   "type": "object",
   "required": [
     "meta",
@@ -60,7 +60,7 @@
           "type": "string",
           "enum": [
             "keynote-light",
-            "studio-dark",
+            "studio-light",
             "swiss-editorial",
             "industrial-contrast",
             "scientific-monograph"

@@ -166,6 +166,118 @@ class VisualStudioPipelineTests(unittest.TestCase):
                 lum = (0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2]) / 255.0
                 self.assertGreaterEqual(lum, 0.85, f"GIF canvas luminance {lum:.2f} < 0.85")
 
+    def test_thank_you_slide_excluded_from_pagination(self):
+        """18-thank-you is out-of-count: 10 counted slides + 11th Thank-You keeps NN / 10 numbering."""
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_dir = Path(tmp)
+            nrel_spec = json.loads((DEMO_DIR / "deck.json").read_text(encoding="utf-8"))
+            # Add an 11th unnumbered '18-thank-you' closing slide
+            nrel_spec["slides"].append({
+                "id": "s11-merci",
+                "pattern": "18-thank-you",
+                "unnumbered": True,
+                "title": "Merci pour votre attention",
+                "subtitle": "Questions & échanges",
+                "notes": "Diapositive finale de remerciement hors décompte de pagination pour ouvrir les questions du jury.",
+                "props": {"tone": "primary"}
+            })
+            spec_file = tmp_dir / "deck-11.json"
+            out_pptx = tmp_dir / "deck-11.pptx"
+            # Copy relative asset refs by pointing deck in DEMO_DIR? Better: use absolute paths or place temp spec?
+            # Build a lightweight 11-slide spec (Cover + Plan + 8 KPI/Conclusion + 18-thank-you) so zero asset copy needed
+            lite_slides = [
+                {"id": "s01", "pattern": "01-title", "title": "Titre de soutenance", "notes": "Note orale de présentation générale de la soutenance technique."},
+                {"id": "s02", "pattern": "17-plan", "title": "Feuille de route de l'étude", "notes": "Présentation de la feuille de route en quatre axes stratégiques.", "props": {"sections": [
+                    {"title": "Contexte", "detail": "Enjeu"}, {"title": "Modèle", "detail": "Physique"},
+                    {"title": "Résultats", "detail": "Analyse"}, {"title": "Conclusion", "detail": "Synthèse"}
+                ]}},
+            ]
+            for k in range(3, 11):
+                lite_slides.append({
+                    "id": f"s{k:02d}", "pattern": "04-hero-kpi", "title": f"Indicateur technique {k} validé",
+                    "notes": f"Explication technique détaillée de l'indicateur clé numéro {k} et de ses unités SI.",
+                    "props": {"value": f"{k * 10} %", "label": f"Performance mesurée étape {k}"}
+                })
+            lite_slides.append({
+                "id": "s11-merci", "pattern": "18-thank-you", "unnumbered": True,
+                "title": "Merci pour votre attention", "subtitle": "Questions & échanges",
+                "notes": "Diapositive finale de remerciement hors décompte de pagination pour les questions du jury.",
+                "props": {"tone": "primary"}
+            })
+            spec_file.write_text(json.dumps({
+                "meta": {"title": "Test 10+1", "language": "fr", "author": "Test", "mode": "academic-defense", "requirePlan": True},
+                "slides": lite_slides
+            }, ensure_ascii=False), encoding="utf-8")
+
+            subprocess.run(["node", str(SCRIPTS / "build-deck.mjs"), str(spec_file), str(out_pptx)], check=True, capture_output=True, text=True)
+            res = subprocess.run(["python", str(SCRIPTS / "audit-pptx.py"), str(out_pptx), "--spec", str(spec_file), "--json"], capture_output=True, text=True)
+            report = json.loads(res.stdout)
+            statuses = {m["check"]: m for m in report["matrix"]}
+            self.assertEqual(statuses["Sequential footer numbering"]["status"], "PASS")
+            self.assertIn("out of 10 counted", statuses["Sequential footer numbering"]["detail"])
+
+    def test_morph_elements_hollow_contour_no_fill(self):
+        """morphElements with fill='none' must emit <a:noFill/> and matching !!focus_frame objectName."""
+        import zipfile
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_dir = Path(tmp)
+            spec_file = tmp_dir / "morph.json"
+            out_pptx = tmp_dir / "morph.pptx"
+            spec_file.write_text(json.dumps({
+                "meta": {"title": "Morph Test", "language": "fr", "author": "Test", "mode": "industrial-energy-audit"},
+                "slides": [
+                    {
+                        "id": "m1", "pattern": "04-hero-kpi", "title": "Étape 1 : cadre initial",
+                        "notes": "Première diapositive avec contour creux morphId encadrant le bloc initial.",
+                        "morphElements": [{"morphId": "!!focus_frame", "x": 1.0, "y": 2.0, "w": 4.0, "h": 2.0, "fill": "none", "borderColor": "0071E3", "borderPt": 2.0}],
+                        "props": {"value": "154 kW", "label": "Baseline"}
+                    },
+                    {
+                        "id": "m2", "pattern": "04-hero-kpi", "transition": "morph", "title": "Étape 2 : cadre déplacé",
+                        "notes": "Deuxième diapositive où le contour creux glisse vers le second bloc.",
+                        "morphElements": [{"morphId": "!!focus_frame", "x": 7.0, "y": 2.5, "w": 4.5, "h": 2.2, "fill": "none", "borderColor": "059669", "borderPt": 2.0}],
+                        "props": {"value": "62 kW", "label": "Optimisé"}
+                    }
+                ]
+            }, ensure_ascii=False), encoding="utf-8")
+            subprocess.run(["node", str(SCRIPTS / "build-deck.mjs"), str(spec_file), str(out_pptx)], check=True, capture_output=True, text=True)
+            ns = {
+                "p": "http://schemas.openxmlformats.org/presentationml/2006/main",
+                "a": "http://schemas.openxmlformats.org/drawingml/2006/main",
+            }
+            with zipfile.ZipFile(out_pptx) as z:
+                for sl_xml in ("ppt/slides/slide1.xml", "ppt/slides/slide2.xml"):
+                    root = etree.fromstring(z.read(sl_xml))
+                    sp_matches = root.xpath(".//p:sp[./p:nvSpPr/p:cNvPr[@name='!!focus_frame']]", namespaces=ns)
+                    self.assertEqual(len(sp_matches), 1, f"Missing !!focus_frame on {sl_xml}")
+                    sp = sp_matches[0]
+                    # Hollow contour must have zero parasitic solidFill and must have an explicit border <a:ln>
+                    self.assertFalse(sp.xpath("./p:spPr/a:solidFill", namespaces=ns), f"Unexpected <a:solidFill/> on {sl_xml}")
+                    self.assertTrue(sp.xpath("./p:spPr/a:ln", namespaces=ns), f"Expected border <a:ln> on {sl_xml}")
+
+    def test_plan_slide_rejects_more_than_6_axes(self):
+        """Slide 2 '17-plan' must FAIL QA if it exceeds 6 roadmap axes."""
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_dir = Path(tmp)
+            spec_file = tmp_dir / "plan7.json"
+            out_pptx = tmp_dir / "plan7.pptx"
+            spec_file.write_text(json.dumps({
+                "meta": {"title": "Plan 7 Test", "language": "fr", "author": "Test", "mode": "academic-defense", "requirePlan": True},
+                "slides": [
+                    {"id": "p1", "pattern": "01-title", "title": "Titre test", "notes": "Note orale de couverture pour le test du plan à sept axes."},
+                    {"id": "p2", "pattern": "17-plan", "title": "Plan trop détaillé", "notes": "Ce plan contient sept axes et doit être rejeté par l'audit.", "props": {
+                        "sections": [{"title": f"Axe {i}", "detail": "Détail"} for i in range(1, 8)]
+                    }}
+                ]
+            }, ensure_ascii=False), encoding="utf-8")
+            subprocess.run(["node", str(SCRIPTS / "build-deck.mjs"), str(spec_file), str(out_pptx)], check=True, capture_output=True, text=True)
+            res = subprocess.run(["python", str(SCRIPTS / "audit-pptx.py"), str(out_pptx), "--spec", str(spec_file), "--json"], capture_output=True, text=True)
+            self.assertEqual(res.returncode, 1)
+            report = json.loads(res.stdout)
+            statuses = {m["check"]: m for m in report["matrix"]}
+            self.assertEqual(statuses["Mode-aware Plan slide"]["status"], "FAIL")
+            self.assertIn("> 6 max", statuses["Mode-aware Plan slide"]["detail"])
+
 
 if __name__ == "__main__":
     unittest.main()

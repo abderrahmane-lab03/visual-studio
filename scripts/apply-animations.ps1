@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Visual Studio (v3.0) — Smart Restrained PowerPoint Animation Engine (Manual Click Only)
+  Visual Studio (v4.2) - Smart Restrained PowerPoint Animation Engine (Manual Click Only)
 .DESCRIPTION
   Applies subtle Fade slide transitions (AdvanceOnClick = true, AdvanceOnTime = false) and
   animates ONLY where progressive reveal adds storytelling value—NEVER micro-animating every
