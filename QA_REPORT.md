@@ -1,8 +1,8 @@
-# Visual Studio (v4.0) — QA & Visual Verification Report
+# Visual Studio (v4.1) — QA & Visual Verification Report
 
 **Verified Deliverables:**
-1. `examples/nrel-5mw-dfig/NREL-5MW-DFIG-Demo.pptx` — 10 slides, 16:9 widescreen, French, `academic-defense` (`keynote-light`)
-2. `examples/y12-pumping-audit/Y12-Pumping-Audit.pptx` — 7 slides, 16:9 widescreen, French, `industrial-energy-audit` (`industrial-contrast`, warm alabaster `#FAF8F5`)
+1. `examples/nrel-5mw-dfig/NREL-5MW-DFIG-Demo.pptx` — 10 visible slides, 16:9 widescreen, French, `academic-defense` (`keynote-light`)
+2. `examples/y12-pumping-audit/Y12-Pumping-Audit.pptx` — 7 visible slides + 1 hidden Q&A annex (`show="0"`), 16:9 widescreen, French, `industrial-energy-audit` (`industrial-contrast`, warm alabaster `#FAF8F5`)
 
 **Environment:** Windows · Node `v26.15.1` · npm `11.21.3` · Python `3.13.17` · Microsoft PowerPoint (`Office16\POWERPNT.EXE` COM)
 
@@ -13,33 +13,31 @@
 | Check / Test Suite | Status | Evidence / Detail |
 |---|---|---|
 | Node pattern, schema & `imageSlot` tests (`tests/patterns.test.mjs`) | **PASS** | `6 / 6` tests passed (`0` fail) |
-| Python pipeline & multi-project CLI tests (`tests/test_pipeline.py`) | **PASS** | `5 / 5` tests passed (9 SVGs XML-valid, science checks, brief-first planner, 20-min rehearsal, QA matrix) |
-| Independent physics & unit recalculation (`scripts/verify-science.py`) | **PASS** | `9 / 9` NREL checks passed (`R_hub=1.5 m`, `A=12469 m²`, `λ=7.002`, `P_vent=11.31 MW`, `S2 +12.8 %`) |
-| NREL 5 MW DFIG full v4.0 OOXML & rulebook audit (`audit-pptx.py`) | **PASS** | `25 / 25` checks PASS (`0` errors, `0` warnings; `10` slides, `353` shapes, `8` images, `2` native charts, `2` tables) |
-| Y-12 Pumping Audit full v4.0 OOXML & rulebook audit (`audit-pptx.py`) | **PASS** | `25 / 25` checks PASS (`0` errors, `0` warnings; `7` slides, `156` shapes, `3` images, `0` tables) |
-| Storytelling deck rhythm (`rhythm_map`, `max_dense_streak < 3`) | **PASS** | NREL: `10` slides mapped (`max dense streak = 1`) · Y-12: `7` slides mapped (`max dense streak = 1`) |
-| Clean Slide 1 cover (no charts/tables) & no Sources/Traçabilité slide | **PASS** | `0` violations across both decks (real extracted photos on Slide 1; both close on substantive Conclusions) |
-| Grammatical French sentence case & table cell centering | **PASS** | `0` ALL-CAPS heading violations; `2/2` tables centered with semantic row highlights |
-| Light-canvas (`>= 0.85` luminance) & WCAG contrast | **PASS** | `17 / 17` slides verified 100% light canvas (`0` contrast errors) |
-| Adaptive visual balance (occupancy) & prose density (`~25–45w`) | **PASS** | `0` severe voids, `0` balance warnings, `0` prose density warnings across both decks |
-| Native PowerPoint animations (manual click-only + `ByCategory` bars) | **PASS** | NREL: `4` timed slides (`7` base beats + `2` `ByCategory` native charts), `0` auto-timers, `0` banned effects · Y-12: `2` timed slides, `0` auto-timers |
-| Synced `[CLIC N]` presenter rehearsal guides (`generate-rehearsal.py`) | **PASS** | NREL (`20 min`, `799` words) & Y-12 (`12 min`, `320` words) regenerated with `[CLIC N]` choreography cues |
-| Cross-project & intra-deck anti-clone audit (`--compare-dir examples`) | **PASS** | `max_jaccard = 0.15` between NREL & Y-12; `0` intra-deck layout clones |
-| Regression negative test on clipart-only hollow deck | **PASS** | Hard-failed with `5` exact errors (`SOURCE` badge, `Traçabilité` slide, `0` images, `3` severe voids, `4` intra-deck clones) |
-| PowerPoint COM PDF + PNG + contact-sheet render & visual inspection | **PASS** | Both `contact-sheet.png` grids visually inspected and verified clean |
+| Python pipeline & v4.1 unit tests (`tests/test_pipeline.py`) | **PASS** | `7 / 7` tests passed (9 SVGs, science checks, brief-first planner, 20-min rehearsal, duplicate `cNvPr` / dangling `spid` negative test, GIF light-canvas & size test, Y-12 v4.1 matrix) |
+| Zero-Repair OOXML Integrity (`audit-pptx.py`: `cNvPr`, `spid`, `.rels`, `mc:AlternateContent`) | **PASS** | NREL: `0` dup `cNvPr`, `0` dangling `spid`, `0` broken rels · Y-12: `0` dup `cNvPr`, `0` dangling `spid`, `0` broken rels |
+| Native PowerPoint COM Morph (`!!name`) transitions | **PASS** | Verified on `Y12-Pumping-Audit.pptx` Slide 4 → 5 (`!!y12_accent_rail`): Office16 COM emitted valid `<p159:morph>` OOXML with `0` auto-timers |
+| Zero-Codec Looping Scientific GIFs (`scripts/generate-sim-gif.py`) | **PASS** | `nrel_cp_pitch_sweep.gif` (`53` frames @ `14 fps`, `478.5 KB`) & `y12_pump_affinity_shift.gif` (`56` frames @ `14 fps`, `615.9 KB`), luminance `>= 0.85` |
+| Hidden Jury Q&A Annexes (`show="0"`) & solid-fill jump buttons | **PASS** | Y-12 Slide 8 (`show="0"`, skipped in normal PDF export) + bidirectional solid-fill jump links (`Slide 7 ↔ Slide 8`) verified in OOXML |
+| NREL 5 MW DFIG full v4.1 OOXML & rulebook audit (`audit-pptx.py`) | **PASS** | `26 / 26` active checks PASS (`0` errors, `0` warnings; `10` slides, `353` shapes, `8` images, `2` native charts, `2` tables) |
+| Y-12 Pumping Audit full v4.1 OOXML & rulebook audit (`audit-pptx.py`) | **PASS** | `28 / 28` checks PASS (`0` errors, `0` warnings; `8` slides = `7` visible + `1` hidden, `179` shapes, `4` images including GIF) |
+| Storytelling deck rhythm (`rhythm_map`, `max_dense_streak < 3`) | **PASS** | NREL: `10` slides (`max dense streak = 1`) · Y-12: `8` slides (`max dense streak = 1`) |
+| Light-canvas (`>= 0.85` luminance) & WCAG contrast | **PASS** | `18 / 18` slides verified 100% light canvas (`0` contrast errors) |
+| Native PowerPoint animations (manual click-only + `ByCategory` bars) | **PASS** | NREL: `4` timed slides (`7` base beats + `2` `ByCategory` native charts), `0` auto-timers · Y-12: `2` timed slides, `1` Morph, `1` hidden, `0` auto-timers |
+| Cross-project & intra-deck anti-clone audit (`--compare-dir examples`) | **PASS** | `max_jaccard = 0.15` between NREL & Y-12; `0` intra-deck clones |
+| PowerPoint COM PDF + PNG + contact-sheet render & visual inspection | **PASS** | Both `contact-sheet.png` grids visually inspected and verified clean (Slide 8 hidden annex skipped cleanly in normal Y-12 export) |
 | LibreOffice (`soffice`) fallback renderer | **NOT TESTED** | `soffice` is not installed on this Windows machine (native PowerPoint COM verified) |
-| Programmatic PowerPoint Morph transitions | **BLOCKED** | `pptxgenjs` does not emit native Morph XML; smooth native `Fade` verified via PowerPoint COM |
 
 ---
 
-## 2. What Was Locked In for v4.0
-1. **Personal Rulebook Enforced End-to-End:** Clean Slide 1 covers (zero charts/tables), UAE/ENSAH academic header, no dedicated `Sources`/`Traçabilité` closing slide, hidden internal meta-tags (`SOURCE`/`CALCULATED`/etc.), grammatical French sentence case, centered/highlighted tables, stacked equations, French decimal commas, and `>= 0.85` light-canvas luminance.
-2. **Storytelling Choreography (`references/storytelling-choreography.md`):** Added `rhythm_map` in `plan-deck.mjs` (`hook → tension → mechanism → evidence → climax → nuance → synthesis`), `ByCategory` native chart verification + banned-effect guard in `audit-pptx.py`, and synced `[CLIC N]` markers in `generate-rehearsal.py`.
-3. **Multi-IDE Global Sync (`scripts/sync-skill.ps1`):** One-command clean mirror (excluding `.git`, `node_modules`, `__pycache__`) to Antigravity (`~/.gemini/config/skills/visual-studio`), VS Code Copilot (`~/.copilot/skills/visual-studio`), and VS Code Agents (`~/.agents/skills/visual-studio`).
+## 2. What Was Added in v4.1
+1. **Zero-Repair OOXML Validator (`scripts/audit-pptx.py`):** Per-slide unique `p:cNvPr/@id`, dangling `<p:timing>` `p:spTgt/@spid`, `.rels` target integrity, and `<mc:AlternateContent>` (3D) bounding-box overlap awareness.
+2. **Native PowerPoint COM Morph (`!!name`):** Declarative `"transition": "morph"` + `"morphAnchor"` (`objectName: "!!..."`) in `build-deck.mjs` and `ppEffectMorphByObject = 3954` in `apply-animations.ps1`, verified in saved OOXML.
+3. **Looping Scientific GIF Engine (`scripts/generate-sim-gif.py`):** Reusable Matplotlib + Pillow generator (`cp_pitch_sweep`, `pump_affinity_shift`) enforcing `>= 0.85` light canvas, French decimal commas, and `<= 2.5 MB` size, with GIF aspect-ratio detection in `_shared.mjs`.
+4. **Hidden Jury Q&A Annexes (`show="0"`) & Solid-Fill Jump Buttons:** `addJumpButton` in `templates/layout-primitives.mjs`, `SlideShowTransition.Hidden = -1` in `apply-animations.ps1`, and visible-only footer/closing validation in `audit-pptx.py`.
 
 ---
 
 ## 3. Honest Limitations
 - **Fonts:** `Aptos` and `Inter` are not installed on this Windows machine; `Segoe UI` (installed) is used with zero substitution in PowerPoint COM.
 - **Scientific validation boundary:** `verify-science.py` confirms arithmetic and dimensional consistency; full scientific validation against Jonkman et al. (2009) / OpenFAST transient time-series remains pending.
-- **Subjective art direction:** Automated checks catch gross imbalance and cloning, but human visual inspection of `contact-sheet.png` remains mandatory for every deck.
+- **Subjective art direction:** Automated checks catch gross imbalance, OOXML corruption, and cloning, but human visual inspection of `contact-sheet.png` remains mandatory for every deck.

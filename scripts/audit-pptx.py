@@ -143,6 +143,147 @@ def check_ooxml_animations(pptx_path: Path):
     }
 
 
+def check_ooxml_zero_repair(pptx_path: Path):
+    """Zero-Repair OOXML structural validator:
+    - Unique per-slide p:cNvPr/@id
+    - Valid <p:timing> p:spTgt/@spid targets
+    - Valid r:embed / r:id relationships resolving inside the zip
+    - mc:AlternateContent (3D) bounding-box extraction
+    - Hidden slides (show='0'), native Morph XML, !! morph names, and solid-fill slide-jump hyperlinks
+    """
+    ns = {
+        "p": "http://schemas.openxmlformats.org/presentationml/2006/main",
+        "a": "http://schemas.openxmlformats.org/drawingml/2006/main",
+        "r": "http://schemas.openxmlformats.org/officeDocument/2006/relationships",
+        "mc": "http://schemas.openxmlformats.org/markup-compatibility/2006",
+    }
+    dup_cnvpr = []
+    dangling_spids = []
+    broken_rels = []
+    alt_boxes_by_slide = {}
+    hidden_slides = []
+    morph_xml_slides = []
+    morph_names_by_slide = {}
+    jump_links = []
+    transparent_jump_links = []
+
+    with zipfile.ZipFile(str(pptx_path)) as z:
+        names_set = set(z.namelist())
+        slide_xmls = sorted(
+            [f for f in names_set if re.fullmatch(r"ppt/slides/slide\d+\.xml", f)],
+            key=lambda s: int(re.search(r"slide(\d+)\.xml$", s).group(1)),
+        )
+        for idx, s_path in enumerate(slide_xmls, 1):
+            root = etree.fromstring(z.read(s_path))
+            if root.get("show") == "0":
+                hidden_slides.append(idx)
+
+            # 1. Per-slide unique p:cNvPr/@id + collect !! morph names
+            seen_ids = set()
+            m_names = set()
+            for el in root.xpath(".//p:cNvPr[@id]", namespaces=ns):
+                sid = el.get("id")
+                if sid in seen_ids:
+                    dup_cnvpr.append(f"S{idx}(id={sid})")
+                seen_ids.add(sid)
+                nm = el.get("name") or ""
+                if nm.startswith("!!"):
+                    m_names.add(nm)
+            morph_names_by_slide[idx] = m_names
+
+            # 2. Dangling <p:timing> spid check
+            for sp in root.xpath(".//p:timing//p:spTgt[@spid]", namespaces=ns):
+                spid = sp.get("spid")
+                if spid not in seen_ids:
+                    dangling_spids.append(f"S{idx}(spid={spid})")
+
+            # 3. Relationship integrity + internal slide-jump check
+            rel_path = s_path.replace("ppt/slides/", "ppt/slides/_rels/") + ".rels"
+            rel_map = {}
+            if rel_path in names_set:
+                r_root = etree.fromstring(z.read(rel_path))
+                for rel in r_root:
+                    rid = rel.get("Id")
+                    tgt = rel.get("Target") or ""
+                    mode = rel.get("TargetMode") or ""
+                    rel_map[rid] = (tgt, mode)
+
+            # Check every r:embed and r:id attribute in slide XML
+            for el in root.iter():
+                for attr_name in (f"{{{ns['r']}}}embed", f"{{{ns['r']}}}id"):
+                    rid = el.get(attr_name)
+                    if not rid:
+                        continue
+                    if rid not in rel_map:
+                        broken_rels.append(f"S{idx}({rid}:missing-in-rels)")
+                        continue
+                    tgt, mode = rel_map[rid]
+                    if mode == "External":
+                        continue
+                    # Resolve relative to ppt/slides/
+                    base_dir = Path("ppt/slides")
+                    resolved = (base_dir / tgt).as_posix()
+                    # Normalize ../ segments
+                    parts = []
+                    for part in resolved.split("/"):
+                        if part == "..":
+                            if parts:
+                                parts.pop()
+                        elif part and part != ".":
+                            parts.append(part)
+                    norm_target = "/".join(parts)
+                    if norm_target not in names_set:
+                        broken_rels.append(f"S{idx}({rid}->{norm_target})")
+
+            # 4. Internal slide-jump hyperlinks (ppaction://hlinksldjump) & solid-fill check
+            for hlink in root.xpath(".//a:hlinkClick[@action='ppaction://hlinksldjump']", namespaces=ns):
+                rid = hlink.get(f"{{{ns['r']}}}id")
+                tgt = rel_map.get(rid, ("", ""))[0] if rid else ""
+                jump_links.append((idx, rid, tgt))
+                # Walk up to owning p:sp and verify <a:solidFill> exists in p:spPr
+                sp_anc = hlink.xpath("ancestor::p:sp[1]", namespaces=ns)
+                if sp_anc:
+                    has_solid = bool(sp_anc[0].xpath("./p:spPr/a:solidFill", namespaces=ns))
+                    if not has_solid:
+                        transparent_jump_links.append(f"S{idx}(rid={rid})")
+
+            # 5. Native Morph XML check (<p159:morph> or any local-name()='morph')
+            if root.xpath(".//*[local-name()='morph']"):
+                morph_xml_slides.append(idx)
+
+            # 6. 3D / mc:AlternateContent bounding boxes
+            alt_boxes = []
+            for ac in root.xpath(".//mc:AlternateContent", namespaces=ns):
+                # Skip transition alternate content
+                if ac.xpath(".//p:transition", namespaces=ns):
+                    continue
+                xfrm = ac.xpath(".//a:xfrm[a:off and a:ext]", namespaces=ns)
+                if xfrm:
+                    off = xfrm[0].find(f"{{{ns['a']}}}off")
+                    ext = xfrm[0].find(f"{{{ns['a']}}}ext")
+                    if off is not None and ext is not None:
+                        x1 = emu_to_in(int(off.get("x", "0")))
+                        y1 = emu_to_in(int(off.get("y", "0")))
+                        w = emu_to_in(int(ext.get("cx", "0")))
+                        h = emu_to_in(int(ext.get("cy", "0")))
+                        if w > 0.1 and h > 0.1:
+                            alt_boxes.append(("3D/AlternateContent", (x1, y1, x1 + w, y1 + h)))
+            if alt_boxes:
+                alt_boxes_by_slide[idx] = alt_boxes
+
+    return {
+        "dup_cnvpr": dup_cnvpr,
+        "dangling_spids": dangling_spids,
+        "broken_rels": broken_rels,
+        "alt_boxes_by_slide": alt_boxes_by_slide,
+        "hidden_slides": hidden_slides,
+        "morph_xml_slides": morph_xml_slides,
+        "morph_names_by_slide": morph_names_by_slide,
+        "jump_links": jump_links,
+        "transparent_jump_links": transparent_jump_links,
+    }
+
+
 def audit_pptx(pptx_path: Path, spec_path: Path = None, provenance_path: Path = None, compare_pptx: Path = None, brief_path: Path = None, compare_dir: Path = None):
     errors = []
     warnings = []
@@ -185,6 +326,24 @@ def audit_pptx(pptx_path: Path, spec_path: Path = None, provenance_path: Path = 
     h_in = emu_to_in(prs.slide_height)
     expected_w = TOKENS["meta"]["slideWidthIn"]
     expected_h = TOKENS["meta"]["slideHeightIn"]
+
+    # Zero-Repair OOXML structural check (unique cNvPr, valid spid, valid rels, hidden slides, Morph, jump links)
+    zr = check_ooxml_zero_repair(pptx_path)
+    hidden_set = set(zr["hidden_slides"])
+    if zr["dup_cnvpr"] or zr["dangling_spids"] or zr["broken_rels"]:
+        if zr["dup_cnvpr"]:
+            errors.append(f"Duplicate p:cNvPr/@id found: {', '.join(zr['dup_cnvpr'][:5])}")
+        if zr["dangling_spids"]:
+            errors.append(f"Dangling <p:timing> spid found: {', '.join(zr['dangling_spids'][:5])}")
+        if zr["broken_rels"]:
+            errors.append(f"Broken slide relationship target(s): {', '.join(zr['broken_rels'][:5])}")
+        record(
+            "Zero-repair OOXML integrity (cNvPr/spid/rels)",
+            "FAIL",
+            f"dup={len(zr['dup_cnvpr'])}, spid={len(zr['dangling_spids'])}, rels={len(zr['broken_rels'])}",
+        )
+    else:
+        record("Zero-repair OOXML integrity (cNvPr/spid/rels)", "PASS", "0 dup cNvPr, 0 dangling spids, 0 broken rels")
 
     if abs(w_in - expected_w) > 0.02 or abs(h_in - expected_h) > 0.02:
         errors.append(f"Slide dimensions {w_in:.3f}x{h_in:.3f} in != expected {expected_w}x{expected_h} in")
@@ -392,6 +551,12 @@ def audit_pptx(pptx_path: Path, spec_path: Path = None, provenance_path: Path = 
                 if boxes_overlap(box_a, box_b, tol=0.05):
                     errors.append(f"Slide {s_idx}: text-box overlap between '{lbl_a}' and '{lbl_b}'")
                     overlap_errs += 1
+        # Check text boxes against any 3D / mc:AlternateContent objects on the same slide
+        for alt_lbl, alt_box in zr["alt_boxes_by_slide"].get(s_idx, []):
+            for lbl_a, box_a in text_boxes:
+                if boxes_overlap(box_a, alt_box, tol=0.05):
+                    errors.append(f"Slide {s_idx}: text-box '{lbl_a}' overlaps {alt_lbl}")
+                    overlap_errs += 1
 
         joined = "\n".join(slide_all_text)
         for pat in FORBIDDEN_PLACEHOLDERS:
@@ -412,11 +577,12 @@ def audit_pptx(pptx_path: Path, spec_path: Path = None, provenance_path: Path = 
             if ext_dir.exists() and any(ext_dir.glob("*.png")):
                 warnings.append(f"Slide {s_idx}: 'Image à insérer' placeholder remains while extracted real photos exist in {ext_dir.name}/")
 
-        for txt_item in slide_all_text:
-            if FORBIDDEN_SOURCES_SLIDE_RE.match(txt_item.strip()):
-                errors.append(f"Slide {s_idx}: forbidden dedicated Sources/Traçabilité slide ('{txt_item.strip()}') — keep provenance in provenance.json and speaker notes")
-                sources_slide_errs += 1
-                break
+        if s_idx not in hidden_set:
+            for txt_item in slide_all_text:
+                if FORBIDDEN_SOURCES_SLIDE_RE.match(txt_item.strip()):
+                    errors.append(f"Slide {s_idx}: forbidden dedicated Sources/Traçabilité slide ('{txt_item.strip()}') — keep provenance in provenance.json and speaker notes")
+                    sources_slide_errs += 1
+                    break
 
         # Non-brittle slide balance & prose density checks (skip Slide 1 cover)
         if s_idx > 1:
@@ -481,10 +647,66 @@ def audit_pptx(pptx_path: Path, spec_path: Path = None, provenance_path: Path = 
     record("Slide visual balance (occupancy)", balance_status, f"{len(balance_warnings)} warning(s), {len(severe_void_slides)} severe void(s)")
     record("Explanatory prose density (~25-45w target)", "PASS", f"{len(prose_warnings)} advisory warning(s)")
 
-    num_errs = sum(1 for s_idx, cur, tot in seen_slide_nums if cur != s_idx or tot != len(slides))
+    visible_total = len(slides) - len(hidden_set)
+    visible_pos = {}
+    v_counter = 0
+    for idx_v in range(1, len(slides) + 1):
+        if idx_v not in hidden_set:
+            v_counter += 1
+            visible_pos[idx_v] = v_counter
+    num_errs = sum(
+        1 for s_idx, cur, tot in seen_slide_nums
+        if s_idx not in hidden_set and (cur != visible_pos.get(s_idx) or tot != visible_total)
+    )
     if num_errs:
         errors.append(f"Footer numbering mismatch on {num_errs} slide(s)")
-    record("Sequential footer numbering", "PASS" if num_errs == 0 else "FAIL", f"{len(seen_slide_nums)} numbered slides")
+    record("Sequential footer numbering", "PASS" if num_errs == 0 else "FAIL", f"{len(seen_slide_nums)} numbered visible slides")
+
+    # Hidden Q&A Annexes (show='0') & solid-fill slide-jump verification
+    spec_hidden_slides = []
+    spec_morph_slides = []
+    if spec_path and spec_path.exists():
+        _sp = json.loads(spec_path.read_text(encoding="utf-8"))
+        for i_s, sl_s in enumerate(_sp.get("slides", []), 1):
+            if sl_s.get("hidden"):
+                spec_hidden_slides.append(i_s)
+            if sl_s.get("transition") == "morph":
+                spec_morph_slides.append(i_s)
+
+    if spec_hidden_slides or zr["hidden_slides"] or zr["jump_links"]:
+        missing_hidden = [s for s in spec_hidden_slides if s not in hidden_set]
+        if missing_hidden:
+            errors.append(f"Hidden annex slide(s) missing show='0' in OOXML: {missing_hidden}")
+            record("Hidden Q&A annexes & jump buttons", "FAIL", f"Missing show='0' on {missing_hidden}")
+        elif zr["transparent_jump_links"]:
+            errors.append(f"Non-solid-fill slide jump button(s): {zr['transparent_jump_links']}")
+            record("Hidden Q&A annexes & jump buttons", "FAIL", f"Transparent jump buttons: {zr['transparent_jump_links']}")
+        else:
+            record(
+                "Hidden Q&A annexes & jump buttons",
+                "PASS",
+                f"{len(zr['hidden_slides'])} hidden show='0', {len(zr['jump_links'])} solid-fill jump link(s)",
+            )
+    else:
+        record("Hidden Q&A annexes & jump buttons", "NOT TESTED", "No hidden annexes declared")
+
+    # Native Morph (!!name) verification when declared in deck.json
+    if spec_morph_slides:
+        unpaired = []
+        for ms in spec_morph_slides:
+            prev_names = zr["morph_names_by_slide"].get(ms - 1, set())
+            cur_names = zr["morph_names_by_slide"].get(ms, set())
+            if not (prev_names & cur_names):
+                unpaired.append(f"S{ms-1}->S{ms}")
+        if unpaired:
+            errors.append(f"Morph transition declared without matching !! object pair on: {', '.join(unpaired)}")
+            record("Native Morph (!!name) transitions", "FAIL", f"Unpaired: {', '.join(unpaired)}")
+        elif all(ms in zr["morph_xml_slides"] for ms in spec_morph_slides):
+            record("Native Morph (!!name) transitions", "PASS", f"{len(spec_morph_slides)} verified Morph XML slide(s) with !! pairs")
+        else:
+            record("Native Morph (!!name) transitions", "BLOCKED", "PowerPoint COM did not emit Morph XML (fell back to Fade)")
+    else:
+        record("Native Morph (!!name) transitions", "NOT TESTED", "No Morph transitions declared")
 
     # Animations & manual click-only verification
     anim = check_ooxml_animations(pptx_path)

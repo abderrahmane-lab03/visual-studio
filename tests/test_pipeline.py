@@ -109,6 +109,62 @@ class VisualStudioPipelineTests(unittest.TestCase):
         statuses2 = {m["check"]: m["status"] for m in data2["matrix"]}
         self.assertEqual(statuses2["Project design brief fidelity"], "PASS")
         self.assertEqual(statuses2["Layout-similarity & anti-clone audit"], "PASS")
+        self.assertEqual(statuses2["Zero-repair OOXML integrity (cNvPr/spid/rels)"], "PASS")
+        self.assertEqual(statuses2["Hidden Q&A annexes & jump buttons"], "PASS")
+        self.assertIn(statuses2["Native Morph (!!name) transitions"], ("PASS", "BLOCKED"))
+
+    def test_zero_repair_detects_dup_cnvpr_and_dangling_spid(self):
+        import zipfile
+        src = DEMO_DIR / "NREL-5MW-DFIG-Demo.pptx"
+        with tempfile.TemporaryDirectory() as tmp:
+            mutated = Path(tmp) / "broken.pptx"
+            with zipfile.ZipFile(src, "r") as zin, zipfile.ZipFile(mutated, "w", zipfile.ZIP_DEFLATED) as zout:
+                for name in zin.namelist():
+                    data = zin.read(name)
+                    if name == "ppt/slides/slide3.xml":
+                        root = etree.fromstring(data)
+                        ns = {"p": "http://schemas.openxmlformats.org/presentationml/2006/main"}
+                        cnvprs = root.xpath(".//p:cNvPr[@id]", namespaces=ns)
+                        if len(cnvprs) >= 2:
+                            cnvprs[1].set("id", cnvprs[0].get("id"))  # Inject duplicate cNvPr id
+                        sptgts = root.xpath(".//p:timing//p:spTgt[@spid]", namespaces=ns)
+                        if sptgts:
+                            sptgts[0].set("spid", "999999")  # Inject dangling timing spid
+                        data = etree.tostring(root, xml_declaration=True, encoding="UTF-8", standalone=True)
+                    zout.writestr(name, data)
+
+            res = subprocess.run(
+                ["python", str(SCRIPTS / "audit-pptx.py"), str(mutated), "--json"],
+                capture_output=True, text=True
+            )
+            self.assertEqual(res.returncode, 1)
+            report = json.loads(res.stdout)
+            statuses = {m["check"]: m["status"] for m in report["matrix"]}
+            self.assertEqual(statuses["Zero-repair OOXML integrity (cNvPr/spid/rels)"], "FAIL")
+            joined_err = " ".join(report["errors"])
+            self.assertIn("Duplicate p:cNvPr/@id", joined_err)
+            self.assertIn("Dangling <p:timing> spid", joined_err)
+
+    def test_generate_sim_gif_light_canvas_and_size(self):
+        from PIL import Image
+        with tempfile.TemporaryDirectory() as tmp:
+            res = subprocess.run(
+                [
+                    "python", str(SCRIPTS / "generate-sim-gif.py"),
+                    "--mode", "cp_pitch_sweep",
+                    "--out", tmp,
+                    "--brief", str(DEMO_DIR / "project-design-brief.json"),
+                ],
+                capture_output=True, text=True, check=True
+            )
+            gif_path = Path(tmp) / "nrel_cp_pitch_sweep.gif"
+            self.assertTrue(gif_path.exists())
+            self.assertLessEqual(gif_path.stat().st_size, int(2.5 * 1024 * 1024))
+            with Image.open(gif_path) as img:
+                self.assertGreaterEqual(getattr(img, "n_frames", 1), 20)
+                rgb = img.convert("RGB").getpixel((5, 5))
+                lum = (0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2]) / 255.0
+                self.assertGreaterEqual(lum, 0.85, f"GIF canvas luminance {lum:.2f} < 0.85")
 
 
 if __name__ == "__main__":

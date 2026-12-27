@@ -1,6 +1,6 @@
-# Visual Studio (`visual-studio`) — Production Engineering Presentation System (v4.0)
+# Visual Studio (`visual-studio`) — Production Engineering Presentation System (v4.1)
 
-**Visual Studio** is a production-grade Google Antigravity & VS Code Agent skill for Windows that transforms engineering reports, technical PDFs, CAD/FEA/Simulink outputs, scientific datasets, and calculations into polished, **editable 16:9 PowerPoint (`.pptx`)** presentations with domain-tailored light visual identity, storytelling rhythm choreography (`rhythm_map` + `[CLIC N]` cues), 9-domain vector diagrams, scientific verification, adaptive modes, manual click-only native `ByCategory` chart animations, and strict automated QA.
+**Visual Studio** is a production-grade Google Antigravity & VS Code Agent skill for Windows that transforms engineering reports, technical PDFs, CAD/FEA/Simulink outputs, scientific datasets, and calculations into polished, **editable 16:9 PowerPoint (`.pptx`)** presentations with domain-tailored light visual identity, storytelling rhythm choreography (`rhythm_map` + `[CLIC N]` cues), zero-repair OOXML validation, native PowerPoint COM Morph (`!!name`) transitions, zero-codec looping scientific GIFs, hidden jury Q&A annexes (`show="0"` + solid-fill jump buttons), 9-domain vector diagrams, scientific verification, and manual click-only `ByCategory` chart animations.
 
 ---
 
@@ -42,9 +42,10 @@ node scripts/plan-deck.mjs --project-id my-study --title "My Engineering Study" 
 # 2. Generate project-isolated engineering vector SVG diagrams (never overwriting shared assets/diagrams)
 python scripts/generate-diagrams.py --all --out examples/my-study/diagrams --brief examples/my-study/project-design-brief.json
 
-# 3. Render equations & publication-grade Matplotlib figures matched to the brief
+# 3. Render equations, publication-grade Matplotlib figures & optional zero-codec looping scientific GIFs
 python scripts/render-equations.py --spec examples/my-study/equations.json --out examples/my-study/equations --brief examples/my-study/project-design-brief.json
 python scripts/generate-figures.py --out examples/my-study/figures --brief examples/my-study/project-design-brief.json
+python scripts/generate-sim-gif.py --mode cp_pitch_sweep --out examples/my-study/assets/gifs --brief examples/my-study/project-design-brief.json
 
 # 4. Run independent scientific recalculation & provenance verification
 python scripts/verify-science.py --project examples/my-study
@@ -73,3 +74,8 @@ powershell -ExecutionPolicy Bypass -File scripts/render-preview.ps1 -PptxPath ex
   > *"/visual-studio Build a `design-review` `.pptx` from our CAD/FEA files and MoS tables, reserving `imageSlot` boxes for high-res SolidWorks captures, with full anti-generic and layout-similarity QA."*
 - **Industrial Energy Audit (`industrial-energy-audit`):**
   > *"/visual-studio Create an `industrial-energy-audit` `.pptx` from `pump-data.csv` with Matplotlib H(Q) loss curves, ROI comparison, and automated verification."*
+
+---
+
+## 4. Attribution
+The v4.1 Zero-Repair OOXML validator, native `!!` Morph transition workflow, zero-codec looping scientific GIF pipeline, and hidden `show="0"` jury Q&A annex / solid-fill jump-button patterns were inspired by the MIT-licensed [`yassirHam/powerpoint-skill`](https://github.com/yassirHam/powerpoint-skill) project and natively engineered for Visual Studio's light-canvas scientific workflow.

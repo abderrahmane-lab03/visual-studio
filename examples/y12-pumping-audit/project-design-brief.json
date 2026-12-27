@@ -70,13 +70,19 @@
     },
     {
       "slide": 7,
-      "role": "synthesis",
+      "role": "tension",
       "density": "balanced-diagram",
       "composition": "custom:industrialClosing"
+    },
+    {
+      "slide": 8,
+      "role": "synthesis",
+      "density": "balanced-diagram",
+      "composition": "custom:annexSimilitudeGif"
     }
   ],
   "layout_strategy": {
-    "slide_count": 7,
+    "slide_count": 8,
     "unique_compositions": [
       "custom:industrialCover",
       "custom:baselineFlow",
@@ -84,9 +90,10 @@
       "custom:beforeAfterContrast",
       "custom:savingsClimax",
       "custom:fieldValidation",
-      "custom:industrialClosing"
+      "custom:industrialClosing",
+      "custom:annexSimilitudeGif"
     ],
-    "custom_slide_count": 7,
+    "custom_slide_count": 8,
     "consecutive_pattern_repeats": [],
     "max_consecutive_analytical_dense": 1,
     "no_layout_inheritance": true

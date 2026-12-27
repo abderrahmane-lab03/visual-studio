@@ -116,6 +116,7 @@
       "surface": "light",
       "title": "Comparaison directe : Baseline 4 pôles contre solution retenue 6 pôles",
       "footerSource": "Campagne de mesures sur site Y-12 · Tarif électrique 0,054 $/kWh",
+      "morphAnchor": { "morphId": "!!y12_accent_rail", "x": 6.85, "y": 6.72, "w": 5.85, "h": 0.08, "fill": "059669" },
       "notes": "Comparaison visuelle à fort contraste entre l'état initial surdimensionné (à gauche, fond sombre) et la configuration optimisée 6 pôles (à droite, fond clair). Chaque indicateur clé — puissance, HMT, vitesse et facture annuelle — diminue massivement sans compromettre la fiabilité.",
       "props": {
         "left": {
@@ -147,8 +148,10 @@
       "pattern": "custom",
       "renderer": "savingsClimax",
       "surface": "light",
+      "transition": "morph",
       "title": "Réduction mesurée de 60 % de la puissance électrique",
       "footerSource": "Résultats vérifiés sur site après conversion 6 pôles (CAPEX 12 000 $)",
+      "morphAnchor": { "morphId": "!!y12_accent_rail", "x": 3.75, "y": 6.72, "w": 5.85, "h": 0.08, "fill": "059669" },
       "notes": "Diapositive d'impact central sur fond sombre : un seul chiffre dominant (−60 %) appuyé par les trois indicateurs économiques et énergétiques vérifiés sur site (806 MWh/an économisés, 43 499 $/an de gain sur facture et un temps de retour sur investissement d'environ 3 mois pour 12 000 $ investis).",
       "props": {
         "eyebrow": "Impact énergétique & financier validé sur site",
@@ -188,6 +191,9 @@
       "kicker": "Conclusion & enseignements",
       "title": "Une intervention simple résout simultanément quatre enjeux industriels",
       "footerSource": "Audit énergétique Y-12 · Retour d'expérience ingénierie",
+      "jumpButtons": [
+        { "label": "Annexe : Similitude →", "targetId": "annex-similitude", "x": 10.45, "y": 0.36, "w": 2.28, "h": 0.34, "tone": "teal" }
+      ],
       "notes": "Conclusion structurée en quatre colonnes éditoriales sur fond sombre (zéro carte répétitive) résumant les quatre bénéfices simultanés : énergétique (−60 %), économique (ROI ~3 mois), mécanique (arrêt des ruptures de garnitures mécaniques) et HSE (suppression du bruit excessif et retrait de l'obligation d'EPI auditif).",
       "props": {
         "columns": [
@@ -221,6 +227,46 @@
           "title": "Enseignement réplicable sur les réseaux de pompage industriels",
           "detail": "Avant d'investir dans un variateur de fréquence (VFD), vérifier si un simple changement de polarité moteur (4 → 6 pôles) ou un rognage de roue suffit pour les boucles à débit constant."
         }
+      }
+    },
+    {
+      "id": "y08-annex-similitude",
+      "annexId": "annex-similitude",
+      "hidden": true,
+      "pattern": "custom",
+      "renderer": "annexSimilitudeGif",
+      "surface": "light",
+      "kicker": "Annexe Q&A · Lois de similitude hydraulique",
+      "title": "Animation analytique du passage 4 pôles → 6 pôles à débit constant",
+      "footerSource": "Lois de similitude (H ∝ N², P ∝ N³) · Boucle analytique GIF sans codec",
+      "jumpButtons": [
+        { "label": "← Retour conclusion", "targetId": "y07-closing", "x": 10.55, "y": 0.36, "w": 2.18, "h": 0.34, "tone": "primary", "solidAccent": true }
+      ],
+      "notes": "Diapositive d'annexe masquée (show='0') accessible uniquement sur clic durant les questions du jury : illustre en boucle continue le glissement de la courbe pompe H(Q) de 1 785 tr/min à 1 190 tr/min et la disparition progressive des 227 ft de perte par laminage.",
+      "props": {
+        "visualPath": "assets/gifs/y12_pump_affinity_shift.gif",
+        "leadStat": {
+          "value": "N₂ / N₁ = 2/3",
+          "label": "soit H₂/H₁ = 4/9 et P₂/P₁ ≈ 0,40 avec gain rendement",
+          "tone": "teal"
+        },
+        "points": [
+          {
+            "title": "Glissement continu sans codec",
+            "detail": "Animation GIF analytique (14 fps) compatible nativement dans PowerPoint.",
+            "tone": "primary"
+          },
+          {
+            "title": "Point réseau inchangé",
+            "detail": "Le débit 1 200 gpm (140 ft utiles) reste assuré pendant toute la transition.",
+            "tone": "positive"
+          },
+          {
+            "title": "Navigation bidirectionnelle",
+            "detail": "Diapositive masquée hors flux principal : cliquez sur « Retour conclusion ».",
+            "tone": "caution"
+          }
+        ]
       }
     }
   ]

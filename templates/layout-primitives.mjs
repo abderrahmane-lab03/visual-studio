@@ -863,6 +863,47 @@ export function compactDataStrip(slide, data, ctx, opts = {}) {
   }
 }
 
+/**
+ * 9. Solid-Fill Bidirectional Slide Jump Button (for Hidden Jury Q&A Annexes)
+ * Uses a solid fill (never transparent text-only box) so clicks always register in PowerPoint Slideshow.
+ */
+export function addJumpButton(slide, btn, tokens, ctx = {}) {
+  const { colors, typography } = tokens;
+  const pal = resolveTone(btn.tone || 'primary', colors);
+  const targetSlide =
+    btn.targetSlide ||
+    (btn.targetId && ctx.slideIdMap ? ctx.slideIdMap[btn.targetId] : null);
+  if (!targetSlide) {
+    throw new Error(`addJumpButton("${btn.label}"): unresolved target slide (${btn.targetId || btn.targetSlide})`);
+  }
+  const x = btn.x ?? 10.65;
+  const y = btn.y ?? 0.36;
+  const w = btn.w ?? 2.08;
+  const h = btn.h ?? 0.34;
+  const fillHex = btn.solidAccent ? pal.fg : pal.bg;
+  const txtHex = btn.solidAccent ? 'FFFFFF' : pal.fg;
+
+  slide.addText(btn.label || 'Annexe Q&A →', {
+    shape: 'roundRect',
+    x,
+    y,
+    w,
+    h,
+    rectRadius: 0.45,
+    fill: { color: fillHex },
+    line: { color: pal.border, pt: 0.75 },
+    fontFace: typography.fontFamily,
+    fontSize: 9.5,
+    bold: true,
+    color: txtHex,
+    align: 'center',
+    valign: 'middle',
+    margin: 0,
+    hyperlink: { slide: targetSlide },
+    ...(btn.morphId ? { objectName: btn.morphId } : {}),
+  });
+}
+
 export const PRIMITIVES = {
   colSpan,
   fullBleedHero,
@@ -873,4 +914,5 @@ export const PRIMITIVES = {
   horizontalFlow,
   contrastBand,
   compactDataStrip,
+  addJumpButton,
 };

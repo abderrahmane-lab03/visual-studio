@@ -17,15 +17,18 @@ export function resolveTone(tone, colors) {
   return map[tone] || map.primary;
 }
 
-export function getPngDimensions(filePath) {
+export function getImageDimensions(filePath) {
   const buf = fs.readFileSync(filePath);
-  if (buf.length < 24 || buf.toString('ascii', 1, 4) !== 'PNG') {
-    return null;
+  if (buf.length >= 24 && buf.toString('ascii', 1, 4) === 'PNG') {
+    return { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20) };
   }
-  const width = buf.readUInt32BE(16);
-  const height = buf.readUInt32BE(20);
-  return { width, height };
+  if (buf.length >= 10 && (buf.toString('ascii', 0, 6) === 'GIF89a' || buf.toString('ascii', 0, 6) === 'GIF87a')) {
+    return { width: buf.readUInt16LE(6), height: buf.readUInt16LE(8) };
+  }
+  return null;
 }
+
+export const getPngDimensions = getImageDimensions;
 
 export function resolveAssetPath(relPath, baseDir) {
   if (!relPath) return null;
@@ -36,7 +39,7 @@ export function resolveAssetPath(relPath, baseDir) {
 /**
  * Places an image centered inside box (x, y, w, h) while preserving its exact native aspect ratio.
  */
-export function addImageFit(slide, relPath, box, baseDir) {
+export function addImageFit(slide, relPath, box, baseDir, opts = {}) {
   const fullPath = resolveAssetPath(relPath, baseDir);
   if (!fullPath || !fs.existsSync(fullPath)) {
     throw new Error(`Missing image asset: ${relPath} (resolved: ${fullPath})`);
@@ -45,7 +48,7 @@ export function addImageFit(slide, relPath, box, baseDir) {
   let drawY = box.y;
   let drawW = box.w;
   let drawH = box.h;
-  const dims = getPngDimensions(fullPath);
+  const dims = getImageDimensions(fullPath);
   if (dims && dims.width > 0 && dims.height > 0) {
     const imgRatio = dims.width / dims.height;
     const boxRatio = box.w / box.h;
@@ -59,13 +62,17 @@ export function addImageFit(slide, relPath, box, baseDir) {
       drawX = box.x + (box.w - drawW) / 2;
     }
   }
-  slide.addImage({
+  const imgOpts = {
     path: fullPath,
     x: Number(drawX.toFixed(3)),
     y: Number(drawY.toFixed(3)),
     w: Number(drawW.toFixed(3)),
     h: Number(drawH.toFixed(3)),
-  });
+  };
+  if (opts.objectName) {
+    imgOpts.objectName = opts.objectName;
+  }
+  slide.addImage(imgOpts);
 }
 
 /**
@@ -198,10 +205,14 @@ export function addChrome(slide, data, ctx, opts = {}) {
       });
     }
 
-    slide.addText(`${padNum(slideIndex)} / ${padNum(totalSlides)}`, {
-      x: grid.marginX + grid.contentWidth - 1.0,
+    const isHidden = Boolean(data.hidden);
+    const numLabel = isHidden
+      ? 'Annexe Q&A'
+      : `${padNum(ctx.visibleSlideIndex || slideIndex)} / ${padNum(ctx.visibleTotalSlides || totalSlides)}`;
+    slide.addText(numLabel, {
+      x: grid.marginX + grid.contentWidth - 1.25,
       y: grid.footerZone.y,
-      w: 1.0,
+      w: 1.25,
       h: grid.footerZone.h,
       fontFace: typography.fontFamily,
       fontSize: typography.sizesPt.footer,

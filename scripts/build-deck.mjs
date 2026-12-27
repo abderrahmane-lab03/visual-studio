@@ -108,9 +108,17 @@ export async function buildDeck(specPath, outputPath, explicitBriefPath = null) 
   pptx.company = spec.meta.institution || '';
 
   const totalSlides = spec.slides.length;
+  const visibleTotalSlides = spec.slides.filter((s) => !s.hidden).length;
+  const slideIdMap = {};
+  spec.slides.forEach((s, i) => {
+    if (s.id) slideIdMap[s.id] = i + 1;
+    if (s.annexId) slideIdMap[s.annexId] = i + 1;
+  });
 
+  let visibleIdx = 0;
   for (let idx = 0; idx < totalSlides; idx++) {
     const slideData = spec.slides[idx];
+    if (!slideData.hidden) visibleIdx += 1;
     const slideTokens = resolveSlideTokens(baseTokens, theme, brief, slideData);
     const slide = pptx.addSlide();
     const ctx = {
@@ -121,6 +129,9 @@ export async function buildDeck(specPath, outputPath, explicitBriefPath = null) 
       baseDir,
       slideIndex: idx + 1,
       totalSlides,
+      visibleSlideIndex: slideData.hidden ? null : visibleIdx,
+      visibleTotalSlides,
+      slideIdMap,
       meta: spec.meta,
     };
 
@@ -139,6 +150,29 @@ export async function buildDeck(specPath, outputPath, explicitBriefPath = null) 
         throw new Error(`Slide ${idx + 1} (${slideData.id}): unknown pattern "${slideData.pattern}"`);
       }
       renderer(slide, slideData, ctx);
+    }
+
+    // Optional persistent !! Morph anchor shape (paired by objectName across consecutive Morph slides)
+    if (slideData.morphAnchor) {
+      const ma = slideData.morphAnchor;
+      const fillHex = stripHash(ma.fill || slideTokens.colors.accentPrimary);
+      slide.addShape(ma.shape || 'roundRect', {
+        x: ma.x,
+        y: ma.y,
+        w: ma.w,
+        h: ma.h,
+        rectRadius: ma.rectRadius ?? 0.45,
+        fill: { color: fillHex },
+        line: { color: fillHex, pt: 0 },
+        objectName: ma.morphId,
+      });
+    }
+
+    // Optional bidirectional solid-fill jump buttons (e.g. Conclusion <-> Hidden Q&A Annex)
+    if (Array.isArray(slideData.jumpButtons)) {
+      for (const btn of slideData.jumpButtons) {
+        PRIMITIVES.addJumpButton(slide, btn, slideTokens, ctx);
+      }
     }
 
     if (slideData.notes) {

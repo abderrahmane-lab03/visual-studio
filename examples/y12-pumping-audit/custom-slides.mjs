@@ -77,3 +77,14 @@ export function industrialClosing(slide, data, ctx) {
     bottomBanner: data.props?.bottomBanner,
   });
 }
+
+export function annexSimilitudeGif(slide, data, ctx) {
+  const p = data.props || {};
+  ctx.primitives.asymmetricSplit(slide, data, ctx, {
+    ratio: 0.64,
+    visualSide: 'left',
+    visualPath: p.visualPath,
+    leadStat: p.leadStat,
+    points: p.points,
+  });
+}

@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   Visual Studio (v3.0) — Smart Restrained PowerPoint Animation Engine (Manual Click Only)
 .DESCRIPTION
@@ -14,7 +14,9 @@ param(
   [Parameter(Mandatory = $true)]
   [string]$PptxPath,
 
+  [string]$DeckPath = "",
   [double]$TransitionSec = 0.45,
+  [double]$MorphSec = 0.80,
   [double]$EffectSec = 0.35
 )
 
@@ -22,12 +24,24 @@ param(
 $ErrorActionPreference = "Stop"
 
 $absPptx = (Resolve-Path -LiteralPath $PptxPath).Path
+if (-not $DeckPath) {
+  $candidateDeck = Join-Path (Split-Path -Parent $absPptx) "deck.json"
+  if (Test-Path -LiteralPath $candidateDeck) { $DeckPath = $candidateDeck }
+}
+$deckSlides = @()
+if ($DeckPath -and (Test-Path -LiteralPath $DeckPath)) {
+  $deckObj = Get-Content -LiteralPath $DeckPath -Raw -Encoding UTF8 | ConvertFrom-Json
+  if ($deckObj.slides) { $deckSlides = @($deckObj.slides) }
+}
+
 $pptExe = (Get-ItemProperty "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\powerpnt.exe" -ErrorAction SilentlyContinue).'(default)'
 if (-not ($pptExe -and (Test-Path $pptExe))) {
   throw "Microsoft PowerPoint is required for native COM animation injection."
 }
 
 $ppEffectFadeSmoothly = 3849
+$ppEffectPushLeft = 3844
+$ppEffectMorphByObject = 3954
 $msoAnimEffectFade = 10
 $msoAnimEffectWipe = 22
 $msoAnimDirectionUp = 1
@@ -40,6 +54,8 @@ $ppt = $null
 $pres = $null
 $animatedSlides = 0
 $totalClicks = 0
+$morphApplied = 0
+$hiddenApplied = 0
 
 try {
   $ppt = New-Object -ComObject PowerPoint.Application
@@ -48,13 +64,34 @@ try {
   $slideCount = $pres.Slides.Count
   for ($sIdx = 1; $sIdx -le $slideCount; $sIdx++) {
     $slide = $pres.Slides.Item($sIdx)
+    $metaSlide = if ($sIdx -le $deckSlides.Count) { $deckSlides[$sIdx - 1] } else { $null }
+    $reqTrans = if ($metaSlide -and $metaSlide.transition) { [string]$metaSlide.transition } else { "fade" }
+    $isHidden = if ($metaSlide -and $metaSlide.hidden -eq $true) { $true } else { $false }
 
     # Manual-only slide advancement (ZERO auto-advance timers)
     $slide.SlideShowTransition.AdvanceOnClick = $true
     $slide.SlideShowTransition.AdvanceOnTime = $false
+    $slide.SlideShowTransition.Hidden = if ($isHidden) { -1 } else { 0 }
+    if ($isHidden) { $hiddenApplied++ }
+
     if ($sIdx -gt 1) {
-      $slide.SlideShowTransition.EntryEffect = $ppEffectFadeSmoothly
-      $slide.SlideShowTransition.Duration = [single]$TransitionSec
+      if ($reqTrans -eq "morph") {
+        try {
+          $slide.SlideShowTransition.EntryEffect = $ppEffectMorphByObject
+          $slide.SlideShowTransition.Duration = [single]$MorphSec
+          $morphApplied++
+        } catch {
+          Write-Output ("Slide {0:D2}: Morph COM not supported, falling back to Fade" -f $sIdx)
+          $slide.SlideShowTransition.EntryEffect = $ppEffectFadeSmoothly
+          $slide.SlideShowTransition.Duration = [single]$TransitionSec
+        }
+      } elseif ($reqTrans -eq "push-left") {
+        $slide.SlideShowTransition.EntryEffect = $ppEffectPushLeft
+        $slide.SlideShowTransition.Duration = [single]$TransitionSec
+      } else {
+        $slide.SlideShowTransition.EntryEffect = $ppEffectFadeSmoothly
+        $slide.SlideShowTransition.Duration = [single]$TransitionSec
+      }
     }
 
     # Clear existing animations for idempotency
@@ -63,9 +100,10 @@ try {
       $seq.Item(1).Delete()
     }
 
-    # Never animate Slide 1 (Cover) or Slide 2 (Plan/Overview) -- show cleanly immediately
-    if ($sIdx -le 2) {
-      Write-Output ("Slide {0:D2}: 0 clicks (clean immediate display)" -f $sIdx)
+    # Never animate Slide 1 (Cover), Slide 2 (Plan/Overview), or Hidden Q&A Annexes -- show cleanly immediately
+    if ($sIdx -le 2 -or $isHidden) {
+      $tag = if ($isHidden) { "hidden Q&A annex (show=0)" } else { "clean immediate display" }
+      Write-Output ("Slide {0:D2}: 0 clicks ({1})" -f $sIdx, $tag)
       continue
     }
 
@@ -127,7 +165,7 @@ try {
   }
 
   $pres.Save()
-  Write-Output "Saved smart restrained PowerPoint animations ($animatedSlides animated slides, $totalClicks base beats) -> $absPptx"
+  Write-Output "Saved smart restrained PowerPoint animations ($animatedSlides animated slides, $totalClicks base beats, $morphApplied morph, $hiddenApplied hidden) -> $absPptx"
 }
 finally {
   if ($pres) { $pres.Close(); [System.Runtime.InteropServices.Marshal]::ReleaseComObject($pres) | Out-Null }
