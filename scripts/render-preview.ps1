@@ -1,6 +1,6 @@
-﻿<#
+<#
 .SYNOPSIS
-  Visual Studio (v5.0) — Windows PPTX -> PDF -> Per-Slide PNGs + Contact Sheet Renderer
+  Visual Studio (v5.0) - Windows PPTX -> PDF -> Per-Slide PNGs + Contact Sheet Renderer
 .DESCRIPTION
   Uses Microsoft PowerPoint COM automation when installed (100% native Windows fidelity),
   falling back to LibreOffice (soffice) + PyMuPDF if PowerPoint is unavailable.

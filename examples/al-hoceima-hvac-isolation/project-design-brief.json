@@ -1,0 +1,80 @@
+{
+  "project_id": "al-hoceima-hvac-isolation",
+  "project_title": "Dimensionnement CVC et simulation énergétique d'une chambre d'isolement à pression négative — Al Hoceïma",
+  "engineering_domain": "hvac",
+  "presentation_mode": "academic-defense",
+  "theme_archetype": "studio-light",
+  "pacing_rhythm": "light-tonal-editorial",
+  "audience": "Jury de soutenance académique (ENSA Al Hoceïma — Génie Énergétique)",
+  "visual_direction": "Studio clair hospitalier (v5.0) : fond blanc/perle (#FFFFFF / #F4F6F9), bleu clinique (#0B5CAD) pour l'air neuf et l'eau glacée, turquoise (#0D9488) pour le confinement sas, corail (#DC2626) pour l'extraction BIBO et le post-chauffage ; 5 GIFs physiques & psychrométriques intégrés, Dual-Donut comparatif, plan connecté et conclusion aérée.",
+  "color_palette": {
+    "primary": "#0B5CAD",
+    "secondary": "#0D9488",
+    "positive": "#15803D",
+    "alert": "#DC2626",
+    "caution": "#C2410C"
+  },
+  "typography": {
+    "primary": "Segoe UI",
+    "fallbacks": ["Aptos", "Segoe UI", "Inter", "Calibri"],
+    "math": "Cambria Math",
+    "case_policy": "Grammatical sentence case (no arbitrary ALL CAPS)"
+  },
+  "preferred_visuals": [
+    "Living 3D physical cutaway GIFs (coastal climate, Z01 thermal envelope, 3-stream HVAC negative pressure)",
+    "Dual-Donut proportional load split (70 % summer vs 96 % winter outdoor air)",
+    "Animated Magnus-Tetens psychrometric cycle GIFs (summer 50 % RH & winter 45 % RH)",
+    "Native PowerPoint bar charts (ByCategory animation) + Matplotlib monthly profile"
+  ],
+  "rhythm_map": [
+    { "id": "s01-title", "role": "hook", "density": "visual-hero" },
+    { "id": "s02-plan", "role": "hook", "density": "balanced-diagram" },
+    { "id": "s03-context", "role": "tension", "density": "visual-hero" },
+    { "id": "s04-envelope", "role": "mechanism", "density": "balanced-diagram" },
+    { "id": "s05-architecture", "role": "mechanism", "density": "visual-hero" },
+    { "id": "s06-comparison", "role": "tension", "density": "analytical-dense" },
+    { "id": "s07-dual-donut", "role": "evidence", "density": "visual-hero" },
+    { "id": "s08-psycho-summer", "role": "mechanism", "density": "balanced-diagram" },
+    { "id": "s09-psycho-winter", "role": "mechanism", "density": "balanced-diagram" },
+    { "id": "s10-annual-energy", "role": "climax", "density": "analytical-dense" },
+    { "id": "s11-conclusion", "role": "synthesis", "density": "balanced-diagram" },
+    { "id": "s12-thank-you", "role": "synthesis", "density": "visual-hero" },
+    { "id": "a01-hourly-july", "role": "evidence", "density": "analytical-dense" },
+    { "id": "a02-unmet-temp", "role": "evidence", "density": "balanced-diagram" },
+    { "id": "a03-psychro-solver", "role": "evidence", "density": "balanced-diagram" }
+  ],
+  "layout_strategy": {
+    "slide_count": 15,
+    "visible_slide_count": 11,
+    "unique_compositions": [
+      "01-title",
+      "17-plan",
+      "custom:contextClimate3dGif",
+      "custom:envelope3dGif",
+      "custom:hvacCutaway3dGif",
+      "custom:variantComparisonChart",
+      "19-dual-donut",
+      "custom:psychoCycleGif",
+      "custom:annualEnergyClimax",
+      "15-conclusion-next-steps",
+      "18-thank-you",
+      "custom:annexVisual"
+    ],
+    "custom_slide_count": 8,
+    "consecutive_pattern_repeats": [],
+    "max_consecutive_analytical_dense": 1,
+    "no_layout_inheritance": true
+  },
+  "reference_sources": [
+    "Carrier HAP 6.2 (Design Load & 8 760 h Simulation Reports)",
+    "Magnus-Tetens analytical psychrometric solver (101,3 kPa)"
+  ],
+  "constraints": [
+    "Editable 16:9 PowerPoint (13.333 x 7.5 in)",
+    "Light canvas only (zero dark slide backgrounds)",
+    "No consecutive vertical bar charts (Slide 6 bar chart -> Slide 7 Dual-Donut)",
+    "5 zero-codec physical & psychrometric GIFs with PDF-safe Frame 0",
+    "1:1 Speaker Notes <-> click choreography sync (18 clicks, 12-minute word-for-word script)",
+    "Companion 100 % offline zero-CDN interactive Q&A simulator (Simulateur_CVC_AlHoceima.html)"
+  ]
+}

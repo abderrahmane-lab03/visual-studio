@@ -1,0 +1,71 @@
+{
+  "deck": "Soutenance_CVC_Chambre_Isolement_AlHoceima_FINAL.pptx",
+  "primarySource": "Carrier HAP 6.2 (chambre.HAP — Design Load & 8 760 h Simulation) & Magnus-Tetens analytical solver",
+  "referenceStandard": "ASHRAE 62.1 / Hospital negative-pressure isolation room requirements (ΔP ≤ −2,5 Pa, ≥ 12 vol/h, 100 % outdoor air, HEPA H14)",
+  "entries": [
+    {
+      "id": "P1",
+      "claim": "Géométrie zone Z01 : 5,0 × 4,0 × 3,0 m = 20,0 m² / 60,0 m³ ; 54,0 m² de murs dont 2,0 m² de vitrage Ouest",
+      "tag": "SOURCE",
+      "reference": "Carrier HAP 6.2 Building Wizard (BWInputs)"
+    },
+    {
+      "id": "P2",
+      "claim": "Données climatiques Al Hoceïma (alt. 27,1 m) : été 30,2 °C BS / 20,7 °C BH (w = 11,48 g/kg) ; hiver 5,9 °C BS / 2,1 °C BH (w = 2,90 g/kg)",
+      "tag": "SOURCE",
+      "reference": "Carrier HAP 6.2 Design Load Reports (Station Al Hoceima Intl)"
+    },
+    {
+      "id": "P3",
+      "claim": "Enveloppe retenue (adiabatique) : Mur Ouest U = 0,705 ; Murs int. 0,053 ; Plancher 0,140 ; Toit 0,217 W/(m²·K) ; Fenêtre Ouest U = 2,60 (SHGC = 0,71) ; 0 ACH ; 0 % marge",
+      "tag": "SOURCE",
+      "reference": "Carrier HAP 6.2 variante adiabatique retenue"
+    },
+    {
+      "id": "P4",
+      "claim": "Dimensionnement CTA retenu (0 % marge) : BF 6,2 kW (SHR = 0,761, 0,27 L/s eau glacée), BC 4,3 kW (0,09 L/s), post-chauffage 2,3 kW, humidificateur 3,96 kg/h",
+      "tag": "SOURCE",
+      "reference": "Carrier HAP 6.2 Air System Sizing Summary"
+    },
+    {
+      "id": "P5",
+      "claim": "Comparaison variantes : charge zone froid −28 % (1,8 → 1,3 kW) et chaud −44 % (0,9 → 0,5 kW), batterie froide inchangée à 6,2 kW (0 % d'écart)",
+      "tag": "CALCULATED",
+      "formula": "(1.3-1.8)/1.8 = -27.8%; (0.5-0.9)/0.9 = -44.4%",
+      "reference": "Variante parois exposées vs variante adiabatique"
+    },
+    {
+      "id": "P6",
+      "claim": "Bilan air neuf (222 L/s = 800 m³/h) : été 3 059 W (70 % sur 4 353 W) ; hiver 6 782 W (96 % sur 7 074 W net)",
+      "tag": "CALCULATED",
+      "formula": "Summer: (1656+1403)/4353 = 70.3%; Winter: (4080+2702)/7074 = 95.9%",
+      "reference": "Carrier HAP 6.2 System Heat Balance (Cs = 1,203 W/(L/s·K), Cl = 2 938,1 W/(L/s))"
+    },
+    {
+      "id": "P7",
+      "claim": "Consommation annuelle 8 760 h : 22 035 kWh/an (2 644 $/an à 0,12 $/kWh), dont 10 863 kWh de post-chauffage + chauffage (49,3 %)",
+      "tag": "SOURCE",
+      "reference": "Carrier HAP 6.2 Annual Energy Simulation Reports"
+    },
+    {
+      "id": "P8",
+      "claim": "COP saisonnier groupe eau glacée = 4,33 (20 134 kWh froid / 4 651 kWh électrique) ; pointe électrique 3,5 kW en janvier",
+      "tag": "CALCULATED",
+      "formula": "20134 / 4651 = 4.329",
+      "reference": "Carrier HAP 6.2 Monthly Chiller Report"
+    },
+    {
+      "id": "P9",
+      "claim": "Sélection catalogue finale (+10–15 % marge) : groupe eau glacée ~7 kW, batterie chaude ~5 kW, post-chauffage 2,5–3 kW, humidificateur vapeur 4 kg/h",
+      "tag": "CALCULATED",
+      "formula": "HAP raw sizing × 1.10..1.15 rounded to standard manufacturer steps",
+      "reference": "Slide 11 Conclusion with raw HAP values shown underneath"
+    },
+    {
+      "id": "P10",
+      "claim": "Validation psychrométrique analytique indépendante (Magnus-Tetens à 101,3 kPa) : 0 h hors consigne sur 8 760 h",
+      "tag": "CALCULATED",
+      "reference": "Annexe A2 & A3 — Solveur Excel air humide"
+    }
+  ]
+}

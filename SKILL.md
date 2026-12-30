@@ -70,4 +70,4 @@ powershell -ExecutionPolicy Bypass -File scripts/render-preview.ps1 -PptxPath <d
 ## Reference Library
 - [Design System](./references/design-system.md) · [Storytelling & Morph Choreography](./references/storytelling-choreography.md) · [Anti-Generic Gate](./references/anti-generic-design.md)
 - [Diagram Standards](./references/diagram-standards.md) · [Presentation Modes](./references/presentation-modes.md) · [Slide Patterns (01–19)](./references/slide-patterns.md) · [Integrity Rules](./references/integrity-rules.md) · [Interactive Q&A Simulator](./references/interactive-simulator.md)
-- [User Defaults](./templates/user-defaults.json) · Examples: [NREL 5 MW DFIG](./examples/nrel-5mw-dfig/) · [Y-12 Pumping Audit](./examples/y12-pumping-audit/)
+- [User Defaults](./templates/user-defaults.json) · Examples: [Al Hoceïma HVAC Isolation (v5.0)](./examples/al-hoceima-hvac-isolation/) · [NREL 5 MW DFIG](./examples/nrel-5mw-dfig/) · [Y-12 Pumping Audit](./examples/y12-pumping-audit/)

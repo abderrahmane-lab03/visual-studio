@@ -10,12 +10,16 @@ Designed around **Apple Keynote visual restraint**, **NASA system clarity**, and
 
 ---
 
-## Visual Showcase (Two Distinct Projects, Zero Template Cloning)
+## Visual Showcase (Three Distinct Projects, Zero Template Cloning)
 
-### 1. Academic Engineering Defense — NREL 5 MW DFIG Wind Turbine (`keynote-light`)
+### 1. Hospital Negative-Pressure Isolation Room HVAC — Al Hoceïma (`studio-light`, v5.0 Flagship)
+Includes **5 living 3D physical & psychrometric GIFs**, **Dual-Donut (`19-dual-donut`)**, **connected timeline Plan**, **12-min word-for-word script**, and a **100 % offline zero-CDN Q&A simulator** ([`examples/al-hoceima-hvac-isolation/`](./examples/al-hoceima-hvac-isolation/)).
+![Al Hoceima HVAC Isolation Contact Sheet](./examples/al-hoceima-hvac-isolation/renders/contact-sheet.png)
+
+### 2. Academic Engineering Defense — NREL 5 MW DFIG Wind Turbine (`keynote-light`)
 ![NREL 5 MW DFIG Contact Sheet](./examples/nrel-5mw-dfig/renders/contact-sheet.png)
 
-### 2. Industrial Energy Audit — Y-12 Pumping System Optimization (`industrial-contrast`, warm alabaster)
+### 3. Industrial Energy Audit — Y-12 Pumping System Optimization (`industrial-contrast`, warm alabaster)
 ![Y-12 Pumping Audit Contact Sheet](./examples/y12-pumping-audit/renders/contact-sheet.png)
 
 ---

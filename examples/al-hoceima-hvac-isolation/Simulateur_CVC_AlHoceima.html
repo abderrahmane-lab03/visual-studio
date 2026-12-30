@@ -1,0 +1,884 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Simulateur CVC Interactif — Chambre d'Isolement Al Hoceïma (Carrier HAP 6.2)</title>
+<style>
+  :root {
+    --canvas: #F4F6F9;
+    --surface: #FFFFFF;
+    --subtle: #EBF0F6;
+    --border: #CBD5E1;
+    --border-soft: #E2E8F0;
+    --text: #0F172A;
+    --text-2: #334155;
+    --muted: #64748B;
+    --primary: #0B5CAD;
+    --primary-bg: #E6EEFF;
+    --teal: #0D9488;
+    --teal-bg: #E6F7F5;
+    --red: #DC2626;
+    --red-bg: #FDECEC;
+    --orange: #C2410C;
+    --orange-bg: #FFF1E6;
+    --green: #15803D;
+    --green-bg: #E8F8EE;
+    --slate: #475569;
+    --radius: 12px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Inter, Roboto, sans-serif;
+    background: var(--canvas);
+    color: var(--text);
+    line-height: 1.4;
+    padding: 18px 22px 26px;
+  }
+  .topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--border-soft);
+    margin-bottom: 16px;
+  }
+  .kicker {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--primary);
+    margin-bottom: 2px;
+  }
+  h1 {
+    font-size: 21px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: var(--text);
+  }
+  .subtitle {
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+  .badge-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 700;
+    background: var(--primary-bg);
+    color: var(--primary);
+    border: 1px solid #BFDBFE;
+  }
+  .layout {
+    display: grid;
+    grid-template-columns: 330px 1fr;
+    gap: 16px;
+    align-items: start;
+  }
+  @media (max-width: 1080px) {
+    .layout { grid-template-columns: 1fr; }
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border-soft);
+    border-radius: var(--radius);
+    padding: 16px;
+  }
+  .card-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--text);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+  .card-sub {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted);
+  }
+  /* Presets */
+  .presets {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 7px;
+    margin-bottom: 14px;
+  }
+  .preset-btn {
+    background: var(--canvas);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 7px 9px;
+    font-family: inherit;
+    font-size: 11.2px;
+    font-weight: 700;
+    color: var(--text-2);
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.15s ease;
+  }
+  .preset-btn span {
+    display: block;
+    font-size: 10px;
+    font-weight: 500;
+    color: var(--muted);
+    margin-top: 1px;
+  }
+  .preset-btn:hover { border-color: var(--primary); color: var(--primary); background: var(--primary-bg); }
+  .preset-btn.active { border-color: var(--primary); background: var(--primary); color: #FFF; }
+  .preset-btn.active span { color: #DBEAFE; }
+
+  /* Controls */
+  .ctrl {
+    margin-bottom: 13px;
+    padding-bottom: 11px;
+    border-bottom: 1px solid var(--border-soft);
+  }
+  .ctrl:last-of-type { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+  .ctrl-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 5px;
+  }
+  .ctrl-label { font-size: 12px; font-weight: 700; color: var(--text); }
+  .ctrl-val { font-size: 13px; font-weight: 800; color: var(--primary); font-variant-numeric: tabular-nums; }
+  .ctrl-hint { font-size: 10.5px; color: var(--muted); margin-top: 3px; }
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--primary);
+    cursor: pointer;
+    height: 6px;
+  }
+  .toggle-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    background: var(--orange-bg);
+    border: 1px solid #FDBA74;
+    border-radius: 9px;
+    padding: 9px 11px;
+  }
+  .toggle-row label { font-size: 11.8px; font-weight: 700; color: var(--orange); cursor: pointer; }
+  .toggle-row small { display: block; font-size: 10px; color: var(--text-2); font-weight: 500; }
+  .switch {
+    position: relative;
+    width: 42px;
+    height: 23px;
+    flex-shrink: 0;
+  }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .slider-sw {
+    position: absolute; inset: 0; background: #CBD5E1; border-radius: 999px; cursor: pointer; transition: 0.2s;
+  }
+  .slider-sw:before {
+    content: ""; position: absolute; width: 17px; height: 17px; left: 3px; top: 3px;
+    background: #FFF; border-radius: 50%; transition: 0.2s; box-shadow: 0 1px 2px rgba(0,0,0,0.2);
+  }
+  .switch input:checked + .slider-sw { background: var(--orange); }
+  .switch input:checked + .slider-sw:before { transform: translateX(19px); }
+
+  /* Right workspace */
+  .main-col { display: flex; flex-direction: column; gap: 14px; }
+  .kpi-strip {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+  }
+  @media (max-width: 820px) { .kpi-strip { grid-template-columns: repeat(2, 1fr); } }
+  .kpi {
+    background: var(--surface);
+    border: 1px solid var(--border-soft);
+    border-radius: var(--radius);
+    padding: 13px 14px;
+    position: relative;
+  }
+  .kpi.highlight-red { background: var(--red-bg); border-color: #FCA5A5; }
+  .kpi.highlight-green { background: var(--green-bg); border-color: #86EFAC; }
+  .kpi-label { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.03em; }
+  .kpi-val { font-size: 24px; font-weight: 800; margin: 3px 0 2px; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+  .kpi-sub { font-size: 11px; color: var(--text-2); font-variant-numeric: tabular-nums; }
+  .delta-tag {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 999px;
+    font-size: 10.5px;
+    font-weight: 800;
+    margin-left: 5px;
+    vertical-align: middle;
+  }
+  .delta-good { background: var(--green-bg); color: var(--green); }
+  .delta-bad { background: var(--red-bg); color: var(--red); }
+  .delta-flat { background: var(--subtle); color: var(--slate); }
+
+  .charts-grid {
+    display: grid;
+    grid-template-columns: 1fr 1.15fr;
+    gap: 14px;
+  }
+  @media (max-width: 960px) { .charts-grid { grid-template-columns: 1fr; } }
+
+  /* Bar breakdown */
+  .bar-row { margin-bottom: 10px; }
+  .bar-row:last-child { margin-bottom: 0; }
+  .bar-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11.8px;
+    margin-bottom: 4px;
+  }
+  .bar-name { font-weight: 600; color: var(--text); }
+  .bar-num { font-weight: 800; font-variant-numeric: tabular-nums; color: var(--text-2); }
+  .bar-track {
+    position: relative;
+    height: 15px;
+    background: var(--canvas);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  .bar-ghost {
+    position: absolute; top: 0; left: 0; height: 100%;
+    background: rgba(148, 163, 184, 0.28);
+    border-right: 1.5px dashed #64748B;
+    transition: width 0.2s ease;
+  }
+  .bar-fill {
+    position: absolute; top: 2px; left: 0; height: 11px;
+    border-radius: 4px;
+    transition: width 0.2s ease;
+  }
+
+  /* Psychro panel */
+  .psycho-grid {
+    display: grid;
+    grid-template-columns: 1.35fr 1fr;
+    gap: 14px;
+    align-items: center;
+  }
+  @media (max-width: 960px) { .psycho-grid { grid-template-columns: 1fr; } }
+  .season-tabs {
+    display: inline-flex;
+    background: var(--canvas);
+    border: 1px solid var(--border-soft);
+    border-radius: 8px;
+    padding: 2px;
+    gap: 3px;
+  }
+  .season-tab {
+    border: none;
+    background: transparent;
+    padding: 4px 11px;
+    border-radius: 6px;
+    font-family: inherit;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .season-tab.active-ete { background: var(--red); color: #FFF; }
+  .season-tab.active-hiv { background: var(--primary); color: #FFF; }
+
+  .psycho-metrics {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .pm-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 11px;
+    border-radius: 9px;
+    background: var(--canvas);
+    border: 1px solid var(--border-soft);
+    font-size: 11.8px;
+  }
+  .pm-item strong { font-variant-numeric: tabular-nums; font-size: 12.5px; }
+  .note-box {
+    background: var(--primary-bg);
+    border: 1px solid #BFDBFE;
+    border-radius: 9px;
+    padding: 10px 12px;
+    font-size: 11.3px;
+    color: var(--text-2);
+    margin-top: 10px;
+  }
+  .note-box strong { color: var(--primary); }
+  .footer-note {
+    margin-top: 14px;
+    font-size: 10.8px;
+    color: var(--muted);
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  svg { width: 100%; height: auto; display: block; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div>
+    <div class="kicker">ENSA Al Hoceïma · Filière GEER · Simulateur Q&amp;R Hors-Ligne</div>
+    <h1>Chambre d'Isolement à Pression Négative — Simulateur Paramétrique CVC</h1>
+    <div class="subtitle">Calibré sur Carrier HAP 6.2 (20 m² / 60 m³ · Al Hoceïma · 8 760 h) · Présenté par Abderrahmane El Haimar (Encadrement : Pr. HLIMI Mohamed)</div>
+  </div>
+  <div class="badge-pill" id="flowBadge">Confinement : ≤ −2,5 Pa · Soufflage 800 m³/h · Extraction 900 m³/h</div>
+</div>
+
+<div class="layout">
+  <!-- LEFT CONTROL RAIL -->
+  <div class="card">
+    <div class="card-title">
+      <span>Scénarios rapides (1 clic)</span>
+      <span class="card-sub">Démo Jury</span>
+    </div>
+    <div class="presets">
+      <button class="preset-btn active" data-preset="hap" onclick="applyPreset('hap', this)">
+        Baseline HAP 6.2
+        <span>22 035 kWh/an · exact</span>
+      </button>
+      <button class="preset-btn" data-preset="real" onclick="applyPreset('real', this)">
+        Réel (+ BIBO)
+        <span>+2 540 kWh/an extraction</span>
+      </button>
+      <button class="preset-btn" data-preset="glycol" onclick="applyPreset('glycol', this)">
+        Eau glycolée 50 %
+        <span>Flux séparés + BIBO</span>
+      </button>
+      <button class="preset-btn" data-preset="opt" onclick="applyPreset('opt', this)">
+        Optimum hôpital
+        <span>Glycol 55 % · 55 % HR</span>
+      </button>
+    </div>
+
+    <div class="card-title" style="margin-top:4px;">
+      <span>Paramètres interactifs</span>
+      <span class="card-sub">Temps réel</span>
+    </div>
+
+    <div class="ctrl">
+      <div class="ctrl-head">
+        <span class="ctrl-label">Récupération eau glycolée (η)</span>
+        <span class="ctrl-val" id="valGlycol" style="color:var(--green);">0 %</span>
+      </div>
+      <input type="range" id="slGlycol" min="0" max="65" step="5" value="0" oninput="onSliderChange()" />
+      <div class="ctrl-hint">Batteries séparées (zéro contamination). Inclut pompe + perte de charge si &gt; 0 %.</div>
+    </div>
+
+    <div class="ctrl">
+      <div class="ctrl-head">
+        <span class="ctrl-label">Consigne humidité max (été)</span>
+        <span class="ctrl-val" id="valRH" style="color:var(--teal);">50 % HR</span>
+      </div>
+      <input type="range" id="slRH" min="45" max="60" step="1" value="50" oninput="onSliderChange()" />
+      <div class="ctrl-hint">Baseline HAP = 50 % HR. Assouplir vers 55–60 % réduit fortement le post-chauffage.</div>
+    </div>
+
+    <div class="ctrl">
+      <div class="ctrl-head">
+        <span class="ctrl-label">Taux de renouvellement d'air</span>
+        <span class="ctrl-val" id="valACH">13,3 vol/h</span>
+      </div>
+      <input type="range" id="slACH" min="12.0" max="15.0" step="0.1" value="13.3" oninput="onSliderChange()" />
+      <div class="ctrl-hint">Norme hospitalière ≥ 12 vol/h · Retenu HAP : 13,3 vol/h (800 m³/h = 222 L/s).</div>
+    </div>
+
+    <div class="ctrl">
+      <div class="toggle-row">
+        <div>
+          <label for="chkBibo">Inclure ventilateur BIBO réel</label>
+          <small>HAP Direct Exhaust = 0 kWh · Réel : 0,29 kW × 8 760 h</small>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="chkBibo" onchange="onSliderChange()" />
+          <span class="slider-sw"></span>
+        </label>
+      </div>
+    </div>
+
+    <div class="ctrl">
+      <div class="ctrl-head">
+        <span class="ctrl-label">Tarif électrique Maroc</span>
+        <span class="ctrl-val" id="valTarif" style="color:var(--orange);">1,20 MAD/kWh</span>
+      </div>
+      <input type="range" id="slTarif" min="0.80" max="2.00" step="0.05" value="1.20" oninput="onSliderChange()" />
+      <div class="ctrl-hint">1,20 MAD/kWh ≈ 0,12 $/kWh (tarif simulé dans Carrier HAP 6.2).</div>
+    </div>
+
+    <div class="note-box" id="roiBox">
+      <strong>Point de repère :</strong> À l'état initial (Baseline HAP 6.2), le post-chauffage représente <strong>49,3 %</strong> de la facture électrique totale. Activez la récupération à eau glycolée pour visualiser le gain et le temps de retour (TRI).
+    </div>
+  </div>
+
+  <!-- RIGHT ANALYTICS WORKSPACE -->
+  <div class="main-col">
+    <!-- TOP 4 KPI CARDS -->
+    <div class="kpi-strip">
+      <div class="kpi">
+        <div class="kpi-label">Énergie totale annuelle</div>
+        <div class="kpi-val" style="color:var(--primary);" id="kpiTotal">22 035 <span style="font-size:13px;font-weight:700;">kWh/an</span></div>
+        <div class="kpi-sub" id="kpiTotalSub">Baseline HAP 6.2 <span class="delta-tag delta-flat">0,0 %</span></div>
+      </div>
+      <div class="kpi highlight-red" id="kpiReheatCard">
+        <div class="kpi-label">Post-chauffage + chaud</div>
+        <div class="kpi-val" style="color:var(--red);" id="kpiReheat">10 863 <span style="font-size:13px;font-weight:700;">kWh/an</span></div>
+        <div class="kpi-sub" id="kpiReheatSub">Part de la facture : <strong>49,3 %</strong></div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Facture électrique / an</div>
+        <div class="kpi-val" style="color:var(--orange);" id="kpiCost">26 442 <span style="font-size:13px;font-weight:700;">MAD</span></div>
+        <div class="kpi-sub" id="kpiCostSub">≈ 2 644 $/an · SCOP froid : 4,33</div>
+      </div>
+      <div class="kpi highlight-green" id="kpiSavCard">
+        <div class="kpi-label">Impact vs Baseline HAP</div>
+        <div class="kpi-val" style="color:var(--green);" id="kpiSav">0 <span style="font-size:13px;font-weight:700;">kWh/an</span></div>
+        <div class="kpi-sub" id="kpiSavSub">CO₂ : 0 kg/an · TRI : —</div>
+      </div>
+    </div>
+
+    <!-- MIDDLE CHARTS: BREAKDOWN + MONTHLY PROFILE -->
+    <div class="charts-grid">
+      <div class="card">
+        <div class="card-title">
+          <span>Répartition par poste [kWh/an]</span>
+          <span class="card-sub">Pointillés = Baseline HAP</span>
+        </div>
+        <div id="barsContainer"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>Profil mensuel CVC (Jan → Déc) [kWh/mois]</span>
+          <span class="card-sub" id="monthlyLegend">Rouge : Post-ch. · Bleu : Chiller · Gris : Baseline</span>
+        </div>
+        <svg id="monthlySvg" viewBox="0 0 560 235" preserveAspectRatio="xMidYMid meet"></svg>
+      </div>
+    </div>
+
+    <!-- BOTTOM: LIVE INTERACTIVE PSYCHROMETRIC DIAGRAM (MAGNUS-TETENS 101.325 kPa) -->
+    <div class="card">
+      <div class="card-title">
+        <span>Diagramme psychrométrique en direct (Magnus-Tetens · 101,325 kPa · alt. 27,1 m)</span>
+        <div class="season-tabs">
+          <button class="season-tab active-ete" id="btnEte" onclick="setSeason('ete')">Été · Juin 15h00</button>
+          <button class="season-tab" id="btnHiv" onclick="setSeason('hiv')">Hiver · Design Heating</button>
+        </div>
+      </div>
+      <div class="psycho-grid">
+        <div>
+          <svg id="psychoSvg" viewBox="0 0 560 275" preserveAspectRatio="xMidYMid meet"></svg>
+        </div>
+        <div class="psycho-metrics" id="psychoMetrics"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="footer-note">
+  <span><strong>Transparence scientifique :</strong> Point de référence (0 % glycol, 50 % HR, 13,3 vol/h, BIBO OFF) = valeurs exactes Carrier HAP 6.2 (`Simulation Reports.pdf` &amp; `Design Load Reports1.pdf`). Les variations paramétriques illustrent les tendances physiques sensibles/latentes (Cs = 1,203 W/(L/s·K), Cl = 2 938,1 W/(L/s)).</span>
+  <span>Facteur CO₂ réseau Maroc : 0,65 kg CO₂/kWh · 100 % hors-ligne</span>
+</div>
+
+<script>
+// Exact HAP 6.2 monthly arrays (from Simulation Reports.pdf / Chiller_Air.csv)
+const MONTHS = ["Jan","Fév","Mar","Avr","Mai","Juin","Juil","Août","Sep","Oct","Nov","Déc"];
+const BASE_REHEAT = [1229, 1064, 1060, 940, 847, 711, 635, 650, 709, 852, 1011, 1153]; // sum = 10861 (+2 boiler = 10863)
+const BASE_CHILLER = [374, 348, 386, 376, 398, 391, 412, 414, 391, 399, 376, 386];     // sum = 4651
+const BASE_FAN = [152, 137, 152, 147, 152, 147, 152, 152, 147, 152, 147, 152];         // sum = 1791 (~1792)
+const BASE_LIGHT = 2102;
+const BASE_EQUIP = 2628;
+const BASE_TOTAL = 22035;
+const BASE_BIBO = 2540; // 0.29 kW * 8760 h
+const GLYCOL_CAPEX_MAD = 35000; // Estimated turnkey hospital run-around glycol coil + pump CAPEX (MAD)
+const CO2_FACTOR = 0.65; // kg CO2 / kWh (Morocco grid average)
+
+// Exact psychrometric constants (Al Hoceima alt. 27.1 m, P = 101325 Pa)
+const P_ATM = 101325.0;
+const CS = 1.203;   // W / (L/s * K)
+const CL = 2938.1;  // W / (L/s * kg/kg)
+
+let currentSeason = "ete";
+
+function psat(T) { return 610.78 * Math.exp((17.27 * T) / (T + 237.3)); }
+function wFromTRH(T, rhPct) {
+  const pv = (rhPct / 100.0) * psat(T);
+  return 621.98 * pv / (P_ATM - pv); // g/kg
+}
+function tDewFromW(wGkg) {
+  const pv = (wGkg / 621.98) * P_ATM / (1 + wGkg / 621.98);
+  const a = Math.log(pv / 610.78);
+  return (237.3 * a) / (17.27 - a);
+}
+function fmtInt(n) { return Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, "\u00a0"); }
+function fmtDec(n, d=1) { return n.toFixed(d).replace(".", ","); }
+
+function applyPreset(key, btn) {
+  document.querySelectorAll(".preset-btn").forEach(b => b.classList.remove("active"));
+  if (btn) btn.classList.add("active");
+  if (key === "hap") {
+    slGlycol.value = 0; slRH.value = 50; slACH.value = 13.3; chkBibo.checked = false;
+  } else if (key === "real") {
+    slGlycol.value = 0; slRH.value = 50; slACH.value = 13.3; chkBibo.checked = true;
+  } else if (key === "glycol") {
+    slGlycol.value = 50; slRH.value = 50; slACH.value = 13.3; chkBibo.checked = true;
+  } else if (key === "opt") {
+    slGlycol.value = 55; slRH.value = 55; slACH.value = 12.5; chkBibo.checked = true;
+  }
+  updateAll();
+}
+
+function onSliderChange() {
+  document.querySelectorAll(".preset-btn").forEach(b => b.classList.remove("active"));
+  updateAll();
+}
+
+function setSeason(s) {
+  currentSeason = s;
+  btnEte.className = "season-tab" + (s === "ete" ? " active-ete" : "");
+  btnHiv.className = "season-tab" + (s === "hiv" ? " active-hiv" : "");
+  updateAll();
+}
+
+function computeModel() {
+  const eta = parseFloat(slGlycol.value) / 100.0; // 0 .. 0.65
+  const rhSet = parseFloat(slRH.value);           // 45 .. 60
+  const ach = parseFloat(slACH.value);            // 12.0 .. 15.0
+  const biboOn = chkBibo.checked;
+  const tarif = parseFloat(slTarif.value);        // MAD/kWh
+
+  const isExactBaseline = (eta === 0 && rhSet === 50 && Math.abs(ach - 13.3) < 0.01 && !biboOn);
+  const flowRatio = ach / 13.3;
+  const qM3h = Math.round(ach * 60);              // V = 60 m3
+  const qLs = qM3h / 3.6;
+  const qExtM3h = qM3h + 100;                     // +100 m3/h transfer from anteroom
+
+  // Psychrometric RH relaxation factor around 50% RH (higher RH -> higher ADP -> much less overcooling + reheat)
+  // Calibrated physically: at 24 C, 50% -> w=9.33 (Tdp=13.0), 55% -> w=10.28 (Tdp=14.4), 60% -> w=11.24 (Tdp=15.8)
+  const dRH = rhSet - 50.0;
+  const rhReheatFactor = Math.max(0.48, 1.0 - 0.044 * dRH + 0.0005 * dRH * dRH);
+  const rhCoolFactor = Math.max(0.68, 1.0 - 0.026 * dRH);
+
+  // Glycol run-around heat recovery:
+  // Recovers sensible heat between exhaust (~22 C) and fresh air (or coil preheat/precool), cutting reheat strongly in winter/mid-season
+  // and cutting chiller load in summer; adds realistic ~120 kWh/yr pump + ~12% extra coil dP on supply fan when eta > 0
+  const reheatMonthly = BASE_REHEAT.map((v, m) => {
+    // Stronger recovery benefit in cooler months (Jan-Apr, Oct-Dec) than midsummer
+    const seasonWeight = (m <= 3 || m >= 9) ? 0.80 : 0.56;
+    const glycolFactor = 1.0 - eta * seasonWeight;
+    return v * flowRatio * rhReheatFactor * glycolFactor;
+  });
+  const chillerMonthly = BASE_CHILLER.map((v, m) => {
+    const seasonWeight = (m >= 4 && m <= 9) ? 0.34 : 0.20;
+    const glycolFactor = 1.0 - eta * seasonWeight;
+    return v * (0.25 + 0.75 * flowRatio) * rhCoolFactor * glycolFactor;
+  });
+
+  const dpPenalty = eta > 0 ? (1.0 + 0.14 * (eta / 0.55)) : 1.0;
+  const fanMonthly = BASE_FAN.map(v => v * Math.pow(flowRatio, 1.8) * dpPenalty);
+
+  let reheatYr = isExactBaseline ? 10863 : Math.round(reheatMonthly.reduce((a, b) => a + b, 0) + 2);
+  let chillerYr = isExactBaseline ? 4651 : Math.round(chillerMonthly.reduce((a, b) => a + b, 0));
+  let fanYr = isExactBaseline ? 1792 : Math.round(fanMonthly.reduce((a, b) => a + b, 0));
+  let pumpYr = eta > 0 ? Math.round(115 + 35 * (eta / 0.65)) : 0;
+  let biboYr = biboOn ? Math.round(BASE_BIBO * Math.pow(qExtM3h / 900.0, 1.6)) : 0;
+
+  const totalYr = isExactBaseline ? BASE_TOTAL : (reheatYr + chillerYr + fanYr + pumpYr + biboYr + BASE_LIGHT + BASE_EQUIP);
+
+  return {
+    eta, rhSet, ach, biboOn, tarif, qM3h, qLs, qExtM3h,
+    reheatMonthly, chillerMonthly, fanMonthly,
+    reheatYr, chillerYr, fanYr, pumpYr, biboYr,
+    lightYr: BASE_LIGHT, equipYr: BASE_EQUIP,
+    totalYr,
+    reheatPct: (reheatYr / totalYr) * 100.0,
+    costMAD: totalYr * tarif,
+    costUSD: totalYr * (tarif / 10.0),
+    deltaKwh: totalYr - BASE_TOTAL,
+    deltaPct: ((totalYr - BASE_TOTAL) / BASE_TOTAL) * 100.0
+  };
+}
+
+function renderBars(m) {
+  const items = [
+    { name: "Post-chauffage + chaud", val: m.reheatYr, base: 10863, col: "#DC2626" },
+    { name: "Groupe eau glacée (froid)", val: m.chillerYr, base: 4651, col: "#0B5CAD" },
+    { name: "Équipements médicaux", val: m.equipYr, base: 2628, col: "#64748B" },
+    { name: "Éclairage chambre", val: m.lightYr, base: 2102, col: "#94A3B8" },
+    { name: "Ventilateur soufflage CTA", val: m.fanYr, base: 1792, col: "#0D9488" },
+    { name: "Ventilateur extraction BIBO", val: m.biboYr, base: 0, col: "#C2410C" },
+  ];
+  if (m.pumpYr > 0) {
+    items.push({ name: "Pompe boucle eau glycolée", val: m.pumpYr, base: 0, col: "#15803D" });
+  }
+  const maxV = Math.max(12000, ...items.map(i => Math.max(i.val, i.base)));
+  let html = "";
+  for (const it of items) {
+    const pct = (it.val / maxV) * 100;
+    const gPct = (it.base / maxV) * 100;
+    const share = ((it.val / m.totalYr) * 100).toFixed(1).replace(".", ",");
+    html += `
+      <div class="bar-row">
+        <div class="bar-head">
+          <span class="bar-name">${it.name}</span>
+          <span class="bar-num">${fmtInt(it.val)} kWh <span style="font-weight:500;color:var(--muted);">(${share} %)</span></span>
+        </div>
+        <div class="bar-track">
+          ${it.base > 0 ? `<div class="bar-ghost" style="width:${gPct.toFixed(1)}%"></div>` : ""}
+          <div class="bar-fill" style="width:${pct.toFixed(1)}%;background:${it.col};"></div>
+        </div>
+      </div>`;
+  }
+  barsContainer.innerHTML = html;
+}
+
+function renderMonthly(m) {
+  const W = 560, H = 235;
+  const pad = { l: 48, r: 16, t: 18, b: 32 };
+  const pw = W - pad.l - pad.r;
+  const ph = H - pad.t - pad.b;
+  const maxY = 1450;
+
+  const xPos = i => pad.l + (i / 11) * pw;
+  const yPos = v => pad.t + ph - Math.min(v, maxY) / maxY * ph;
+
+  const makePath = arr => arr.map((v, i) => `${i === 0 ? "M" : "L"}${xPos(i).toFixed(1)},${yPos(v).toFixed(1)}`).join(" ");
+  const areaPath = makePath(m.reheatMonthly) + ` L${xPos(11).toFixed(1)},${yPos(0).toFixed(1)} L${xPos(0).toFixed(1)},${yPos(0).toFixed(1)} Z`;
+
+  let svg = "";
+  // Gridlines
+  for (const gy of [0, 350, 700, 1050, 1400]) {
+    const y = yPos(gy);
+    svg += `<line x1="${pad.l}" y1="${y}" x2="${W - pad.r}" y2="${y}" stroke="#E2E8F0" stroke-dasharray="${gy===0?'':'3,3'}" />`;
+    svg += `<text x="${pad.l - 7}" y="${y + 4}" text-anchor="end" font-size="10" fill="#64748B">${fmtInt(gy)}</text>`;
+  }
+  // X labels
+  MONTHS.forEach((mo, i) => {
+    svg += `<text x="${xPos(i)}" y="${H - 10}" text-anchor="middle" font-size="10.5" fill="#475569">${mo}</text>`;
+  });
+
+  // Ghost baseline reheat
+  svg += `<path d="${makePath(BASE_REHEAT)}" fill="none" stroke="#94A3B8" stroke-width="1.8" stroke-dasharray="5,4" />`;
+  // Active reheat area + line
+  svg += `<path d="${areaPath}" fill="#FEE2E2" fill-opacity="0.52" />`;
+  svg += `<path d="${makePath(m.reheatMonthly)}" fill="none" stroke="#DC2626" stroke-width="2.6" />`;
+  // Active chiller line
+  svg += `<path d="${makePath(m.chillerMonthly)}" fill="none" stroke="#0B5CAD" stroke-width="2.2" />`;
+  // Active fan line
+  svg += `<path d="${makePath(m.fanMonthly)}" fill="none" stroke="#0D9488" stroke-width="1.8" />`;
+
+  // Points on Jan and Jul
+  for (const idx of [0, 6]) {
+    const vr = m.reheatMonthly[idx];
+    svg += `<circle cx="${xPos(idx)}" cy="${yPos(vr)}" r="4" fill="#DC2626" stroke="#FFF" stroke-width="1.4" />`;
+    svg += `<text x="${xPos(idx) + (idx===0?8:0)}" y="${yPos(vr) - 9}" text-anchor="${idx===0?'start':'middle'}" font-size="10" font-weight="700" fill="#B91C1C">${fmtInt(vr)} kWh</text>`;
+  }
+  monthlySvg.innerHTML = svg;
+}
+
+function renderPsychro(m) {
+  const W = 560, H = 275;
+  const pad = { l: 48, r: 22, t: 18, b: 36 };
+  const pw = W - pad.l - pad.r;
+  const ph = H - pad.t - pad.b;
+
+  const xT = T => pad.l + (T / 35.0) * pw;
+  const yW = w => pad.t + ph - (w / 20.0) * ph;
+
+  let svg = "";
+  // Grid
+  for (let T = 0; T <= 35; T += 5) {
+    svg += `<line x1="${xT(T)}" y1="${pad.t}" x2="${xT(T)}" y2="${H - pad.b}" stroke="#E2E8F0" stroke-dasharray="3,3" />`;
+    svg += `<text x="${xT(T)}" y="${H - 17}" text-anchor="middle" font-size="10" fill="#64748B">${T}°C</text>`;
+  }
+  for (let w = 0; w <= 20; w += 5) {
+    svg += `<line x1="${pad.l}" y1="${yW(w)}" x2="${W - pad.r}" y2="${yW(w)}" stroke="#E2E8F0" stroke-dasharray="3,3" />`;
+    svg += `<text x="${pad.l - 7}" y="${yW(w) + 3.5}" text-anchor="end" font-size="10" fill="#64748B">${w}</text>`;
+  }
+  svg += `<text x="${pad.l + pw/2}" y="${H - 3}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#334155">Température sèche Ts [°C]</text>`;
+  svg += `<text x="13" y="${pad.t + ph/2}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#334155" transform="rotate(-90 13 ${pad.t + ph/2})">w [g/kg]</text>`;
+
+  // RH Curves
+  const targetRH = currentSeason === "ete" ? m.rhSet : 45;
+  const rhs = Array.from(new Set([20, 40, 60, 80, 100, targetRH])).sort((a,b)=>a-b);
+  for (const rh of rhs) {
+    let pts = [];
+    for (let T = 0; T <= 35; T += 0.7) {
+      const w = wFromTRH(T, rh);
+      if (w <= 20.1) pts.push(`${xT(T).toFixed(1)},${yW(w).toFixed(1)}`);
+    }
+    const isSat = rh === 100;
+    const isTgt = rh === targetRH;
+    const col = isSat ? "#0B5CAD" : (isTgt ? "#0D9488" : "#CBD5E1");
+    const lw = isSat ? 1.8 : (isTgt ? 1.6 : 0.9);
+    svg += `<polyline points="${pts.join(" ")}" fill="none" stroke="${col}" stroke-width="${lw}" />`;
+    if (isSat) {
+      svg += `<text x="${xT(21.5)}" y="${yW(18.5)}" font-size="9.5" font-weight="700" fill="#0B5CAD">100 %</text>`;
+    } else if (isTgt) {
+      const wl = wFromTRH(33.5, rh);
+      if (wl < 19.2) svg += `<text x="${xT(33.5)}" y="${yW(wl) - 4}" text-anchor="end" font-size="9.5" font-weight="700" fill="#0D9488">${rh} %</text>`;
+    }
+  }
+
+  let pts = [];
+  let metricsHtml = "";
+
+  if (currentSeason === "ete") {
+    // Summer Design Cooling (June 15:00)
+    const T1 = 30.2, w1 = 11.48;
+    const T5 = 24.0, w5 = wFromTRH(T5, m.rhSet);
+    const wCoil = Math.min(w1, Math.max(8.4, w5 - 0.05));
+    const Tcoil = Math.min(18.5, tDewFromW(wCoil) + 0.15);
+    const T1p = T1 - m.eta * (T1 - T5); // Glycol pre-cooling (sensible only, constant w!)
+    const T3 = Tcoil + 0.7;             // Supply fan +0.7 C
+    const T4 = 20.1;                    // Supply temp needed to absorb Z01 sensible load (24.0 - 3.9 C)
+    const T4eff = Math.max(T3, T4);
+
+    // Powers at peak summer (W)
+    const qPre = CS * m.qLs * (T1 - T1p);
+    const qCoilSens = CS * m.qLs * Math.max(0, T1p - Tcoil);
+    const qCoilLat = CL * m.qLs * Math.max(0, (w1 - wCoil) / 1000.0);
+    const qCoilTot = (qCoilSens + qCoilLat) / 1000.0;
+    const qReheat = CS * m.qLs * Math.max(0, T4eff - T3);
+
+    pts = [
+      { lbl: "1", T: T1, w: w1, col: "#DC2626" },
+      ...(m.eta > 0 ? [{ lbl: "1'", T: T1p, w: w1, col: "#15803D" }] : []),
+      { lbl: "2", T: Tcoil, w: wCoil, col: "#0B5CAD" },
+      { lbl: "3", T: T3, w: wCoil, col: "#475569" },
+      { lbl: "4", T: T4eff, w: wCoil, col: "#DC2626" },
+      { lbl: "5", T: T5, w: w5, col: "#15803D" },
+    ];
+
+    metricsHtml = `
+      <div class="pm-item"><span>Point 1 (Extérieur été)</span><strong>30,2 °C · 11,48 g/kg</strong></div>
+      ${m.eta > 0 ? `<div class="pm-item" style="background:var(--green-bg);border-color:#86EFAC;"><span>Point 1' (Pré-refroid. glycol)</span><strong style="color:var(--green);">${fmtDec(T1p)} °C (−${fmtInt(qPre)} W)</strong></div>` : ""}
+      <div class="pm-item"><span>Point 2 (Sortie batterie froide)</span><strong style="color:var(--primary);">${fmtDec(Tcoil)} °C · ${fmtDec(wCoil,2)} g/kg</strong></div>
+      <div class="pm-item"><span>Puissance pic batterie froide</span><strong style="color:var(--primary);">${fmtDec(qCoilTot, 2)} kW</strong></div>
+      <div class="pm-item"><span>Post-chauffage pic été (3→4)</span><strong style="color:var(--red);">+${fmtInt(qReheat)} W</strong></div>
+      <div class="pm-item" style="background:var(--green-bg);border-color:#86EFAC;"><span>Point 5 (Chambre Z01)</span><strong style="color:var(--green);">24,0 °C · ${m.rhSet} % HR ✓</strong></div>
+    `;
+  } else {
+    // Winter Design Heating
+    const T1 = 5.9, w1 = 2.90;
+    const T5 = 21.1, w5 = 7.04; // 45 % HR
+    const T1p = T1 + m.eta * (T5 - T1); // Glycol pre-heating!
+    const T2 = 21.7;
+    const T3 = 22.4;
+    const T4 = 23.0;
+    const qPre = CS * m.qLs * (T1p - T1);
+    const qHeat = CS * m.qLs * Math.max(0, T2 - T1p) / 1000.0;
+    const mSteam = (m.qLs * 1.2 * 3.6) * ((w5 - w1) / 1000.0); // kg/h
+
+    pts = [
+      { lbl: "1", T: T1, w: w1, col: "#0B5CAD" },
+      ...(m.eta > 0 ? [{ lbl: "1'", T: T1p, w: w1, col: "#15803D" }] : []),
+      { lbl: "2", T: T2, w: w1, col: "#DC2626" },
+      { lbl: "3", T: T3, w: w1, col: "#475569" },
+      { lbl: "4", T: T4, w: w5, col: "#0D9488" },
+      { lbl: "5", T: T5, w: w5, col: "#15803D" },
+    ];
+
+    metricsHtml = `
+      <div class="pm-item"><span>Point 1 (Extérieur hiver)</span><strong>5,9 °C · 2,90 g/kg</strong></div>
+      ${m.eta > 0 ? `<div class="pm-item" style="background:var(--green-bg);border-color:#86EFAC;"><span>Point 1' (Pré-chauff. glycol)</span><strong style="color:var(--green);">${fmtDec(T1p)} °C (+${fmtInt(qPre)} W récup.)</strong></div>` : ""}
+      <div class="pm-item"><span>Puissance batterie chaude (1'→2)</span><strong style="color:var(--red);">${fmtDec(qHeat, 2)} kW</strong></div>
+      <div class="pm-item"><span>Débit vapeur humidificateur</span><strong style="color:var(--teal);">${fmtDec(mSteam, 2)} kg/h</strong></div>
+      <div class="pm-item" style="background:var(--green-bg);border-color:#86EFAC;"><span>Point 5 (Chambre Z01)</span><strong style="color:var(--green);">21,1 °C · 45 % HR ✓</strong></div>
+    `;
+  }
+
+  // Draw trajectory segments
+  for (let i = 0; i < pts.length - 1; i++) {
+    const a = pts[i], b = pts[i+1];
+    svg += `<line x1="${xT(a.T)}" y1="${yW(a.w)}" x2="${xT(b.T)}" y2="${yW(b.w)}" stroke="${b.col}" stroke-width="2.6" />`;
+  }
+  // Draw numbered circles
+  for (const p of pts) {
+    svg += `<circle cx="${xT(p.T)}" cy="${yW(p.w)}" r="8.5" fill="${p.col}" stroke="#FFF" stroke-width="1.6" />`;
+    svg += `<text x="${xT(p.T)}" y="${yW(p.w) + 3.2}" text-anchor="middle" font-size="8.5" font-weight="800" fill="#FFF">${p.lbl}</text>`;
+  }
+
+  psychoSvg.innerHTML = svg;
+  psychoMetrics.innerHTML = metricsHtml;
+}
+
+function updateAll() {
+  const m = computeModel();
+
+  valGlycol.textContent = `${Math.round(m.eta * 100)} %`;
+  valRH.textContent = `${m.rhSet} % HR`;
+  valACH.textContent = `${fmtDec(m.ach, 1)} vol/h (${m.qM3h} m³/h)`;
+  valTarif.textContent = `${fmtDec(m.tarif, 2)} MAD/kWh`;
+  flowBadge.textContent = `Confinement : ≤ −2,5 Pa · Soufflage ${m.qM3h} m³/h · Extraction ${m.qExtM3h} m³/h`;
+
+  kpiTotal.innerHTML = `${fmtInt(m.totalYr)} <span style="font-size:13px;font-weight:700;">kWh/an</span>`;
+  const dClass = m.deltaKwh < -50 ? "delta-good" : (m.deltaKwh > 50 ? "delta-bad" : "delta-flat");
+  const dSign = m.deltaKwh > 0 ? "+" : "";
+  kpiTotalSub.innerHTML = `vs Baseline HAP 22 035 <span class="delta-tag ${dClass}">${dSign}${fmtDec(m.deltaPct, 1)} %</span>`;
+
+  kpiReheat.innerHTML = `${fmtInt(m.reheatYr)} <span style="font-size:13px;font-weight:700;">kWh/an</span>`;
+  kpiReheatSub.innerHTML = `Part de la facture : <strong>${fmtDec(m.reheatPct, 1)} %</strong>`;
+
+  kpiCost.innerHTML = `${fmtInt(m.costMAD)} <span style="font-size:13px;font-weight:700;">MAD</span>`;
+  kpiCostSub.innerHTML = `≈ ${fmtInt(m.costUSD)} $/an · SCOP froid : 4,33`;
+
+  const savedKwh = BASE_TOTAL - m.totalYr;
+  const savedMAD = savedKwh * m.tarif;
+  const co2 = Math.round(Math.abs(savedKwh) * CO2_FACTOR);
+
+  // Compute TRI specifically for glycol loop vs same scenario without glycol
+  let triStr = "—";
+  if (m.eta > 0) {
+    // Gain specifically attributable to glycol recovery + RH
+    const refNoGlycol = m.biboOn ? (BASE_TOTAL + m.biboYr) : BASE_TOTAL;
+    const netGainMAD = (refNoGlycol - m.totalYr) * m.tarif;
+    if (netGainMAD > 500) {
+      triStr = `${fmtDec(GLYCOL_CAPEX_MAD / netGainMAD, 1)} ans`;
+    }
+  }
+
+  if (savedKwh >= 0) {
+    kpiSavCard.className = "kpi highlight-green";
+    kpiSav.style.color = "var(--green)";
+    kpiSav.innerHTML = `${savedKwh > 0 ? "−" : ""}${fmtInt(savedKwh)} <span style="font-size:13px;font-weight:700;">kWh/an</span>`;
+    kpiSavSub.innerHTML = `−${fmtInt(savedMAD)} MAD/an · −${fmtInt(co2)} kg CO₂ · TRI : ${triStr}`;
+  } else {
+    kpiSavCard.className = "kpi highlight-red";
+    kpiSav.style.color = "var(--red)";
+    kpiSav.innerHTML = `+${fmtInt(-savedKwh)} <span style="font-size:13px;font-weight:700;">kWh/an</span>`;
+    kpiSavSub.innerHTML = `+${fmtInt(-savedMAD)} MAD/an (+${fmtInt(co2)} kg CO₂)`;
+  }
+
+  // Dynamic commentary box
+  if (m.eta === 0 && !m.biboOn && m.rhSet === 50 && Math.abs(m.ach - 13.3) < 0.05) {
+    roiBox.innerHTML = `<strong>Baseline HAP 6.2 exact :</strong> 22 035 kWh/an (26 442 MAD/an). Le post-chauffage domine à <strong>49,3 %</strong>. Activez le ventilateur BIBO réel ou testez la récupération à eau glycolée !`;
+  } else if (m.eta > 0) {
+    const refNoGly = m.biboOn ? (BASE_TOTAL + m.biboYr) : BASE_TOTAL;
+    const gainKwh = refNoGly - m.totalYr;
+    const gainMAD = gainKwh * m.tarif;
+    roiBox.innerHTML = `<strong>Effet récupération eau glycolée (${Math.round(m.eta*100)} %) :</strong> flux séparés (zéro contamination croisée). Économie nette estimée : <strong>${fmtInt(gainKwh)} kWh/an</strong> (~<strong>${fmtInt(gainMAD)} MAD/an</strong>, pompe et pertes de charge incluses), soit un <strong>TRI ≈ ${triStr}</strong> (CAPEX 35 000 MAD).`;
+  } else if (m.biboOn) {
+    roiBox.innerHTML = `<strong>Limite HAP corrigée :</strong> en ajoutant le ventilateur BIBO réel (${fmtInt(m.biboYr)} kWh/an en continu 24h/24), la consommation réelle passe à <strong>${fmtInt(m.totalYr)} kWh/an</strong>.`;
+  } else {
+    roiBox.innerHTML = `<strong>Sensibilité active :</strong> à ${m.rhSet} % HR et ${fmtDec(m.ach,1)} vol/h, le post-chauffage représente <strong>${fmtDec(m.reheatPct,1)} %</strong> de la consommation annuelle.`;
+  }
+
+  renderBars(m);
+  renderMonthly(m);
+  renderPsychro(m);
+}
+
+updateAll();
+</script>
+</body>
+</html>

@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
   Visual Studio (v5.0) - Portable Global Skill Sync Script (Windows)
 .DESCRIPTION
@@ -32,7 +32,7 @@ Write-Output "  Source : $src"
 foreach ($dest in $targets) {
   $destNorm = [System.IO.Path]::GetFullPath($dest).TrimEnd('\')
   if ($srcNorm -ieq $destNorm) {
-    Write-Output "  Target : $dest (source directory — skipped self-mirror)"
+    Write-Output "  Target : $dest (source directory - skipped self-mirror)"
     continue
   }
   $destRoot = Split-Path -Parent $dest
