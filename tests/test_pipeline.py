@@ -424,6 +424,198 @@ class VisualStudioPipelineTests(unittest.TestCase):
             self.assertIn("exceeds 7 words / 55 chars", joined_w)
             self.assertIn("Subjective/promotional wording", joined_w)
 
+    def test_rehearsal_v5_zero_nrel_leak_and_film_cheat_sheet(self):
+        """v5.0: generate-rehearsal.py never leaks NREL/DFIG/Simulink Q&A onto non-wind decks and emits film + cheat sheet."""
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_dir = Path(tmp)
+            spec_file = tmp_dir / "hvac-deck.json"
+            out_md = tmp_dir / "rehearsal-guide.md"
+            spec_file.write_text(json.dumps({
+                "meta": {"title": "CVC Chambre d'isolement", "language": "fr", "author": "Ingénieur", "mode": "academic-defense"},
+                "keyNumbers": [
+                    {"label": "Débit soufflage", "value": "800 m³/h (222 L/s)", "meaning": "100 % air neuf hygiénique"},
+                    {"label": "Dépression", "value": "−15 Pa", "meaning": "Cascade couloir → sas → chambre"},
+                ],
+                "slides": [
+                    {
+                        "id": "s01", "pattern": "01-title", "title": "CVC Chambre d'isolement",
+                        "keyIdea": "Dimensionner une CTA hospitalière à pression négative.",
+                        "notes": "Bonjour messieurs les membres du jury, voici notre étude CVC.",
+                    },
+                    {
+                        "id": "s02", "pattern": "17-plan", "title": "Feuille de route",
+                        "keyIdea": "Quatre étapes : contexte, confinement, bilan HAP et sélection.",
+                        "notes": "Notre démarche suit quatre étapes clés du climat jusqu'au matériel.",
+                    },
+                    {
+                        "id": "s03", "pattern": "19-dual-donut", "title": "Part de l'air neuf",
+                        "clickScript": {
+                            "keyIdea": "L'air neuf écrase tout : 70 % en été, 96 % en hiver.",
+                            "onScreen": "Donuts été et hiver",
+                            "intro": "On compare immédiatement les deux saisons.",
+                            "clicks": [{"num": 1, "label": "Synthèse", "text": "L'air neuf pilote toute la CTA."}],
+                        },
+                        "juryQA": {
+                            "q": "Pourquoi la batterie froide reste-t-elle identique à 6,2 kW ?",
+                            "a": "Parce que le pic est dominé par l'air neuf et la condensation latente à 10,8 °C.",
+                        },
+                        "notes": "Notes de secours pour l'air neuf.",
+                    },
+                ],
+            }, ensure_ascii=False), encoding="utf-8")
+
+            subprocess.run(
+                [
+                    "python", str(SCRIPTS / "generate-rehearsal.py"),
+                    "--deck", str(spec_file), "--out", str(out_md), "--target-min", "10",
+                ],
+                check=True, capture_output=True, text=True,
+            )
+            txt = out_md.read_text(encoding="utf-8")
+            self.assertIn("Le film complet en 3 phrases", txt)
+            self.assertIn("Chiffres clés à connaître", txt)
+            self.assertIn("Règles d'or « Zéro par-cœur »", txt)
+            self.assertIn("batterie froide reste-t-elle identique", txt)
+            # Zero wind-turbine leakage!
+            for forbidden in ("NREL", "DFIG", "Simulink", "Betz", "multiplicateur"):
+                self.assertNotIn(forbidden, txt, f"Off-topic '{forbidden}' leaked into HVAC rehearsal guide")
+
+    def test_generate_physical_gif_grid_and_loop(self):
+        """v5.0: generate-physical-gif.py renders coordinate grid and synthesizes flicker-free looping physical GIF."""
+        from PIL import Image
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_dir = Path(tmp)
+            base_png = tmp_dir / "cutaway.png"
+            grid_png = tmp_dir / "grid_cutaway.png"
+            out_gif = tmp_dir / "cutaway_anim.gif"
+            cfg_json = tmp_dir / "anim.json"
+
+            # Pure #FFFFFF synthetic 400x240 cutaway base
+            Image.new("RGB", (400, 240), (255, 255, 255)).save(base_png)
+
+            subprocess.run(
+                ["python", str(SCRIPTS / "generate-physical-gif.py"), "--grid", str(base_png), "--out", str(grid_png), "--step", "100"],
+                check=True, capture_output=True, text=True,
+            )
+            self.assertTrue(grid_png.exists())
+            with Image.open(grid_png) as g_img:
+                self.assertEqual(g_img.size, (400, 240))
+
+            cfg_json.write_text(json.dumps({
+                "base_image": str(base_png),
+                "out_gif": str(out_gif),
+                "target_width": 400,
+                "n_frames": 12,
+                "duration_ms": 70,
+                "streams": [
+                    {"name": "supply", "points": [[20, 120], [180, 120], [280, 80], [380, 80]], "color": "#0B5CAD", "count": 3},
+                    {"name": "exhaust", "points": [[360, 180], [240, 180], [140, 180]], "color": "#DC2626", "count": 2},
+                ],
+                "pulses": [{"x": 200, "y": 60, "rx": 6, "color": "#22C55E", "core_radius": 2.5}],
+                "mist": [{"x": 100, "y": 140, "dy": 30, "count": 3, "color": "#E1F2FF"}],
+            }), encoding="utf-8")
+
+            subprocess.run(
+                ["python", str(SCRIPTS / "generate-physical-gif.py"), "--config", str(cfg_json)],
+                check=True, capture_output=True, text=True,
+            )
+            self.assertTrue(out_gif.exists())
+            with Image.open(out_gif) as gif:
+                self.assertEqual(getattr(gif, "n_frames", 1), 12)
+                f0_rgb = gif.convert("RGB")
+                lum = (0.2126 * f0_rgb.getpixel((5, 5))[0] + 0.7152 * f0_rgb.getpixel((5, 5))[1] + 0.0722 * f0_rgb.getpixel((5, 5))[2]) / 255.0
+                self.assertGreaterEqual(lum, 0.85)
+
+    def test_generate_donut_and_psychrometric_sim_gif(self):
+        """v5.0: generate-donut.py outputs 300-DPI PNG and generate-sim-gif.py psychrometric_cycle guarantees highlight_rh."""
+        from PIL import Image
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_dir = Path(tmp)
+            donut_png = tmp_dir / "summer_donut.png"
+            subprocess.run(
+                [
+                    "python", str(SCRIPTS / "generate-donut.py"),
+                    "--values", "1656,1403,1090,204",
+                    "--colors", "#0B5CAD,#3B82F6,#0D9488,#C2410C",
+                    "--center", "70 %",
+                    "--sublabel", "Air neuf",
+                    "--out", str(donut_png),
+                ],
+                check=True, capture_output=True, text=True,
+            )
+            self.assertTrue(donut_png.exists())
+            with Image.open(donut_png) as im:
+                self.assertGreaterEqual(im.size[0], 900)
+
+            subprocess.run(
+                [
+                    "python", str(SCRIPTS / "generate-sim-gif.py"),
+                    "--mode", "psychrometric_cycle",
+                    "--highlight-rh", "45",
+                    "--out", str(tmp_dir),
+                ],
+                check=True, capture_output=True, text=True,
+            )
+            psy_gif = tmp_dir / "psychrometric_cycle.gif"
+            self.assertTrue(psy_gif.exists())
+            with Image.open(psy_gif) as gif:
+                self.assertGreaterEqual(getattr(gif, "n_frames", 1), 20)
+                self.assertGreaterEqual(gif.info.get("duration", 0), 700)
+
+    def test_audit_chart_anti_repetition_and_dual_donut_pass(self):
+        """v5.0: audit-pptx.py warns on consecutive vertical bar charts and passes with 19-dual-donut."""
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_dir = Path(tmp)
+            # 1. Deck using 19-dual-donut passes showLegendKey=false & chart variety
+            donut_spec = tmp_dir / "donut-deck.json"
+            donut_pptx = tmp_dir / "donut-deck.pptx"
+            donut_spec.write_text(json.dumps({
+                "meta": {"title": "Donut Audit", "language": "fr", "author": "Test", "mode": "industrial-energy-audit"},
+                "slides": [
+                    {"id": "s1", "pattern": "01-title", "title": "Couverture", "notes": "Note orale de couverture suffisamment longue pour l'audit."},
+                    {"id": "s2", "pattern": "19-dual-donut", "title": "Part de l'air neuf", "notes": "Comparaison visuelle été et hiver en deux anneaux proportionnels."},
+                ],
+            }, ensure_ascii=False), encoding="utf-8")
+            subprocess.run(["node", str(SCRIPTS / "build-deck.mjs"), str(donut_spec), str(donut_pptx)], check=True, capture_output=True, text=True)
+            res_d = subprocess.run(["python", str(SCRIPTS / "audit-pptx.py"), str(donut_pptx), "--spec", str(donut_spec), "--json"], capture_output=True, text=True)
+            rep_d = json.loads(res_d.stdout)
+            st_d = {m["check"]: m["status"] for m in rep_d["matrix"]}
+            self.assertEqual(st_d["Native charts showLegendKey=false"], "PASS")
+            self.assertEqual(st_d["Chart variety (no consecutive vertical bars)"], "PASS")
+
+            # 2. Deck with 2 consecutive vertical bar charts triggers WARN
+            custom_js = tmp_dir / "custom-slides.mjs"
+            custom_js.write_text(
+                "export function barSlide(slide, data, ctx) {\n"
+                "  ctx.primitives.addNativeChart(slide, { labels: ['A', 'B'], values: [10, 20] }, { x: 1, y: 2, w: 6, h: 3.5 }, ctx.tokens);\n"
+                "}\n",
+                encoding="utf-8",
+            )
+            bar_spec = tmp_dir / "bars-deck.json"
+            bar_pptx = tmp_dir / "bars-deck.pptx"
+            bar_spec.write_text(json.dumps({
+                "meta": {"title": "Consecutive Bars", "language": "fr", "author": "Test", "mode": "industrial-energy-audit"},
+                "slides": [
+                    {"id": "s1", "pattern": "01-title", "title": "Couverture", "notes": "Note orale de couverture suffisamment longue pour l'audit."},
+                    {"id": "s2", "pattern": "custom", "renderer": "barSlide", "title": "Bilan été", "notes": "Premier graphique en barres verticales sur les charges d'été."},
+                    {"id": "s3", "pattern": "custom", "renderer": "barSlide", "title": "Bilan hiver", "notes": "Second graphique en barres verticales consécutif qui doit alerter."},
+                ],
+            }, ensure_ascii=False), encoding="utf-8")
+            subprocess.run(["node", str(SCRIPTS / "build-deck.mjs"), str(bar_spec), str(bar_pptx)], check=True, capture_output=True, text=True)
+            res_b = subprocess.run(["python", str(SCRIPTS / "audit-pptx.py"), str(bar_pptx), "--spec", str(bar_spec), "--json"], capture_output=True, text=True)
+            rep_b = json.loads(res_b.stdout)
+            st_b = {m["check"]: m["status"] for m in rep_b["matrix"]}
+            self.assertEqual(st_b["Chart variety (no consecutive vertical bars)"], "WARN")
+
+    def test_powershell_safety_guards_present(self):
+        """v5.0: PowerShell scripts guard against closing user PowerPoint ($wasRunning) and self-mirroring."""
+        for script_name in ("apply-animations.ps1", "render-preview.ps1"):
+            txt = (SCRIPTS / script_name).read_text(encoding="utf-8")
+            self.assertIn("$wasRunning", txt, f"{script_name} missing $wasRunning PowerPoint guard")
+            self.assertIn("if (-not $wasRunning)", txt, f"{script_name} must only Quit PowerPoint when not already running")
+        sync_txt = (SCRIPTS / "sync-skill.ps1").read_text(encoding="utf-8")
+        self.assertIn("$srcNorm -ieq $destNorm", sync_txt, "sync-skill.ps1 must skip self-mirroring")
+
 
 if __name__ == "__main__":
     unittest.main()

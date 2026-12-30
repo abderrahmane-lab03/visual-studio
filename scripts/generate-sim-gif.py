@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """
-Visual Studio (v4.4) — Zero-Codec PDF-Safe Looping Scientific GIF Generator
+Visual Studio (v5.0) — Zero-Codec PDF-Safe Looping Scientific GIF Generator
 Generates crisp, projector-ready, 100% light-canvas looping engineering GIFs
 from physically derived analytical equations using Matplotlib + Pillow.
 
-Universal PDF-Safe Frame 0 Rule (v4.3):
+Universal PDF-Safe Frame 0 Rule (v4.3+):
   Every generated scientific GIF places the COMPLETE, fully readable final/envelope
   trajectory state in Frame 0 (held ~0.8 s / 800 ms), followed by the progressive
   animated build in a continuous loop. Any PDF or print export (which freezes Frame 0)
@@ -13,6 +13,7 @@ Universal PDF-Safe Frame 0 Rule (v4.3):
 Built-in modes:
   - cp_pitch_sweep      : NREL 5 MW aerodynamic Cp(lambda, beta) pitch-control sweep (0 deg -> 20 deg)
   - pump_affinity_shift : Y-12 hydraulic affinity-law shift from 4 poles (1785 rpm) to 6 poles (1190 rpm)
+  - psychrometric_cycle : Magnus-Tetens moist-air HVAC process path (with guaranteed highlight_rh curve)
 
 Usage:
   python scripts/generate-sim-gif.py --mode cp_pitch_sweep --out examples/nrel-5mw-dfig/assets/gifs --brief examples/nrel-5mw-dfig/project-design-brief.json
@@ -376,13 +377,119 @@ def generate_pump_affinity_shift(out_dir: Path, pal: dict, lang: str = "fr", fps
     return save_loop_gif(frames, out_dir / "y12_pump_affinity_shift.gif", fps=fps, frame0_hold_ms=frame0_hold_ms)
 
 
+def _humidity_ratio_g_kg(T_c: np.ndarray, rh_pct: float, P_pa: float = 101325.0) -> np.ndarray:
+    """Magnus-Tetens humidity ratio w [g/kg dry air] at temperature T_c [°C] and RH [%]."""
+    psat = 610.94 * np.exp((17.625 * T_c) / (T_c + 243.04))
+    pv = (rh_pct / 100.0) * psat
+    pv = np.minimum(pv, 0.95 * P_pa)
+    return 621.945 * pv / (P_pa - pv)
+
+
+def generate_psychrometric_cycle(
+    out_dir: Path,
+    pal: dict,
+    lang: str = "fr",
+    fps: int = 12,
+    frame0_hold_ms: int = 800,
+    highlight_rh: int = 45,
+):
+    """v5.0 HVAC psychrometric cycle GIF guaranteeing highlight_rh is always plotted in rh_levels."""
+    T_grid = np.linspace(0.0, 38.0, 220)
+    # Guardrail (v5.0): ALWAYS include highlight_rh in plotted RH curves so target RH (e.g. 45%) is never missing!
+    rh_levels = sorted(set([20, 40, 50, 60, 80, 100, int(highlight_rh)]))
+
+    # Sample winter heating + steam humidification path: Outdoor (6.8 °C, 80%) -> Preheat (24.5 °C) -> Humidify (22 °C, 45%)
+    w_ext = float(_humidity_ratio_g_kg(np.array([6.8]), 80.0)[0])
+    w_sup = float(_humidity_ratio_g_kg(np.array([22.0]), float(highlight_rh))[0])
+    pts = [
+        (6.8, w_ext, "Air neuf" if lang == "fr" else "Outdoor"),
+        (24.5, w_ext, "Préchauffage" if lang == "fr" else "Preheat"),
+        (22.0, w_sup, f"Soufflage ({highlight_rh} %)" if lang == "fr" else f"Supply ({highlight_rh}%)"),
+    ]
+
+    def draw_psycho_frame(progress: float, is_frame0: bool = False) -> Image.Image:
+        fig, ax = plt.subplots(figsize=(6.8, 4.1), facecolor=pal["bg"])
+        ax.set_facecolor(pal["bg"])
+
+        for rh in rh_levels:
+            w_curve = _humidity_ratio_g_kg(T_grid, float(rh))
+            is_hi = int(rh) == int(highlight_rh)
+            lw = 2.0 if is_hi else (1.5 if rh == 100 else 0.9)
+            col = pal["secondary"] if is_hi else (pal["muted"] if rh == 100 else pal["grid"])
+            ls = "-" if (is_hi or rh == 100) else "--"
+            ax.plot(T_grid, w_curve, color=col, linewidth=lw, linestyle=ls, alpha=0.95 if is_hi else 0.85)
+            # Label curve nicely inside axes
+            mask = w_curve <= 22.0
+            if np.any(mask):
+                idx_lbl = int(np.where(mask)[0][-1])
+                tx = min(35.8, float(T_grid[idx_lbl]))
+                ty = float(w_curve[idx_lbl])
+                if ty >= 1.5 and (is_hi or rh in (20, 40, 60, 80, 100)):
+                    ax.text(
+                        tx, ty + 0.35, f"{rh} %",
+                        fontsize=7.8 if is_hi else 7.2,
+                        fontweight="bold" if is_hi else "normal",
+                        color=pal["secondary"] if is_hi else pal["muted"],
+                        ha="right",
+                    )
+
+        # Interpolate progressive trajectory across the 2 segments
+        seg_xs = [p[0] for p in pts]
+        seg_ys = [p[1] for p in pts]
+        if is_frame0 or progress >= 1.0:
+            ax.plot(seg_xs, seg_ys, color=pal["primary"], linewidth=2.8, zorder=5)
+            for px, py, plbl in pts:
+                ax.scatter([px], [py], color=pal["primary"], s=60, edgecolors="#FFFFFF", linewidths=1.2, zorder=6)
+                ax.text(px + 0.5, py + 0.65, plbl, fontsize=8.4, fontweight="bold", color=pal["text"], zorder=7)
+        else:
+            p2 = progress * 2.0
+            if p2 <= 1.0:
+                cx = seg_xs[0] + p2 * (seg_xs[1] - seg_xs[0])
+                cy = seg_ys[0] + p2 * (seg_ys[1] - seg_ys[0])
+                ax.plot([seg_xs[0], cx], [seg_ys[0], cy], color=pal["primary"], linewidth=2.8, zorder=5)
+                ax.scatter([seg_xs[0], cx], [seg_ys[0], cy], color=pal["primary"], s=58, zorder=6)
+            else:
+                u = p2 - 1.0
+                cx = seg_xs[1] + u * (seg_xs[2] - seg_xs[1])
+                cy = seg_ys[1] + u * (seg_ys[2] - seg_ys[1])
+                ax.plot([seg_xs[0], seg_xs[1], cx], [seg_ys[0], seg_ys[1], cy], color=pal["primary"], linewidth=2.8, zorder=5)
+                ax.scatter([seg_xs[0], seg_xs[1], cx], [seg_ys[0], seg_ys[1], cy], color=pal["primary"], s=58, zorder=6)
+
+        ax.set_xlim(0, 38)
+        ax.set_ylim(0, 24)
+        ax.set_xlabel("Température sèche T [°C]" if lang == "fr" else "Dry-bulb temperature T [°C]", fontsize=9.5, color=pal["muted"])
+        ax.set_ylabel("Humidité absolue w [g/kg air sec]" if lang == "fr" else "Humidity ratio w [g/kg dry air]", fontsize=9.5, color=pal["muted"])
+        ax.set_title(
+            f"Évolution psychrométrique (cible {highlight_rh} % HR)" if lang == "fr" else f"Psychrometric Process ({highlight_rh}% RH target)",
+            fontsize=11, fontweight="bold", color=pal["text"], pad=10,
+        )
+        ax.grid(True, color=pal["grid"], linewidth=0.5, alpha=0.65)
+        for spine in ("top", "right"):
+            ax.spines[spine].set_visible(False)
+        for spine in ("left", "bottom"):
+            ax.spines[spine].set_color("#D2D2D7")
+        ax.tick_params(colors=pal["muted"], labelsize=8.5)
+        fig.tight_layout()
+        img = render_fig_to_pil(fig)
+        plt.close(fig)
+        return img
+
+    plt.rcParams["font.sans-serif"] = ["Segoe UI", "DejaVu Sans"]
+    frames = [draw_psycho_frame(1.0, is_frame0=True)]
+    for prog in np.concatenate([np.linspace(0.05, 1.0, 20), [1.0] * 5]):
+        frames.append(draw_psycho_frame(float(prog), is_frame0=False))
+
+    return save_loop_gif(frames, out_dir / "psychrometric_cycle.gif", fps=fps, frame0_hold_ms=frame0_hold_ms)
+
+
 def main():
     ap = argparse.ArgumentParser(description="Generate PDF-safe zero-codec looping scientific GIFs on 100% light canvas.")
-    ap.add_argument("--mode", choices=["cp_pitch_sweep", "pump_affinity_shift", "all"], default="cp_pitch_sweep")
+    ap.add_argument("--mode", choices=["cp_pitch_sweep", "pump_affinity_shift", "psychrometric_cycle", "all"], default="cp_pitch_sweep")
     ap.add_argument("--out", required=True, help="Output directory for GIF file(s)")
     ap.add_argument("--brief", help="Optional path to project-design-brief.json")
     ap.add_argument("--lang", choices=["fr", "en"], default="fr")
     ap.add_argument("--fps", type=int, default=14)
+    ap.add_argument("--highlight-rh", type=int, default=45, help="Target RH % curve guaranteed plotted in psychrometric_cycle mode")
     ap.add_argument("--frame0-hold-ms", type=int, default=800, help="Frame 0 hold duration in ms (default: 800 ms)")
     args = ap.parse_args()
 
@@ -393,6 +500,8 @@ def main():
         results.append(generate_cp_pitch_sweep(out_dir, pal, lang=args.lang, fps=args.fps, frame0_hold_ms=args.frame0_hold_ms))
     if args.mode in ("pump_affinity_shift", "all"):
         results.append(generate_pump_affinity_shift(out_dir, pal, lang=args.lang, fps=args.fps, frame0_hold_ms=args.frame0_hold_ms))
+    if args.mode in ("psychrometric_cycle", "all"):
+        results.append(generate_psychrometric_cycle(out_dir, pal, lang=args.lang, fps=min(12, args.fps), frame0_hold_ms=args.frame0_hold_ms, highlight_rh=args.highlight_rh))
 
     for r in results:
         print(f"Generated PDF-safe looping GIF: {r['path']} ({r['frames']} frames @ {r['fps']} fps, frame0={r['frame0_hold_ms']} ms, {r['size_kb']} KB)")

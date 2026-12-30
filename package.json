@@ -1,6 +1,6 @@
 {
   "name": "visual-studio-skill",
-  "version": "4.5.0",
+  "version": "5.0.0",
   "description": "Visual Studio — Production-grade Antigravity skill for generating Apple Keynote-inspired, editable engineering PowerPoint (.pptx) decks with design intelligence, 9-domain vector diagrams, scientific verification, adaptive modes, and rehearsal coaching.",
   "type": "module",
   "private": true,

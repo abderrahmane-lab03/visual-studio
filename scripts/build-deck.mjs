@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Visual Studio (v4.5) — Theme-Driven & Custom-Slide Editable PowerPoint Builder
+ * Visual Studio (v5.0) — Theme-Driven & Custom-Slide Editable PowerPoint Builder
  * Loads base design tokens + project-design-brief.json + selected theme archetype,
  * enforces v4.3 native chart & Morph progress bar defaults, and dynamically executes
  * per-project bespoke slide renderers (<project-dir>/custom-slides.mjs) or reusable patterns.
@@ -206,10 +206,14 @@ export async function buildDeck(specPath, outputPath, explicitBriefPath = null) 
       }
     }
 
-    // v4.6: Structured clickScript -> [À L'ÉCRAN] + 👉 [CLIC N → Affiche : ...] in PowerPoint Speaker Notes
+    // v5.0: Structured clickScript (+ optional 🧠 IDÉE CLÉ) -> [À L'ÉCRAN] + 👉 [CLIC N → Affiche : ...] in Speaker Notes
     if (slideData.clickScript && typeof slideData.clickScript === 'object') {
       const cs = slideData.clickScript;
       const parts = [];
+      const keyIdea = cs.keyIdea || slideData.keyIdea;
+      if (keyIdea) {
+        parts.push(`🧠 IDÉE CLÉ : ${keyIdea}`);
+      }
       if (cs.onScreen || cs.intro) {
         parts.push(`[À L'ÉCRAN : ${cs.onScreen || 'Cadrage initial'}]\n${cs.intro || ''}`.trim());
       }
@@ -226,7 +230,10 @@ export async function buildDeck(specPath, outputPath, explicitBriefPath = null) 
         slide.addNotes(parts.join('\n\n'));
       }
     } else if (slideData.notes) {
-      slide.addNotes(slideData.notes);
+      const noteText = slideData.keyIdea && !slideData.notes.includes('IDÉE CLÉ')
+        ? `🧠 IDÉE CLÉ : ${slideData.keyIdea}\n\n${slideData.notes}`
+        : slideData.notes;
+      slide.addNotes(noteText);
     }
   }
 
@@ -239,7 +246,7 @@ export async function buildDeck(specPath, outputPath, explicitBriefPath = null) 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2);
   if (args.includes('--help') || args.includes('-h')) {
-    console.log('Visual Studio v4.5 — build-deck.mjs');
+    console.log('Visual Studio v5.0 — build-deck.mjs');
     console.log('Usage: node scripts/build-deck.mjs <deck.json> <output.pptx> [--brief <project-design-brief.json>]');
     process.exit(0);
   }

@@ -41,11 +41,21 @@ Never apply a single rigid visual-percentage quota across every slide; adapt vis
 - **Slide-level balance checklist & deck rhythm:**
   - Does one clear visual anchor lead the eye within 2 seconds?
   - Are card interiors and lower slide bands balanced without awkward dead voids?
-  - Across `contact-sheet.png`, does the deck alternate visual density naturally (high-visual hero → analytical plot → structured equation/comparison → climax) instead of repeating the same grid?
+  - Across `contact-sheet.png`, does the deck alternate visual density naturally (high-visual hero → analytical plot → Dual-Donut / equation / 3D cutaway → climax) instead of repeating the same grid or placing **two consecutive vertical bar charts** back-to-back?
+  - **Orphan-word check (v5.0):** Inspect high-res PNGs (`slide-NN.png`) for isolated trailing words wrapped onto an extra line inside narrow KPI cards or chart legends; widen the text box or tighten the label immediately.
+  - **Rounded-card corner hygiene (v5.0):** Never place a full-width sharp `rect` flush across the top edge of a `roundRect` card (its 90° corners protrude past the rounded radius). Always inset accent bars (`x + 0.24`, `y + 0.18`, short width `0.48–0.60 in`) or style via clean card border color.
+  - **Data provenance transparency on closing slides (v5.0):** When rounding simulation outputs to commercial equipment sizing (e.g., `~7 kW` chiller from `6,2 kW` computed load), always display the exact raw computed value directly underneath in subtle muted text (`Calcul HAP : 6,2 kW + marge 10–15 %`) so the jury sees full arithmetic honesty at a glance.
 
 ---
 
-## 3. Surfaces, Typography & Semantic Tokens
+## 3. Living 3D Physical GIFs & Surgical In-Place Splicing (v5.0)
+- **Zero-text 3D cutaways + particle physics (`scripts/generate-physical-gif.py`):** Render clean isometric/cutaway 3D visuals on pure `#FFFFFF` with **zero baked text** (so every label stays 100 % editable in PowerPoint), run `--grid` to inspect exact pixel coordinates, then synthesize smooth comet-tail particle streams, pulsing sensor LEDs, and vapor/mist emitters (`--config`, shared 256-color palette, zero codec, PDF-safe Frame 0).
+- **Psychrometric & parametric curve sets:** Always include target highlight levels inside the plotted curve family (e.g., `rh_levels = sorted(set([20, 40, 50, 60, 80, 100, highlight_rh]))`) so a highlighted `45 %` or `50 %` curve is never accidentally omitted.
+- **Surgical OOXML splicing for user-edited `.pptx` decks:** When revising 1–2 slides of a deck the user has already edited manually in PowerPoint, rebuild only the modified slide(s) and splice `ppt/slides/slideN.xml`, `ppt/slides/_rels/slideN.xml.rels`, and any new `ppt/media/*` assets into the existing ZIP archive (preserving untouched slides and `<p:transition>` Morph XML byte-for-byte). To remove obsolete slides safely while keeping internal `ppaction://hlinksldjump` annex links valid, delete them via PowerPoint COM (`$pres.Slides.Item(N).Delete()`), which auto-remaps slide relationships.
+
+---
+
+## 4. Surfaces, Typography & Semantic Tokens
 - **Light surfaces only:** Bright, projector-ready canvases (`#FFFFFF`, `#F5F5F7`, `#FAF8F5`, `#F8FAFC`, `#F4F6F9`, `#EDF2F7`); flat hairline borders (`0.5–0.75 pt`); **zero drop shadows**.
 - **Typography:** `Segoe UI` (verified on Windows; fallbacks `Aptos → Inter → Calibri`), `Consolas` (code), `Cambria Math` (native editable math). Respect grammatical sentence case (no arbitrary ALL CAPS), proper subscripts/Greek symbols, non-breaking spaces before SI units, and typographic arrows (`→`, `↔`).
 - **Semantic colors (globally consistent per deck):** Blue/teal/green = target, pass, or optimized state; coral-red = loss, fault, or overshoot; amber = caution, assumption, or uncertainty; neutral slate = baseline/reference.

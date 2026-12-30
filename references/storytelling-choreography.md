@@ -1,4 +1,4 @@
-# Visual Studio (v4.4) — Storytelling Rhythm, Invisible Morph & Click Choreography
+# Visual Studio (v5.0) — Storytelling Rhythm, Invisible Morph & Zero-Memorization Choreography
 
 ## 1. Narrative Arc & Rhythm Map (`rhythm_map`)
 
@@ -63,11 +63,14 @@ Use `addMorphProgressBar` (`templates/layout-primitives.mjs`) and shared `!!` ob
 
 ---
 
-## 4. Progressive Block Masking & Strict 1:1 Speaker Notes Sync (v4.6)
+## 4. Progressive Block Masking, 1:1 Notes Sync & Zero-Memorization Coaching (v5.0)
 
-To prevent the audience from reading ahead while the presenter speaks:
+To prevent the audience from reading ahead and eliminate rote-memorization stress for the presenter:
 1. **State 0 (`[À L'ÉCRAN]`):** When a content slide opens, show **only** the title + the first anchor block (or Morph pivot arriving from the previous slide). Keep every subsequent block **hidden** until its manual click (`msoAnimTriggerOnPageClick` on the block's first shape + `msoAnimTriggerWithPrevious` on all of its sub-elements).
-2. **1:1 Notes–Clicks Contract (`slide.addNotes` & `rehearsal-guide.md`):**
-   - Begin each slide's PowerPoint Speaker Notes with `[À L'ÉCRAN : <visible State 0 anchor>]` followed by the spoken text to deliver **before** clicking.
-   - Prefix every click beat with `👉 [CLIC N → Affiche : <exact block revealed>]` followed by the spoken text to deliver **immediately after** that click.
+2. **1:1 Notes–Clicks Contract (`slide.addNotes` / `clickScript` & `rehearsal-guide.md`):**
+   - Start each slide with a crisp **`🧠 IDÉE CLÉ : <1 memorable takeaway sentence>`** (`slide.keyIdea` or `clickScript.keyIdea`) — this automatically builds the top-of-guide **« Le film complet en N phrases »**.
+   - Follow with `[À L'ÉCRAN : <visible State 0 anchor>]` and **1 short natural spoken sentence** to deliver before clicking.
+   - Prefix every click beat with `👉 [CLIC N → Affiche : <exact block revealed>]` followed by **1–2 concise conversational sentences** — never reciting tables or exact decimals already visible on screen.
    - `scripts/audit-pptx.py` automatically verifies that the number of `[CLIC N]` markers in each slide's Speaker Notes is **strictly equal (`1:1`)** to the number of `clickEffect` triggers in `<p:timing>` — zero drift between script and animations.
+3. **Domain-Specific Jury Q&A & Pacing Calibration (`scripts/generate-rehearsal.py`):**
+   - Populate `slide.juryQA` (or deck-level `deck.juryQA`) and optional `deck.keyNumbers` in `deck.json` so `rehearsal-guide.md` produces a 100 % domain-matched **« Chiffres clés à connaître »** anti-blanking cheat sheet and realistic jury Q&A, calibrated to `target_min` (~125 words/min + 15 % live click/pause buffer).

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Visual Studio (v4.4) — Automated OOXML, Geometry, Anti-Generic, Animation & Similarity QA Auditor
+Visual Studio (v5.0) — Automated OOXML, Geometry, Anti-Generic, Animation & Similarity QA Auditor
 Classifies every check explicitly as PASS, WARN, FAIL, BLOCKED, or NOT TESTED.
 """
 import argparse
@@ -182,6 +182,7 @@ def check_ooxml_zero_repair(pptx_path: Path):
     underlined_jump_links = []
     chart_legend_key_enabled = []
     chart_files_checked = 0
+    vertical_bar_chart_slides = []
 
     with zipfile.ZipFile(str(pptx_path)) as z:
         names_set = set(z.namelist())
@@ -272,6 +273,32 @@ def check_ooxml_zero_repair(pptx_path: Path):
             if root.xpath(".//*[local-name()='morph']"):
                 morph_xml_slides.append(idx)
 
+            # 5b. v5.0 Chart type inspection per slide (detect vertical column bar charts for anti-repetition check)
+            has_vertical_col_chart = False
+            for c_el in root.xpath(".//c:chart", namespaces=ns):
+                c_rid = c_el.get(f"{{{ns['r']}}}id")
+                c_tgt = rel_map.get(c_rid, ("", ""))[0] if c_rid else ""
+                if not c_tgt:
+                    continue
+                c_parts = []
+                for part in (Path("ppt/slides") / c_tgt).as_posix().split("/"):
+                    if part == "..":
+                        if c_parts:
+                            c_parts.pop()
+                    elif part and part != ".":
+                        c_parts.append(part)
+                c_norm = "/".join(c_parts)
+                if c_norm in names_set:
+                    c_root = etree.fromstring(z.read(c_norm))
+                    for bc in c_root.xpath(".//c:barChart", namespaces=ns):
+                        bdir_el = bc.find(f"{{{ns['c']}}}barDir")
+                        bdir_val = (bdir_el.get("val") if bdir_el is not None else "col") or "col"
+                        if bdir_val == "col":
+                            has_vertical_col_chart = True
+                            break
+            if has_vertical_col_chart:
+                vertical_bar_chart_slides.append(idx)
+
             # 6. 3D / mc:AlternateContent bounding boxes
             alt_boxes = []
             for ac in root.xpath(".//mc:AlternateContent", namespaces=ns):
@@ -316,6 +343,7 @@ def check_ooxml_zero_repair(pptx_path: Path):
         "underlined_jump_links": underlined_jump_links,
         "chart_legend_key_enabled": chart_legend_key_enabled,
         "chart_files_checked": chart_files_checked,
+        "vertical_bar_chart_slides": vertical_bar_chart_slides,
     }
 
 
@@ -767,6 +795,19 @@ def audit_pptx(pptx_path: Path, spec_path: Path = None, provenance_path: Path = 
             record("Native charts showLegendKey=false", "PASS", f"{zr['chart_files_checked']} native chart(s) verified")
     else:
         record("Native charts showLegendKey=false", "NOT TESTED", "No native charts in deck")
+
+    # v5.0: Chart anti-repetition check (avoid two consecutive vertical bar/column charts)
+    vbar_slides = [s for s in sorted(set(zr["vertical_bar_chart_slides"])) if s not in hidden_set]
+    consec_vbars = [f"S{vbar_slides[k]}-S{vbar_slides[k + 1]}" for k in range(len(vbar_slides) - 1) if vbar_slides[k + 1] == vbar_slides[k] + 1]
+    if consec_vbars:
+        warnings.append(
+            f"Consecutive vertical bar charts detected on {', '.join(consec_vbars)} — vary visual encoding (e.g., 19-dual-donut, horizontal bar, curve, or cutaway)"
+        )
+        record("Chart variety (no consecutive vertical bars)", "WARN", f"Back-to-back vertical bars: {', '.join(consec_vbars)}")
+    elif zr["chart_files_checked"] >= 1:
+        record("Chart variety (no consecutive vertical bars)", "PASS", f"0 consecutive vertical bar charts ({len(vbar_slides)} vertical bar slide(s))")
+    else:
+        record("Chart variety (no consecutive vertical bars)", "NOT TESTED", "No native charts in deck")
 
     record("Slide visual balance (occupancy)", balance_status, f"{len(balance_warnings)} warning(s), {len(severe_void_slides)} severe void(s)")
     record("Explanatory prose density (~25-45w target)", "PASS", f"{len(prose_warnings)} advisory warning(s)")

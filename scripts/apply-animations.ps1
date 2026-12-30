@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Visual Studio (v4.4) - Smart Restrained PowerPoint Animation Engine (Manual Click Only & Invisible Morph)
+  Visual Studio (v5.0) - Smart Restrained PowerPoint Animation Engine (Manual Click Only & Invisible Morph)
 .DESCRIPTION
   Applies Morph (0.75 s) on consecutive slides sharing paired !! objects (or explicit transition: "morph")
   and subtle Fade transitions elsewhere (AdvanceOnClick = true, AdvanceOnTime = false).
@@ -53,6 +53,7 @@ $msoPicture = 13
 
 $ppt = $null
 $pres = $null
+$wasRunning = @(Get-Process -Name POWERPNT -ErrorAction SilentlyContinue).Count -gt 0
 $animatedSlides = 0
 $totalClicks = 0
 $morphApplied = 0
@@ -200,7 +201,11 @@ try {
 }
 finally {
   if ($pres) { $pres.Close(); [System.Runtime.InteropServices.Marshal]::ReleaseComObject($pres) | Out-Null }
-  if ($ppt) { $ppt.Quit(); [System.Runtime.InteropServices.Marshal]::ReleaseComObject($ppt) | Out-Null }
+  if ($ppt) {
+    # v5.0 safety guard: NEVER quit PowerPoint if the user already had it open
+    if (-not $wasRunning) { $ppt.Quit() }
+    [System.Runtime.InteropServices.Marshal]::ReleaseComObject($ppt) | Out-Null
+  }
   [GC]::Collect()
   [GC]::WaitForPendingFinalizers()
 }

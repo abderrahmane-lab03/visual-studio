@@ -1,6 +1,6 @@
-# Visual Studio — 16 Reusable Slide Patterns
+# Visual Studio (v5.0) — 19 Reusable Slide Patterns
 
-All 16 patterns live in `templates/slide-patterns/` as modular ES modules exporting `render(slide, data, ctx)`. Every pattern enforces `13.333" × 7.5"` margins, consistent typography, and zero drop shadows.
+All 19 patterns live in `templates/slide-patterns/` as modular ES modules exporting `render(slide, data, ctx)`. Every pattern enforces `13.333" × 7.5"` margins, consistent typography, and zero drop shadows.
 
 | # | Pattern ID | Purpose | Key Props (`slide.props`) |
 |---|---|---|---|
@@ -18,6 +18,8 @@ All 16 patterns live in `templates/slide-patterns/` as modular ES modules export
 | 12 | `12-industrial-case-study` | Site/asset context + field visual + quantified impact KPIs | `siteHeader`, `visualPath`, `impactKpis[]`, `engineeringNote` |
 | 13 | `13-limitations-uncertainty` | Prominent quantitative alert/gap + structured limitation cards | `highlightAlert` (`value`, `target`, `delta`, `label`), `limitations[]` (`title`, `detail`, `status`) |
 | 14 | `14-recommendations` | Prioritized engineering actions with target impact & horizon | `actions[]` (`priority`, `title`, `impact`, `horizon`, `owner`) |
-| 15 | `15-conclusion-next-steps` | Synthesis of verified achievements + prioritized roadmap | `achievements[]`, `roadmap[]` (`step`, `title`, `target`), `closingTakeaway` |
-| 16 | `16-references-provenance` | Structured traceability table + provenance legend | `provenanceLegend[]`, `references[]` (`id`, `source`, `scope`, `tag`, `verification`) |
-| 17 | `17-plan` | **Mandatory Slide 2 — Plan / Agenda** with strictly sequential numbered cards | `sections[]` (`title`, `detail`, `slidesHint`, `tone`) |
+| 15 | `15-conclusion-next-steps` | Airy closing (`kpiStrip[]` with raw provenance + 3 single-sentence `pillars[]`) or classic 2-col `achievements[]` + `roadmap[]` | `kpiStrip[]` (`value`, `label`, `sourceNote`), `pillars[]` (`title`, `sentence`), `achievements[]`, `roadmap[]`, `closingTakeaway` |
+| 16 | `16-references-provenance` | Structured traceability table + provenance legend (hidden annex only, never visible main slide) | `provenanceLegend[]`, `references[]` (`id`, `source`, `scope`, `tag`, `verification`) |
+| 17 | `17-plan` | **Mandatory Slide 2 — Plan / Agenda** (`layout: 'timeline'` connected `01 › 02 › 03 › 04` default for 3–4 axes, or `'grid'`) | `layout` (`timeline`/`grid`), `sections[]` (`title`, `detail`, `slidesHint`, `tone`), `framingNote` |
+| 18 | `18-thank-you` | Minimalist unnumbered closing (*Merci pour votre attention*) with optional Morph-linked Q&A annex pills | `subtitle`, `tone`, `annexPills[]` (`label`, `targetId`, `morphId`), `author`, `institution` |
+| 19 | `19-dual-donut` | **Dual-Donut Comparative Split (v5.0)** — Keynote alternative to consecutive vertical bar charts (native Doughnut or 300-DPI PNG) | `panels[]` (`title`, `badge`, `tone`, `visualPath` or `slices[]`, `centerValue`, `centerLabel`, `legendItems[]`), `takeaway` |

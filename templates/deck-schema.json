@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Visual Studio Engineering Deck Specification (v4.4)",
+  "title": "Visual Studio Engineering Deck Specification (v5.0)",
   "type": "object",
   "required": [
     "meta",
@@ -82,6 +82,25 @@
         }
       }
     },
+    "keyNumbers": {
+      "type": "array",
+      "description": "Compact anti-blanking cheat sheet rendered at top of rehearsal-guide.md",
+      "items": {
+        "type": "object",
+        "properties": {
+          "label": { "type": "string" },
+          "value": { "type": "string" },
+          "meaning": { "type": "string" }
+        }
+      }
+    },
+    "juryQA": {
+      "description": "Optional domain-specific jury Q&A map keyed by slide id or global Q&A list",
+      "oneOf": [
+        { "type": "object" },
+        { "type": "array" }
+      ]
+    },
     "slides": {
       "type": "array",
       "minItems": 1,
@@ -118,6 +137,7 @@
               "16-references-provenance",
               "17-plan",
               "18-thank-you",
+              "19-dual-donut",
               "custom"
             ]
           },
@@ -235,6 +255,37 @@
           "notes": {
             "type": "string",
             "minLength": 40
+          },
+          "keyIdea": {
+            "type": "string",
+            "description": "Single-sentence memory anchor used in 'Le film complet' and Speaker Notes"
+          },
+          "clickScript": {
+            "type": "object",
+            "properties": {
+              "keyIdea": { "type": "string" },
+              "onScreen": { "type": "string" },
+              "intro": { "type": "string" },
+              "clicks": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "num": { "type": "integer" },
+                    "label": { "type": "string" },
+                    "text": { "type": "string" }
+                  }
+                }
+              },
+              "transition": { "type": "string" }
+            }
+          },
+          "juryQA": {
+            "description": "Domain-specific jury Q&A for this slide ({q, a} or [{q, a}])",
+            "oneOf": [
+              { "type": "object" },
+              { "type": "array" }
+            ]
           },
           "props": {
             "type": "object"

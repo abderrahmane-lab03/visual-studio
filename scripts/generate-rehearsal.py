@@ -1,131 +1,331 @@
 #!/usr/bin/env python3
 """
-Visual Studio — Presenter Rehearsal Assistant
-Reads a finished deck.json + optional provenance.json and outputs rehearsal-guide.md
-with per-slide speaking scripts, technical explanations, assumptions/limitations,
-transitions, likely engineering jury Q&A, claims to defend, and approximate duration.
+Visual Studio (v5.0) — Zero-Memorization Presenter Rehearsal Assistant
+Reads a finished deck.json + optional provenance.json and outputs rehearsal-guide.md with:
+  - "Le film complet en N phrases" (1-sentence-per-slide narrative memory map)
+  - "Chiffres clés à connaître" (compact anti-blanking cheat sheet from keyNumbers / provenance)
+  - "Zéro par-cœur" speaking calibration & pacing check
+  - Per-slide synchronized speaking scripts (1:1 with PowerPoint Speaker Notes & [CLIC N] beats)
+  - Domain-specific jury Q&A from deck.json (slide.juryQA / deck.juryQA) with a clean
+    domain-agnostic engineering fallback (zero hardcoded off-topic NREL/Simulink leaks!)
 """
 import argparse
 import json
-import math
+import re
 from pathlib import Path
 
 
-JURY_QA_BY_PATTERN = {
+# Clean, strictly domain-agnostic engineering jury Q&A fallbacks by slide pattern
+GENERIC_JURY_QA_BY_PATTERN = {
     "01-title": (
-        "Pourquoi avoir choisi l'éolienne de référence NREL 5 MW couplée à une MADA (DFIG) plutôt qu'une machine synchrone à aimants permanents (PMSG) ?",
-        "La NREL 5 MW est un benchmark international ouvert (Jonkman et al., 2009) largement documenté, et la MADA permet la vitesse variable tout en limitant la puissance des convertisseurs RSC/GSC à environ 25–30 % de la puissance nominale, ce qui réduit le coût et les pertes."
+        "Pourquoi ce périmètre technique a-t-il été retenu et quel est l'enjeu ingénierie central de l'étude ?",
+        "Rappeler en deux phrases le cahier des charges, le contexte opérationnel (site, norme ou système étudié) et le critère de succès quantitatif principal.",
     ),
     "17-plan": (
-        "Quel est le fil conducteur logique entre la modélisation aérodynamique et les scénarios Simulink S1–S4 ?",
-        "Chaque bloc alimente le suivant : les paramètres géométriques fixent la puissance disponible, les courbes Cp(λ, β) pilotent le couple mécanique transmis par le multiplicateur G = 97 à la DFIG, et les scénarios S1–S4 testent la régulation globale en dessous et au-dessus de 11,4 m/s."
+        "Quel est le fil conducteur logique entre les grandes étapes annoncées dans votre feuille de route ?",
+        "Montrer l'enchaînement causal : cadrage & contraintes → modélisation/calcul → résultats quantifiés → dimensionnement, limites et recommandations.",
     ),
-    "07-bento-overview": (
-        "Votre source indiquait un rayon de moyeu de 3 m ; comment avez-vous vérifié la cohérence géométrique ?",
-        "Avec un diamètre rotor de 126 m (R = 63 m) et une longueur de pale de 61,5 m, le rayon du moyeu vaut exactement R − L_pale = 1,5 m ; 3 m correspond au diamètre du moyeu, ce qui est confirmé par le rapport NREL/TP-500-38060."
-    ),
-    "05-governing-equation": (
-        "Quelle est la sensibilité de la puissance disponible aux hypothèses sur la masse volumique de l'air ρ ?",
-        "P_vent est proportionnelle à ρ (1,225 kg/m³ en conditions ISO niveau de la mer) et surtout au cube de la vitesse du vent v³ : une variation de 10 % sur v entraîne +33 % sur P_vent, bien supérieure aux écarts de densité thermique."
-    ),
-    "11-sensitivity-analysis": (
-        "Pourquoi le modèle ne peut-il jamais atteindre la limite théorique de Betz (0,5926) ?",
-        "La limite de Betz suppose un disque actuateur idéal sans traînée ni pertes en bout de pale ; les effets visqueux, la rotation du sillage et le nombre fini de pales limitent l'optimum pratique de la NREL 5 MW à Cp,max = 0,4659 (78,6 % de Betz)."
+    "02-problem-statement": (
+        "Quelle contrainte physique ou réglementaire rend ce problème critique par rapport à un cas standard ?",
+        "Citer la contrainte dimensionnante majeure et son impact chiffré direct sur la conception ou la consommation.",
     ),
     "03-hero-visual": (
-        "Comment circule l'énergie dans le rotor en régime hyposynchrone par rapport au régime hypersynchrone ?",
-        "En hyposynchrone (s > 0, ωg < ωs), la voie rotorique absorbe de la puissance du réseau via GSC/RSC pour maintenir le synchronisme du champ ; en hypersynchrone (s < 0, ωg > ωs), le stator et le rotor injectent tous deux de la puissance active vers le réseau."
+        "Comment circulent concrètement les flux (énergie, matière, air ou signal) dans votre architecture ?",
+        "Suivre le schéma visuel de l'entrée vers la sortie en nommant les organes clés et les frontières du système.",
+    ),
+    "04-hero-kpi": (
+        "Comment cet indicateur clé a-t-il été calculé et sur quel régime nominal repose-t-il ?",
+        "Préciser les conditions de référence, les unités SI et l'écart relatif par rapport à la situation de base.",
+    ),
+    "05-governing-equation": (
+        "Quel paramètre physique gouverne le plus fortement cette équation en analyse de sensibilité ?",
+        "Identifier le terme dominant (exposant, débit ou écart Δ) et rappeler les hypothèses de constance retenues.",
+    ),
+    "06-baseline-vs-optimized": (
+        "Qu'est-ce qui explique l'écart principal entre le cas de référence et le cas optimisé ?",
+        "Isoler le mécanisme physique ou le levier technique responsable de l'essentiel du gain observé.",
+    ),
+    "07-bento-overview": (
+        "Comment avez-vous vérifié la cohérence géométrique et physique des données d'entrée ?",
+        "Rappeler les sources primaires, les contrôles d'ordres de grandeur et les unités SI consolidées dans la traçabilité.",
     ),
     "08-methodology-assumptions": (
-        "Quelles sont les conséquences principales de l'hypothèse d'une transmission mécanique à 1 masse ?",
-        "Le modèle 1 masse capture correctement le bilan énergétique moyen mais néglige les modes propres de torsion entre l'arbre lent et l'arbre rapide, qui deviennent critiques lors des rafales brusques ou des défauts réseau."
+        "Quelle hypothèse simplificatrice pourrait modifier le plus les résultats si elle était levée ?",
+        "Indiquer la limite du modèle retenu, son domaine de validité et le sens (conservatif ou non) de l'écart attendu.",
+    ),
+    "09-validation-verification": (
+        "Comment démontrez-vous que votre outil ou calcul est fiable face à une référence indépendante ?",
+        "Présenter l'écart relatif obtenu entre le calcul analytique / référence et la simulation, en précisant la tolérance admise.",
     ),
     "10-results-dashboard": (
-        "Pourquoi la puissance exportée se stabilise-t-elle à 5,64 MW en S2 alors que S3 et S4 régulent bien à 5,00 MW ?",
-        "En S2 (12,0 m/s, juste au-dessus du nominal 11,4 m/s), l'angle de calage atteint seulement ~1,4°, insuffisant pour écrêter l'excédent aérodynamique sans limitation active stricte ; à 15,0 m/s (S3/S4), la boucle pitch s'ouvre à ~10,4°–10,5° et ramène la puissance à 5,00 MW."
+        "Quel est le résultat le plus contre-intuitif ou le plus structurant de ce bilan ?",
+        "Pointer directement le poste dominant sur le graphique et expliquer physiquement pourquoi il pilote le dimensionnement.",
+    ),
+    "11-sensitivity-analysis": (
+        "Comment évolue la performance si les conditions d'exploitation s'écartent du point nominal ?",
+        "Décrire la pente de sensibilité observée sur les courbes et la marge de sécurité prévue face aux cas extrêmes.",
+    ),
+    "12-industrial-case-study": (
+        "Quelles sont les conditions pratiques d'intégration et d'exploitation sur le site réel ?",
+        "Mentionner les contraintes d'implantation, de maintenance, de sécurité et de retour sur investissement.",
     ),
     "13-limitations-uncertainty": (
-        "Quelle est la priorité numéro un pour rendre ce modèle exploitable en ingénierie industrielle ?",
-        "Implémenter une limitation active stricte à 5,00 MW en zone de transition (11,4–12,5 m/s) pour supprimer le dépassement +12,8 % en S2, puis intégrer les convertisseurs RSC/GSC et valider les transitoires face à OpenFAST."
+        "Quelle est la priorité numéro un pour lever les limites actuelles du modèle ?",
+        "Hiérarchiser l'action la plus rentable en précision ou en sécurité avant un déploiement industriel complet.",
+    ),
+    "14-recommendations": (
+        "Pourquoi recommandez-vous cet ordre de priorité parmi les leviers d'optimisation ?",
+        "Justifier par le ratio gain énergétique / complexité technique, la sécurité de fonctionnement et le temps de retour.",
     ),
     "15-conclusion-next-steps": (
-        "Comment validez-vous quantitativement les prochaines évolutions du modèle ?",
-        "En comparant les courbes de puissance, vitesse rotor et angle de calage obtenues sous Simulink aux résultats de référence publiés par Jonkman et al. (2009) sous FAST/OpenFAST sur des profils de vent identiques."
+        "Si l'on ne devait retenir qu'un seul chiffre et une seule décision d'ingénierie de votre étude, lesquels seraient-ils ?",
+        "Formuler la conclusion centrale en une phrase claire suivie de la valeur de dimensionnement ou du gain principal.",
+    ),
+    "18-thank-you": (
+        "Avez-vous des annexes prêtes pour détailler les calculs horaires, les hypothèses ou les équations ?",
+        "Utiliser les boutons d'annexes masquées (cliquables directement depuis la diapositive Merci) pour projeter la preuve correspondante.",
+    ),
+    "19-dual-donut": (
+        "Pourquoi la répartition change-t-elle autant entre les deux régimes comparés ?",
+        "Comparer directement les deux pourcentages centraux et expliquer la cause physique du basculement de la charge dominante.",
     ),
 }
 
 
-def generate_rehearsal(deck_path: Path, out_path: Path, prov_path: Path = None, target_min: float = 20.0, wpm: int = 130):
+def _extract_raw_notes(sl: dict) -> str:
+    """Build exact synchronized speaker-note text matching scripts/build-deck.mjs."""
+    if isinstance(sl.get("clickScript"), dict):
+        cs = sl["clickScript"]
+        parts = []
+        key_idea = cs.get("keyIdea") or sl.get("keyIdea")
+        if key_idea:
+            parts.append(f"🧠 IDÉE CLÉ : {key_idea}")
+        if cs.get("onScreen") or cs.get("intro"):
+            parts.append(f"[À L'ÉCRAN : {cs.get('onScreen', 'Cadrage initial')}]\n{cs.get('intro', '')}".strip())
+        for ci, c in enumerate(cs.get("clicks") or [], 1):
+            parts.append(f"👉 [CLIC {c.get('num', ci)} → Affiche : {c.get('label', f'Bloc {ci}')}]\n{c.get('text', '')}".strip())
+        if cs.get("transition"):
+            parts.append(f"→ Transition : {cs['transition']}")
+        return "\n\n".join(p for p in parts if p)
+    raw = sl.get("notes") or ""
+    if sl.get("keyIdea") and "IDÉE CLÉ" not in raw:
+        raw = f"🧠 IDÉE CLÉ : {sl['keyIdea']}\n\n{raw}".strip()
+    return raw
+
+
+def _extract_key_idea(sl: dict, raw_notes: str) -> str:
+    """Extract a 1-sentence core memory anchor for 'Le film complet'."""
+    if isinstance(sl.get("clickScript"), dict) and sl["clickScript"].get("keyIdea"):
+        return str(sl["clickScript"]["keyIdea"]).strip()
+    if sl.get("keyIdea"):
+        return str(sl["keyIdea"]).strip()
+    m = re.search(r"IDÉE\s+CLÉ\s*:\s*(.+)", raw_notes, re.IGNORECASE)
+    if m:
+        return m.group(1).strip()
+    # Strip bracket directives and take first clean spoken sentence
+    cleaned_lines = [
+        ln.strip() for ln in raw_notes.splitlines()
+        if ln.strip()
+        and not ln.strip().startswith("[")
+        and not ln.strip().startswith("👉")
+        and not ln.strip().startswith("→")
+    ]
+    if cleaned_lines:
+        first_para = cleaned_lines[0]
+        m_sent = re.match(r"^(.+?[.!?])(?:\s|$)", first_para)
+        sent = m_sent.group(1) if m_sent else first_para
+        return sent if len(sent) <= 165 else sent[:162].rstrip() + "…"
+    return (sl.get("subtitle") or sl.get("title") or "").strip()
+
+
+def _resolve_slide_qa(sl: dict, deck_qa_map: dict) -> list:
+    """Return list of (question, answer) pairs from slide.juryQA -> deck.juryQA -> clean generic fallback."""
+    qa_list = []
+    raw_qa = sl.get("juryQA")
+    if not raw_qa and sl.get("id") in deck_qa_map:
+        raw_qa = deck_qa_map[sl["id"]]
+
+    if isinstance(raw_qa, dict):
+        q = raw_qa.get("question") or raw_qa.get("q")
+        a = raw_qa.get("answer") or raw_qa.get("a")
+        if q and a:
+            qa_list.append((str(q).strip(), str(a).strip()))
+    elif isinstance(raw_qa, list):
+        for item in raw_qa:
+            if isinstance(item, dict):
+                q = item.get("question") or item.get("q")
+                a = item.get("answer") or item.get("a")
+                if q and a:
+                    qa_list.append((str(q).strip(), str(a).strip()))
+
+    if not qa_list:
+        pat = sl.get("pattern", "")
+        q, a = GENERIC_JURY_QA_BY_PATTERN.get(
+            pat,
+            (
+                "Quelles hypothèses clés conditionnent la validité des résultats présentés sur cette diapositive ?",
+                "Rappeler les conditions aux limites, les unités SI et le statut de vérification consignés dans les notes techniques.",
+            ),
+        )
+        qa_list.append((q, a))
+    return qa_list
+
+
+def _spoken_word_count(raw_notes: str) -> int:
+    """Count only actually spoken words (excluding [À L'ÉCRAN], 👉 [CLIC N], and 🧠 IDÉE CLÉ cues)."""
+    spoken_lines = []
+    for ln in raw_notes.splitlines():
+        s = ln.strip()
+        if not s:
+            continue
+        if s.startswith("[À L'ÉCRAN") or s.startswith("👉") or s.startswith("🧠"):
+            continue
+        s = re.sub(r"^→\s*Transition\s*:\s*", "", s, flags=re.IGNORECASE)
+        spoken_lines.append(s)
+    return len(" ".join(spoken_lines).split())
+
+
+def generate_rehearsal(deck_path: Path, out_path: Path, prov_path: Path = None, target_min: float = 15.0, wpm: int = 125):
     deck = json.loads(deck_path.read_text(encoding="utf-8"))
     prov = json.loads(prov_path.read_text(encoding="utf-8")) if prov_path and prov_path.exists() else {"entries": []}
     slides = deck.get("slides", [])
-    total_words = sum(len((s.get("notes") or "").split()) for s in slides)
-    est_script_min = total_words / max(60, wpm)
-    # Allocate proportional speaking budget across slides for target_min (e.g. 20 min total = ~15 min talk + 5 min buffer/transitions)
+
+    # Optional deck-level juryQA (either dict keyed by slide id or list of global Q&As)
+    deck_qa_raw = deck.get("juryQA")
+    deck_qa_map = deck_qa_raw if isinstance(deck_qa_raw, dict) else {}
+    global_jury_qa = deck_qa_raw if isinstance(deck_qa_raw, list) else []
+
+    raw_notes_list = [_extract_raw_notes(s) for s in slides]
+    spoken_counts = [_spoken_word_count(rn) for rn in raw_notes_list]
+    visible_indices = [i for i, s in enumerate(slides) if not s.get("hidden")]
+
+    total_words = sum(spoken_counts[i] for i in visible_indices)
+    est_talk_min = total_words / max(60, wpm)
+    # Realistic live pacing includes ~15 % pauses/clicks/transitions
+    est_live_min = est_talk_min * 1.15
+    rec_word_low = int(round(target_min * wpm * 0.65))
+    rec_word_high = int(round(target_min * wpm * 0.85))
+
+    if est_live_min > target_min * 1.08:
+        pacing_verdict = f"⚠️ Script un peu long (~{est_live_min:.1f} min estimées > {target_min:.0f} min) — raccourcir vers {rec_word_low}–{rec_word_high} mots."
+    elif est_live_min < target_min * 0.50 and total_words > 0:
+        pacing_verdict = f"💡 Script très concis (~{est_live_min:.1f} min parlées) — prévoir des développements fluides au tableau ou du temps Q&A."
+    else:
+        pacing_verdict = f"✅ Rythme confortable (~{est_live_min:.1f} min pauses/clics inclus pour un créneau de {target_min:.0f} min)."
+
+    # Allocate proportional speaking budget across visible (non-hidden) slides
     talk_budget_sec = target_min * 60.0
-    weights = [max(40, len((s.get("notes") or "").split())) for s in slides]
-    total_w = sum(weights) or 1
+    vis_weights = {i: max(30, spoken_counts[i]) for i in visible_indices}
+    total_w = sum(vis_weights.values()) or 1
 
     lines = [
         f"# Guide de répétition & soutenance — {deck.get('meta', {}).get('title', 'Présentation')}",
         "",
-        f"> **Durée cible configurée :** ~{target_min:.0f} minutes *(estimation approximative basée sur {wpm} mots/min et le poids technique de chaque diapositive ; durée brute des notes actuelles ≈ {est_script_min:.1f} min avant développements oraux et questions)*.",
-        f"> **Mode :** `{deck.get('meta', {}).get('mode', 'academic-defense')}` · **Nombre de diapositives :** {len(slides)}",
+        f"> **Durée cible :** `{target_min:.0f} min` · **Mots parlés (slides visibles) :** `{total_words}` mots (~{est_talk_min:.1f} min à {wpm} mots/min, ~{est_live_min:.1f} min avec clics/pauses)",
+        f"> **Calibrage :** {pacing_verdict}",
+        f"> **Mode :** `{deck.get('meta', {}).get('mode', 'academic-defense')}` · **Diapositives :** {len(visible_indices)} principales"
+        + (f" + {len(slides) - len(visible_indices)} annexe(s) Q&A masquée(s)" if len(slides) > len(visible_indices) else ""),
+        "",
+        "## 🎙️ Règles d'or « Zéro par-cœur »",
+        "- **Retiens le fil (1 idée clé par slide), pas les mots exacts** — reformule naturellement à l'oral.",
+        "- **1 phrase courte par clic** : annonce ce que le jury regarde, puis clique pour révéler la preuve.",
+        "- **Ne récite jamais les décimales déjà projetées** : commente l'ordre de grandeur et le *pourquoi* physique.",
         "",
         "---",
         "",
+        f"## 🎬 Le film complet en {len(visible_indices)} phrases (mémo express)",
+        "",
+        "| Slide | Titre | Idée clé à retenir (1 phrase) |",
+        "|---|---|---|",
     ]
+
+    for idx_v, s_i in enumerate(visible_indices, 1):
+        sl = slides[s_i]
+        idea = _extract_key_idea(sl, raw_notes_list[s_i]).replace("|", "\\|")
+        title_clean = (sl.get("title") or "").replace("|", "\\|")
+        lines.append(f"| **{idx_v:02d}** | {title_clean} | {idea} |")
+    lines.append("")
+
+    # Compact anti-blanking key numbers cheat sheet (from deck.keyNumbers or top provenance entries)
+    key_nums = deck.get("keyNumbers") or []
+    if not key_nums and prov.get("entries"):
+        key_nums = [
+            {"label": e.get("id", ""), "value": e.get("claim", ""), "meaning": e.get("note") or e.get("reference") or ""}
+            for e in prov["entries"][:8]
+        ]
+    if key_nums:
+        lines.extend([
+            "## 🔢 Chiffres clés à connaître (anti-blocage)",
+            "",
+            "| Repère | Valeur / Ordre de grandeur | Rôle à l'oral |",
+            "|---|---|---|",
+        ])
+        for kn in key_nums:
+            if isinstance(kn, dict):
+                lbl = str(kn.get("label") or kn.get("name") or "").replace("|", "\\|")
+                val = str(kn.get("value") or kn.get("claim") or "").replace("|", "\\|")
+                mng = str(kn.get("meaning") or kn.get("role") or kn.get("note") or "").replace("|", "\\|")
+                lines.append(f"| **{lbl}** | `{val}` | {mng} |")
+        lines.append("")
+
+    lines.extend(["---", ""])
 
     for idx, sl in enumerate(slides, 1):
         pat = sl.get("pattern", "")
-        next_title = slides[idx].get("title") if idx < len(slides) else None
-        alloc_sec = int(round(talk_budget_sec * (weights[idx - 1] / total_w)))
-        mm, ss = divmod(alloc_sec, 60)
-        q, a = JURY_QA_BY_PATTERN.get(
-            pat,
-            (
-                "Quelles hypothèses clés conditionnent la validité des résultats présentés sur cette diapositive ?",
-                "Rappeler les conditions aux limites, les unités SI et le statut de vérification consignés dans les notes techniques."
-            ),
-        )
+        is_hidden = bool(sl.get("hidden"))
+        raw_notes = raw_notes_list[idx - 1]
+        key_idea = _extract_key_idea(sl, raw_notes)
+        qa_pairs = _resolve_slide_qa(sl, deck_qa_map)
 
-        # v4.6: Prefer explicit 1:1 [CLIC N] markers already authored in slide notes / clickScript
-        raw_notes = sl.get("notes") or ""
-        if isinstance(sl.get("clickScript"), dict):
-            cs = sl["clickScript"]
-            parts = []
-            if cs.get("onScreen") or cs.get("intro"):
-                parts.append(f"[À L'ÉCRAN : {cs.get('onScreen', 'Cadrage initial')}]\n{cs.get('intro', '')}".strip())
-            for ci, c in enumerate(cs.get("clicks") or [], 1):
-                parts.append(f"👉 [CLIC {c.get('num', ci)} → Affiche : {c.get('label', f'Bloc {ci}')}]\n{c.get('text', '')}".strip())
-            if cs.get("transition"):
-                parts.append(f"→ Transition : {cs['transition']}")
-            raw_notes = "\n\n".join(parts)
+        if is_hidden:
+            time_str = "Annexe Q&A (à la demande)"
+        else:
+            alloc_sec = int(round(talk_budget_sec * (vis_weights.get(idx - 1, 30) / total_w)))
+            mm, ss = divmod(alloc_sec, 60)
+            time_str = f"`{mm} min {ss:02d} s`"
 
-        import re as _re
-        explicit_clicks = _re.findall(r"\[CLIC\s+(\d+)\s*(?:→|->)?\s*(?:Affiche\s*:\s*)?([^\]]*)\]", raw_notes)
+        explicit_clicks = re.findall(r"\[CLIC\s+(\d+)\s*(?:→|->)?\s*(?:Affiche\s*:\s*)?([^\]]*)\]", raw_notes)
         if explicit_clicks:
             click_summary = " · ".join(
                 f"[CLIC {n}] {lbl.strip()}" if lbl.strip() else f"[CLIC {n}]"
                 for n, lbl in explicit_clicks
             )
-        elif idx == 1 or pat in ("01-title", "17-plan", "18-thank-you", "04-kpi-hero"):
+        elif idx == 1 or pat in ("01-title", "17-plan", "18-thank-you", "04-hero-kpi", "04-kpi-hero") or is_hidden:
             click_summary = "0 clic — affichage immédiat (cadrage / synthèse sans micro-animation)"
         else:
             click_summary = "0 clic — affichage immédiat"
 
+        tag_annex = " *(Annexe masquée Q&A)*" if is_hidden else ""
         lines.extend([
-            f"## Diapositive {idx:02d} — {sl.get('title', '')}",
-            f"- **Temps conseillé :** `{mm} min {ss:02d} s` *(gabarit `{pat}`)*",
+            f"## Diapositive {idx:02d} — {sl.get('title', '')}{tag_annex}",
+            f"- **Temps conseillé :** {time_str} *(gabarit `{pat}` · {spoken_counts[idx - 1]} mots parlés)*",
+            f"- **🧠 Idée clé :** {key_idea}",
             f"- **Repères d'animation (clic manuel) :** {click_summary}",
-            f"- **Script oral synchronisé (identique aux Notes Présentateur `.pptx`) :**",
+            "- **Script oral synchronisé (identique aux Notes Présentateur `.pptx`) :**",
             "",
             "\n".join(f"  > {ln}" if ln.strip() else "  >" for ln in raw_notes.splitlines()),
             "",
-            f"- **Question probable du jury :** *{q}*",
-            f"- **Réponse technique suggérée :** {a}",
+        ])
+        for q, a in qa_pairs:
+            lines.append(f"- **Question probable du jury :** *{q}*")
+            lines.append(f"- **Réponse technique suggérée :** {a}")
+        lines.append("")
+
+    if global_jury_qa:
+        lines.extend([
+            "---",
+            "",
+            "## 🎯 Banque Q&A globale du jury",
             "",
         ])
+        for item in global_jury_qa:
+            if isinstance(item, dict):
+                q = item.get("question") or item.get("q") or ""
+                a = item.get("answer") or item.get("a") or ""
+                if q and a:
+                    lines.append(f"- **Question :** *{q}*")
+                    lines.append(f"  **Réponse :** {a}")
+        lines.append("")
 
     if prov.get("entries"):
         lines.extend([
@@ -143,16 +343,22 @@ def generate_rehearsal(deck_path: Path, out_path: Path, prov_path: Path = None, 
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text("\n".join(lines), encoding="utf-8")
-    return {"slides": len(slides), "total_note_words": total_words, "approx_minutes": round(est_script_min, 1), "out": str(out_path)}
+    return {
+        "slides": len(slides),
+        "visible_slides": len(visible_indices),
+        "total_note_words": total_words,
+        "approx_minutes": round(est_live_min, 1),
+        "out": str(out_path),
+    }
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Generate presenter rehearsal guide and jury Q&A.")
+    ap = argparse.ArgumentParser(description="Visual Studio v5.0 — Zero-Memorization Rehearsal Guide Generator.")
     ap.add_argument("--deck", required=True, help="Path to deck.json")
     ap.add_argument("--out", required=True, help="Path to output rehearsal-guide.md")
     ap.add_argument("--provenance", help="Optional path to provenance.json")
-    ap.add_argument("--target-min", type=float, default=20.0, help="Target presentation duration in minutes")
-    ap.add_argument("--wpm", type=int, default=130, help="Speaking rate in words per minute")
+    ap.add_argument("--target-min", type=float, default=15.0, help="Target presentation duration in minutes")
+    ap.add_argument("--wpm", type=int, default=125, help="Speaking rate in words per minute")
     args = ap.parse_args()
 
     res = generate_rehearsal(
@@ -162,7 +368,10 @@ def main():
         target_min=args.target_min,
         wpm=args.wpm,
     )
-    print(f"Generated rehearsal guide ({res['slides']} slides, {res['total_note_words']} note words) -> {res['out']}")
+    print(
+        f"Generated rehearsal guide ({res['visible_slides']} visible / {res['slides']} total slides, "
+        f"{res['total_note_words']} spoken words, ~{res['approx_minutes']} min) -> {res['out']}"
+    )
 
 
 if __name__ == "__main__":

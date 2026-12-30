@@ -1,6 +1,6 @@
-<#
+﻿<#
 .SYNOPSIS
-  Visual Studio — Windows PPTX -> PDF -> Per-Slide PNGs + Contact Sheet Renderer
+  Visual Studio (v5.0) — Windows PPTX -> PDF -> Per-Slide PNGs + Contact Sheet Renderer
 .DESCRIPTION
   Uses Microsoft PowerPoint COM automation when installed (100% native Windows fidelity),
   falling back to LibreOffice (soffice) + PyMuPDF if PowerPoint is unavailable.
@@ -32,6 +32,7 @@ if ($pptExe -and (Test-Path $pptExe)) {
   Write-Output "Rendering via Microsoft PowerPoint COM: $pptExe"
   $ppt = $null
   $pres = $null
+  $wasRunning = @(Get-Process -Name POWERPNT -ErrorAction SilentlyContinue).Count -gt 0
   try {
     $ppt = New-Object -ComObject PowerPoint.Application
     # Open read-only, untitled=false, withWindow=false
@@ -42,7 +43,11 @@ if ($pptExe -and (Test-Path $pptExe)) {
   }
   finally {
     if ($pres) { $pres.Close(); [System.Runtime.InteropServices.Marshal]::ReleaseComObject($pres) | Out-Null }
-    if ($ppt) { $ppt.Quit(); [System.Runtime.InteropServices.Marshal]::ReleaseComObject($ppt) | Out-Null }
+    if ($ppt) {
+      # v5.0 safety guard: NEVER quit PowerPoint if the user already had it open
+      if (-not $wasRunning) { $ppt.Quit() }
+      [System.Runtime.InteropServices.Marshal]::ReleaseComObject($ppt) | Out-Null
+    }
     [GC]::Collect()
     [GC]::WaitForPendingFinalizers()
   }

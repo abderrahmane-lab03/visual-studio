@@ -12,9 +12,9 @@ import { addMorphProgressBar, addJumpButton } from '../templates/layout-primitiv
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const SKILL_ROOT = path.resolve(__dirname, '..');
 
-test('All 16 mandatory slide patterns + Plan (17) + Thank-You (18) are registered', () => {
-  assert.equal(PATTERN_NAMES.length, 18);
-  for (let i = 1; i <= 18; i++) {
+test('All 19 slide patterns (01-16 + Plan 17 + Thank-You 18 + Dual-Donut 19) are registered', () => {
+  assert.equal(PATTERN_NAMES.length, 19);
+  for (let i = 1; i <= 19; i++) {
     const prefix = String(i).padStart(2, '0') + '-';
     assert.ok(
       PATTERN_NAMES.some((n) => n.startsWith(prefix)),
@@ -221,5 +221,136 @@ test('templates/user-defaults.json is valid JSON with all required v4.5 Mode Tit
       typeof cfg.academic_profile[key] === 'string' && cfg.academic_profile[key].trim().length > 0,
       `Missing or empty academic_profile.${key}`
     );
+  }
+});
+
+test('v5.0 patterns (19-dual-donut, 17-plan timeline, 15-conclusion airy, 18-thank-you annexPills) build cleanly via buildDeck', async () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vs-v5-'));
+  try {
+    const specPath = path.join(tmpDir, 'deck-v5.json');
+    const outPath = path.join(tmpDir, 'deck-v5.pptx');
+    const spec = {
+      meta: {
+        title: 'Étude CVC Chambre Isolement',
+        language: 'fr',
+        author: 'Test Ingénieur',
+        mode: 'academic-defense',
+        requirePlan: true,
+      },
+      slides: [
+        {
+          id: 's01',
+          pattern: '01-title',
+          title: 'Dimensionnement CVC hospitalier',
+          notes: 'Présentation générale du dimensionnement aéraulique et thermique.',
+        },
+        {
+          id: 's02',
+          pattern: '17-plan',
+          title: 'Feuille de route',
+          notes: 'Quatre grandes étapes connectées pour structurer la soutenance.',
+          props: {
+            layout: 'timeline',
+            framingNote: 'Objectif : dimensionner la CTA 100 % air neuf à pression négative.',
+            sections: [
+              { title: 'Contexte', detail: 'Climat côtier', tone: 'primary' },
+              { title: 'Confinement', detail: 'Cascade −15 Pa', tone: 'teal' },
+              { title: 'Bilan HAP', detail: 'Donuts & psycho', tone: 'caution' },
+              { title: 'Conclusion', detail: 'Sélection CTA', tone: 'positive' },
+            ],
+          },
+        },
+        {
+          id: 's03',
+          pattern: '19-dual-donut',
+          title: 'Part de l’air neuf',
+          keyIdea: "L'air neuf écrase tout : 70 % en été, 96 % en hiver.",
+          clickScript: {
+            keyIdea: "L'air neuf écrase tout : 70 % en été, 96 % en hiver.",
+            onScreen: 'Donuts été vs hiver',
+            intro: 'Voici la comparaison directe entre les deux régimes.',
+            clicks: [{ num: 1, label: 'Synthèse air neuf', text: 'En hiver, 96 % de la charge vient du dehors.' }],
+          },
+          notes: 'Notes de secours pour validation schéma sur les deux régimes.',
+          props: {
+            panels: [
+              {
+                title: "Régime d'été (15h)",
+                badge: 'Total : 4,4 kW',
+                tone: 'primary',
+                centerValue: '70 %',
+                centerLabel: 'Air neuf',
+                slices: [
+                  { label: 'Air neuf sensible', value: 1656, color: '0B5CAD', detail: '1 656 W (38 %)' },
+                  { label: 'Air neuf latent', value: 1403, color: '3B82F6', detail: '1 403 W (32 %)' },
+                  { label: 'Zone Z01', value: 1090, color: '0D9488', detail: '1 090 W (25 %)' },
+                  { label: 'Ventilateur', value: 204, color: 'C2410C', detail: '204 W (5 %)' },
+                ],
+              },
+              {
+                title: "Régime d'hiver",
+                badge: 'Total : 7,1 kW',
+                tone: 'teal',
+                centerValue: '96 %',
+                centerLabel: 'Air neuf',
+                slices: [
+                  { label: 'Air neuf sensible', value: 4080, color: '0B5CAD', detail: '4 080 W (58 %)' },
+                  { label: 'Air neuf latent', value: 2702, color: '3B82F6', detail: '2 702 W (38 %)' },
+                  { label: 'Zone Z01 net', value: 292, color: '0D9488', detail: '292 W (4 %)' },
+                ],
+              },
+            ],
+            takeaway: "L'air neuf hygiénique (222 L/s) gouverne entièrement la CTA.",
+          },
+        },
+        {
+          id: 's04',
+          pattern: '15-conclusion-next-steps',
+          title: 'Conclusion et perspectives',
+          notes: 'Synthèse aérée des équipements sélectionnés avec valeurs brutes HAP transparentes.',
+          props: {
+            kpiStrip: [
+              { value: '~7 kW', label: 'Groupe eau glacée', sourceNote: 'Calcul HAP : 6,2 kW (+10–15 %)', tone: 'primary' },
+              { value: '~5 kW', label: 'Batterie chaude', sourceNote: 'Calcul HAP : 4,3 kW (+10–15 %)', tone: 'caution' },
+              { value: '2,5–3 kW', label: 'Post-chauffage', sourceNote: 'Calcul HAP : 2,3 kW', tone: 'negative' },
+              { value: '4 kg/h', label: 'Humidificateur', sourceNote: 'Calcul HAP : 3,96 kg/h', tone: 'teal' },
+            ],
+            pillars: [
+              { title: 'Sécurité biologique', sentence: 'Cascade −15 Pa garantie par 100 % air neuf et extraction BIBO.', tone: 'primary' },
+              { title: 'Prédominance air neuf', sentence: 'Le renouvellement représente 70 % de la charge été et 96 % en hiver.', tone: 'caution' },
+              { title: 'Piste éco-énergétique', sentence: 'Boucle eau glycolée sans contact air/air pour récupérer l’énergie.', tone: 'positive' },
+            ],
+          },
+        },
+        {
+          id: 's05-merci',
+          pattern: '18-thank-you',
+          unnumbered: true,
+          title: 'Merci pour votre attention',
+          subtitle: 'Questions & échanges',
+          notes: 'Slide finale épurée portant les pilules d’annexes Morph.',
+          props: {
+            annexPills: [
+              { label: 'Annexe A1 · Horaire', targetId: 'a01', morphId: '!!annex_1', tone: 'primary' },
+            ],
+          },
+        },
+        {
+          id: 'a01',
+          pattern: '04-hero-kpi',
+          hidden: true,
+          title: 'Profil horaire',
+          notes: 'Annexe masquée de profil horaire pour questions du jury.',
+          props: { value: '6,2 kW', label: 'Pic horaire 15h' },
+        },
+      ],
+    };
+    fs.writeFileSync(specPath, JSON.stringify(spec, null, 2), 'utf8');
+    const res = await buildDeck(specPath, outPath);
+    assert.equal(res.slideCount, 6);
+    assert.ok(fs.existsSync(outPath));
+    assert.ok(fs.statSync(outPath).size > 25000);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });
