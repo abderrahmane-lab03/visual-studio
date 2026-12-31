@@ -276,21 +276,12 @@ export function addKpiCard(slide, item, box, tokens) {
   addCard(slide, { ...box, fill: colors.surface, borderColor: colors.border }, tokens);
 
   const hasSub = Boolean(item.sublabel);
-  const blockH = hasSub ? 1.18 : 0.86;
-  const startY = box.y + Math.max(0.14, (box.h - blockH) / 2);
+  const blockH = hasSub ? 1.06 : 0.76;
+  const startY = box.y + Math.max(0.16, (box.h - blockH) / 2);
 
-  // Subtle top accent bar
-  slide.addShape('rect', {
-    x: box.x + 0.2,
-    y: startY,
-    w: 0.46,
-    h: 0.05,
-    fill: { color: pal.fg },
-    line: { color: pal.fg, pt: 0 },
-  });
   slide.addText(item.value || '', {
     x: box.x + 0.2,
-    y: startY + 0.12,
+    y: startY,
     w: box.w - 0.4,
     h: 0.48,
     fontFace: typography.fontFamily,
@@ -302,7 +293,7 @@ export function addKpiCard(slide, item, box, tokens) {
   });
   slide.addText(item.label || '', {
     x: box.x + 0.2,
-    y: startY + 0.62,
+    y: startY + 0.5,
     w: box.w - 0.4,
     h: 0.26,
     fontFace: typography.fontFamily,
@@ -315,7 +306,7 @@ export function addKpiCard(slide, item, box, tokens) {
   if (hasSub) {
     slide.addText(item.sublabel, {
       x: box.x + 0.2,
-      y: startY + 0.9,
+      y: startY + 0.78,
       w: box.w - 0.4,
       h: 0.28,
       fontFace: typography.fontFamily,

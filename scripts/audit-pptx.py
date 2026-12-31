@@ -524,6 +524,7 @@ def audit_pptx(pptx_path: Path, spec_path: Path = None, provenance_path: Path = 
     table_align_warnings = []
     raw_footer_filename_errs = []
     kicker_section_nums = []
+    ai_vertical_bar_slides = []
     body_area_total = 12.033 * 5.32  # usable body zone in sq inches
 
     spec_plan_axes = None
@@ -568,6 +569,16 @@ def audit_pptx(pptx_path: Path, spec_path: Path = None, provenance_path: Path = 
             if x1 < -0.02 or y1 < -0.02 or x2 > w_in + 0.03 or y2 > h_in + 0.03:
                 errors.append(f"Slide {s_idx}: shape '{sh.name}' out of slide bounds ({x1:.2f},{y1:.2f} -> {x2:.2f},{y2:.2f})")
                 bounds_errs += 1
+
+            # v5.0 Anti-AI cliché check: detect thick colored vertical left-accent stripes (0.04 <= w <= 0.12 in, h >= 0.55 in, inside body x >= 0.25 in)
+            if s_idx > 1 and x1 >= 0.25 and 0.04 <= w <= 0.12 and h >= 0.55 and not sh.has_table and sh.shape_type not in (3, 13):
+                try:
+                    if sh.fill.type == 1 and sh.fill.fore_color.rgb:
+                        bar_hex = str(sh.fill.fore_color.rgb).upper()
+                        if bar_hex not in ("FFFFFF", "F8FAFC", "F5F5F7", "E2E8F0", "CBD5E1", "D1D5DB", "E5E7EB", "E5E5EA"):
+                            ai_vertical_bar_slides.append(f"S{s_idx}(#{bar_hex})")
+                except Exception:
+                    pass
 
             # Accumulate clipped body-zone occupancy (skip full-slide background rects covering >=78% of canvas)
             if (w * h) < (w_in * h_in * 0.78):
@@ -810,6 +821,11 @@ def audit_pptx(pptx_path: Path, spec_path: Path = None, provenance_path: Path = 
         record("Chart variety (no consecutive vertical bars)", "NOT TESTED", "No native charts in deck")
 
     record("Slide visual balance (occupancy)", balance_status, f"{len(balance_warnings)} warning(s), {len(severe_void_slides)} severe void(s)")
+    if ai_vertical_bar_slides:
+        warnings.append(f"AI-cliché vertical colored accent stripe(s) detected: {', '.join(sorted(set(ai_vertical_bar_slides)))} — prefer clean typography or 0.75 pt horizontal hairlines")
+        record("Zero AI-cliché vertical accent bars", "WARN", f"{len(ai_vertical_bar_slides)} bar(s): {', '.join(sorted(set(ai_vertical_bar_slides))[:4])}")
+    else:
+        record("Zero AI-cliché vertical accent bars", "PASS", "0 thick colored vertical left-accent stripes")
     record("Explanatory prose density (~25-45w target)", "PASS", f"{len(prose_warnings)} advisory warning(s)")
 
     # Identify unnumbered slides (hidden annexes + '18-thank-you' / unnumbered: true)

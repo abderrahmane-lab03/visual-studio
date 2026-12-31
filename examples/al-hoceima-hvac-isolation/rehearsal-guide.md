@@ -20,9 +20,9 @@
 | **07** | Bilan thermique : poids de l'air neuf | 1 | 134 | 1 min 09 s | 07:23 |
 | **08** | Cycle psychrométrique d'été | 2 | 140 | 1 min 12 s | 08:35 |
 | **09** | Cycle psychrométrique d'hiver | 2 | 118 | 1 min 01 s | 09:36 |
-| **10** | Bilan énergétique annuel | 2 | 129 | 1 min 07 s | 10:43 |
-| **11** | Conclusion et perspectives | 2 | 134 | 1 min 09 s | 11:52 |
-| **12** | Merci | 0 | 18 | 0 min 08 s | **12:00** |
+| **10** | Bilan énergétique annuel | 1 | 127 | 1 min 06 s | 10:42 |
+| **11** | Conclusion et perspectives | 2 | 121 | 1 min 03 s | 11:45 |
+| **12** | Merci | 0 | 18 | 0 min 09 s | **11:54** |
 
 ---
 
@@ -182,33 +182,29 @@ Dans la chambre, l'air compense les faibles pertes du mur Ouest et arrive exacte
 
 ---
 
-### Diapositive 10 — Bilan énergétique annuel *(2 clics · ~1 min 20 s)*
+### Diapositive 10 — Bilan énergétique annuel *(1 clic · ~1 min 05 s)*
 
-**[À L'ÉCRAN : Les 4 KPIs en haut]**
+**[À L'ÉCRAN : Les 3 grands chiffres en haut]**
 
-Sur une année complète de 8 760 heures, la chambre consomme 22 035 kilowattheures, soit environ 2 644 dollars par an. Le groupe d'eau glacée est performant avec un COP de 4,33. Mais regardez le deuxième chiffre : 49,3 % de l'électricité — presque la moitié — part uniquement dans le post-chauffage.
+Sur une année complète de 8 760 heures, la chambre consomme 22 035 kilowattheures, soit un coût électrique d'environ 2 644 dollars par an. Mais le chiffre le plus marquant est au centre, encadré en rouge : 49,3 % de toute l'électricité — presque la moitié — part uniquement dans le post-chauffage.
 
-**👉 [CLIC 1 → Graphique en barres horizontales à gauche]**
+**👉 [CLIC 1 → Graphique en barres horizontales : Répartition annuelle]**
 
-À gauche, la barre rouge du post-chauffage dépasse 10 800 kilowattheures, soit plus du double de la consommation du groupe froid.
-
-**👉 [CLIC 2 → Courbe mensuelle Jan → Déc à droite]**
-
-À droite, on comprend pourquoi : à Al Hoceïma, l'air marin reste humide toute l'année. Pour tenir la limite de 50 % d'humidité, la batterie froide déshumidifie douze mois sur douze. Le post-chauffage tourne donc tous les mois et culmine en janvier, quand les apports de la pièce sont les plus faibles. Terminons avec la conclusion.
+Sur ce graphique, on le voit immédiatement : la barre rouge du post-chauffage atteint 10 863 kilowattheures par an, soit plus du double de la consommation électrique du groupe d'eau glacée, qui est juste en dessous à 4 651 kilowattheures. À Al Hoceïma, l'air marin reste humide toute l'année : la batterie froide doit déshumidifier en continu pour tenir les 50 % d'humidité, et le post-chauffage doit réchauffer l'air derrière pour garder le confort du patient. Terminons avec la conclusion.
 
 *(Passe à la diapositive 11)*
 
 ---
 
-### Diapositive 11 — Conclusion et perspectives *(2 clics · ~1 min 00 s)*
+### Diapositive 11 — Conclusion et perspectives *(2 clics · ~0 min 50 s)*
 
 **[À L'ÉCRAN : Bandeau des 4 équipements retenus en haut]**
 
 Avec une marge catalogue de 10 à 15 % sur les calculs HAP, nous retenons quatre équipements : un groupe froid d'environ 7 kilowatts, une batterie chaude d'environ 5 kilowatts, un post-chauffage de 2,5 à 3 kilowatts et un humidificateur vapeur de 4 kilogrammes par heure.
 
-**👉 [CLIC 1 → Les 3 cartes de conclusion]**
+**👉 [CLIC 1 → Bloc central : Confinement hospitalier — Sécurité sanitaire validée]**
 
-Trois points sont à retenir. Le confinement sanitaire est validé 24 heures sur 24 avec le sas et le filtre HEPA H14. Le post-chauffage est clairement le poste critique à optimiser. En perspectives, il faudra simuler une récupération de chaleur à eau glycolée — sans contact entre les flux d'air —, intégrer le ventilateur BIBO réel et asservir la pression.
+L'essentiel à retenir est que la sécurité sanitaire de la chambre est entièrement validée 24 heures sur 24 : le fonctionnement en 100 % air neuf, la dépression inférieure ou égale à moins 2,5 pascals avec le sas tampon et l'extraction sécurisée HEPA H14 assurent un confinement fiable en continu.
 
 **👉 [CLIC 2 → Bandeau de synthèse final en bas]**
 

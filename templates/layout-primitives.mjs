@@ -201,30 +201,31 @@ export function asymmetricSplit(slide, data, ctx, opts = {}) {
   points.forEach((pt, idx) => {
     const py = curY + idx * stepH;
     const pal = resolveTone(pt.tone || 'primary', colors);
-    slide.addShape('rect', {
-      x: txtBox.x,
-      y: py + 0.06,
-      w: 0.06,
-      h: Math.min(0.68, stepH - 0.2),
-      fill: { color: pal.fg },
-      line: { color: pal.fg, pt: 0 },
-    });
+    if (idx > 0) {
+      slide.addShape('line', {
+        x: txtBox.x,
+        y: py - 0.1,
+        w: txtBox.w,
+        h: 0,
+        line: { color: colors.borderSubtle, pt: 0.75 },
+      });
+    }
     slide.addText(pt.title || '', {
-      x: txtBox.x + 0.18,
+      x: txtBox.x,
       y: py,
-      w: txtBox.w - 0.18,
+      w: txtBox.w,
       h: 0.32,
       fontFace: typography.fontFamily,
       fontSize: 13,
       bold: true,
-      color: colors.textPrimary,
+      color: pal.fg,
       margin: 0,
     });
     slide.addText(pt.detail || '', {
-      x: txtBox.x + 0.18,
+      x: txtBox.x,
       y: py + 0.34,
-      w: txtBox.w - 0.18,
-      h: Math.max(0.4, stepH - 0.44),
+      w: txtBox.w,
+      h: Math.max(0.4, stepH - 0.48),
       fontFace: typography.fontFamily,
       fontSize: 11,
       color: colors.textSecondary,
@@ -375,18 +376,9 @@ export function editorialColumns(slide, data, ctx, opts = {}) {
       });
     }
 
-    slide.addShape('rect', {
-      x: cx,
-      y: y + 0.74,
-      w: 0.65,
-      h: 0.05,
-      fill: { color: pal.fg },
-      line: { color: pal.fg, pt: 0 },
-    });
-
     slide.addText(col.title || '', {
       x: cx,
-      y: y + 0.92,
+      y: y + 0.78,
       w: cw,
       h: 0.56,
       fontFace: typography.fontFamily,
@@ -399,9 +391,9 @@ export function editorialColumns(slide, data, ctx, opts = {}) {
 
     slide.addText(col.detail || '', {
       x: cx,
-      y: y + 1.56,
+      y: y + 1.42,
       w: cw,
-      h: h - 1.66,
+      h: h - 1.52,
       fontFace: typography.fontFamily,
       fontSize: 12,
       color: colors.textSecondary,
@@ -422,20 +414,12 @@ export function editorialColumns(slide, data, ctx, opts = {}) {
       h: bh,
       rectRadius: 0.08,
       fill: { color: colors.surfaceSubtle },
-      line: { color: colors.border, pt: 0.75 },
-    });
-    slide.addShape('rect', {
-      x: grid.marginX,
-      y: by + 0.14,
-      w: 0.08,
-      h: bh - 0.28,
-      fill: { color: pal.fg },
-      line: { color: pal.fg, pt: 0 },
+      line: { color: pal.border, pt: 0.85 },
     });
     slide.addText(b.title || '', {
       x: grid.marginX + 0.26,
       y: by + 0.14,
-      w: grid.contentWidth - 0.5,
+      w: grid.contentWidth - 0.52,
       h: 0.34,
       fontFace: typography.fontFamily,
       fontSize: 13,
@@ -446,7 +430,7 @@ export function editorialColumns(slide, data, ctx, opts = {}) {
     slide.addText(b.detail || '', {
       x: grid.marginX + 0.26,
       y: by + 0.5,
-      w: grid.contentWidth - 0.5,
+      w: grid.contentWidth - 0.52,
       h: bh - 0.62,
       fontFace: typography.fontFamily,
       fontSize: 11.5,

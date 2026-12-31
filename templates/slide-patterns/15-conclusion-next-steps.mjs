@@ -90,34 +90,39 @@ export function render(slide, data, ctx) {
         const pal = resolveTone(pl.tone || 'primary', colors);
         addCard(slide, { x: px, y: curY, w: pw, h: ph, fill: colors.surface, borderColor: colors.border }, tokens);
 
-        // Inset top accent rule (never flush with rounded corners)
-        slide.addShape('rect', {
-          x: px + 0.24,
-          y: curY + 0.18,
-          w: 0.6,
-          h: 0.055,
-          fill: { color: pal.fg },
-          line: { color: pal.fg, pt: 0 },
-        });
+        if (pl.kicker) {
+          slide.addText(pl.kicker, {
+            x: px + 0.24,
+            y: curY + 0.2,
+            w: pw - 0.48,
+            h: 0.24,
+            fontFace: typography.fontFamily,
+            fontSize: 10,
+            bold: true,
+            color: pal.fg,
+            valign: 'middle',
+            margin: 0,
+          });
+        }
 
         slide.addText(pl.title || '', {
           x: px + 0.24,
-          y: curY + 0.38,
+          y: curY + (pl.kicker ? 0.46 : 0.24),
           w: pw - 0.48,
           h: 0.44,
           fontFace: typography.fontFamily,
           fontSize: 14,
           bold: true,
-          color: colors.textPrimary,
+          color: pl.kicker ? colors.textPrimary : pal.fg,
           valign: 'middle',
           margin: 0,
         });
 
         slide.addText(pl.sentence || pl.detail || '', {
           x: px + 0.24,
-          y: curY + 0.88,
+          y: curY + (pl.kicker ? 0.94 : 0.74),
           w: pw - 0.48,
-          h: Math.max(0.7, ph - 1.08),
+          h: Math.max(0.7, ph - 1.12),
           fontFace: typography.fontFamily,
           fontSize: 11.5,
           color: colors.textSecondary,

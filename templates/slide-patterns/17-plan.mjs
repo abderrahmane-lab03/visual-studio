@@ -46,17 +46,7 @@ export function render(slide, data, ctx) {
 
       addCard(slide, { x: cx, y: cardY, w: cardW, h: cardH, fill: colors.surface, borderColor: colors.border }, tokens);
 
-      // Subtle inset top bar (strictly inside rounded corners — zero corner overhang)
-      slide.addShape('rect', {
-        x: cx + 0.24,
-        y: cardY + 0.16,
-        w: 0.48,
-        h: 0.045,
-        fill: { color: pal.fg },
-        line: { color: pal.fg, pt: 0 },
-      });
-
-      // Numbered circular step badge
+      // Numbered circular step badge (carries section color cleanly — zero redundant card dash)
       const badgeSize = 0.54;
       const bx = cx + (cardW - badgeSize) / 2;
       const by = railY;

@@ -616,6 +616,41 @@ class VisualStudioPipelineTests(unittest.TestCase):
         sync_txt = (SCRIPTS / "sync-skill.ps1").read_text(encoding="utf-8")
         self.assertIn("$srcNorm -ieq $destNorm", sync_txt, "sync-skill.ps1 must skip self-mirroring")
 
+    def test_audit_detects_ai_vertical_accent_bars_and_passes_polished_hvac(self):
+        """v5.0: audit-pptx.py passes Zero AI-cliché vertical accent bars on polished HVAC example and warns on thick colored stripes."""
+        hvac_pptx = SKILL_ROOT / "examples" / "al-hoceima-hvac-isolation" / "Soutenance_CVC_Chambre_Isolement_AlHoceima_FINAL.pptx"
+        res_h = subprocess.run(["python", str(SCRIPTS / "audit-pptx.py"), str(hvac_pptx), "--json"], capture_output=True, text=True)
+        rep_h = json.loads(res_h.stdout)
+        st_h = {m["check"]: m["status"] for m in rep_h["matrix"]}
+        self.assertEqual(st_h["Zero AI-cliché vertical accent bars"], "PASS")
+        self.assertEqual(st_h["Zero-repair OOXML integrity (cNvPr/spid/rels)"], "PASS")
+        self.assertEqual(st_h["Speaker notes <-> clicks 1:1 sync"], "PASS")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_dir = Path(tmp)
+            custom_js = tmp_dir / "custom-slides.mjs"
+            custom_js.write_text(
+                "export function aiStripeSlide(slide, data, ctx) {\n"
+                "  slide.addShape('rect', { x: 1.0, y: 2.0, w: 0.07, h: 1.2, fill: { color: '0D9488' }, line: { color: '0D9488', pt: 0 } });\n"
+                "  slide.addText('Bloc générique', { x: 1.2, y: 2.0, w: 4.0, h: 0.5 });\n"
+                "}\n",
+                encoding="utf-8",
+            )
+            spec_p = tmp_dir / "stripe.json"
+            out_p = tmp_dir / "stripe.pptx"
+            spec_p.write_text(json.dumps({
+                "meta": {"title": "Stripe Test", "language": "fr", "author": "Test", "mode": "industrial-energy-audit"},
+                "slides": [
+                    {"id": "s1", "pattern": "01-title", "title": "Couverture", "notes": "Note orale de couverture suffisamment longue pour l'audit."},
+                    {"id": "s2", "pattern": "custom", "renderer": "aiStripeSlide", "title": "Test barre verticale", "notes": "Diapositive avec barre verticale colorée devant déclencher l'alerte anti-IA."},
+                ],
+            }, ensure_ascii=False), encoding="utf-8")
+            subprocess.run(["node", str(SCRIPTS / "build-deck.mjs"), str(spec_p), str(out_p)], check=True, capture_output=True, text=True)
+            res_s = subprocess.run(["python", str(SCRIPTS / "audit-pptx.py"), str(out_p), "--spec", str(spec_p), "--json"], capture_output=True, text=True)
+            rep_s = json.loads(res_s.stdout)
+            st_s = {m["check"]: m["status"] for m in rep_s["matrix"]}
+            self.assertEqual(st_s["Zero AI-cliché vertical accent bars"], "WARN")
+
 
 if __name__ == "__main__":
     unittest.main()

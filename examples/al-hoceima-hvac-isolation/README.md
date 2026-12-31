@@ -6,9 +6,9 @@ This flagship showcase demonstrates the full **Visual Studio v5.0** engineering 
 ![Al Hoceima HVAC Isolation Contact Sheet](./renders/contact-sheet.png)
 
 ## Included Deliverables
-- **[`Soutenance_CVC_Chambre_Isolement_AlHoceima_FINAL.pptx`](./Soutenance_CVC_Chambre_Isolement_AlHoceima_FINAL.pptx)** — Editable 16:9 PowerPoint (`11` main slides + unnumbered *Merci* + `3` hidden Q&A annexes A1–A3), `10` Morph transitions, `18` manual click beats matched `1:1` with Speaker Notes.
+- **[`Soutenance_CVC_Chambre_Isolement_AlHoceima_FINAL.pptx`](./Soutenance_CVC_Chambre_Isolement_AlHoceima_FINAL.pptx)** — Editable 16:9 PowerPoint (`11` main slides + unnumbered *Merci* + `3` hidden Q&A annexes A1–A3), `10` Morph transitions, `17` manual click beats matched `1:1` with Speaker Notes, and zero AI-template clichés (no vertical accent stripes, no protruding top bars, no pill overload).
 - **[`renders/Soutenance_CVC_Chambre_Isolement_AlHoceima_FINAL.pdf`](./renders/Soutenance_CVC_Chambre_Isolement_AlHoceima_FINAL.pdf)** — Print/jury PDF export with crisp Frame 0 states on all 5 embedded GIFs.
-- **[`rehearsal-guide.md`](./rehearsal-guide.md)** — Complete 12-minute word-for-word oral defense script (`1 396` spoken words in easy, natural French) synced `1:1` with clicks, plus annex responses and jury Q&A.
+- **[`rehearsal-guide.md`](./rehearsal-guide.md)** — Complete 12-minute word-for-word oral defense script (easy, natural French) synced `1:1` with clicks, plus annex responses and jury Q&A.
 - **[`Simulateur_CVC_AlHoceima.html`](./Simulateur_CVC_AlHoceima.html)** — 100 % offline, zero-CDN single-file HTML5/SVG live parametric HVAC & Magnus-Tetens psychrometric Q&A simulator calibrated to the exact HAP 6.2 baseline.
 
 ## Visual Studio v5.0 Features Demonstrated
