@@ -1006,10 +1006,14 @@ export function prepareNativeChart(cfg, box, tokens, opts = {}) {
     }
   }
 
-  // Dominant bar highlighting for single-series comparative bar charts
+  // Dominant bar highlighting OR custom per-bar semantic colors (v5.1 barColors[]) for single-series charts
   let chartColors = (cfg.colors || [colors.accentPrimary]).map((c) => c.replace(/^#/, ''));
   let varyColors = false;
-  if (seriesInput.length === 1 && (cfg.highlightIndex != null || cfg.highlightDominant)) {
+  if (seriesInput.length === 1 && Array.isArray(cfg.barColors) && cfg.barColors.length > 0) {
+    const vals = seriesInput[0].values || [];
+    chartColors = vals.map((_, i) => String(cfg.barColors[i] || cfg.colors?.[0] || colors.accentPrimary).replace(/^#/, ''));
+    varyColors = true;
+  } else if (seriesInput.length === 1 && (cfg.highlightIndex != null || cfg.highlightDominant)) {
     const vals = seriesInput[0].values || [];
     const domIdx = cfg.highlightIndex != null
       ? Number(cfg.highlightIndex)
@@ -1077,11 +1081,36 @@ export function prepareNativeChart(cfg, box, tokens, opts = {}) {
 }
 
 /**
- * 11. Clean Native PowerPoint Chart primitive (enforces v4.3 visual & French rules)
+ * 11. Clean Native PowerPoint Chart primitive (enforces v5.1 visual, barColors[] & locale-proof French comma rules)
  */
 export function addNativeChart(slide, cfg, box, tokens, opts = {}) {
   const prepared = prepareNativeChart(cfg, box, tokens, opts);
   slide.addChart(prepared.type, prepared.data, prepared.options);
+
+  // v5.1: Register chart for locale-proof French decimal comma + semantic per-bar OOXML polish in build-deck.mjs
+  const registry = opts.chartRegistry || tokens?._chartRegistry;
+  if (Array.isArray(registry)) {
+    const lang = opts.lang || cfg.lang || 'fr';
+    const grouping = cfg.barGrouping || 'clustered';
+    const isStacked = grouping === 'stacked' || grouping === 'percentStacked';
+    registry.push({
+      type: prepared.type,
+      lang,
+      isStacked,
+      showValue: cfg.showValue ?? true,
+      frenchLabels: cfg.frenchLabels ?? (lang === 'fr' && !isStacked && prepared.type === 'bar'),
+      valueFormat: cfg.valueFormat || '',
+      values: prepared.data?.[0]?.values || [],
+      singleSeries: prepared.data?.length === 1,
+      barColors: prepared.options.varyColors ? prepared.options.chartColors : null,
+      labelColors: Array.isArray(cfg.labelColors) ? cfg.labelColors.map((c) => String(c).replace(/^#/, '')) : null,
+      labelBold: Array.isArray(cfg.labelBold) ? cfg.labelBold : null,
+      fontSizePt: cfg.dataLabelFontSize ?? 9.5,
+      fontFamily: tokens?.typography?.fontFamily || 'Segoe UI',
+      textColor: (tokens?.colors?.textPrimary || '1D1D1F').replace(/^#/, ''),
+      dataLabelPosition: prepared.options.dataLabelPosition || 'outEnd',
+    });
+  }
   return prepared;
 }
 

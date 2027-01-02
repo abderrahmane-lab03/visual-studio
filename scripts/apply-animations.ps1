@@ -133,11 +133,19 @@ try {
     }
 
     # Categorize high-value body objects (skip header < 105 pt and footer > 498 pt, and skip !! Morph objects)
+    # v5.1: First detect explicit progressive reveal groups tagged @click1_*, @click2_*, @click3_*
+    $clickGroups = @{}
     $charts = @()
     $plots = @()
     $tables = @()
     foreach ($sh in $slide.Shapes) {
       if ($sh.Name -and $sh.Name.StartsWith("!!")) { continue }
+      if ($sh.Name -and $sh.Name -match '^@click([1-3])_') {
+        $gNum = [int]$Matches[1]
+        if (-not $clickGroups.ContainsKey($gNum)) { $clickGroups[$gNum] = @() }
+        $clickGroups[$gNum] += $sh
+        continue
+      }
       $top = [double]$sh.Top
       if ($top -lt 105.0 -or $top -gt 498.0) { continue }
       if ($sh.HasChart -eq -1) {
@@ -150,10 +158,26 @@ try {
     }
 
     $slideClicks = 0
-    # Strict click economy on Morph slides: 0 to 2 internal clicks max
+    # Strict click economy on Morph slides: 0 to 3 internal clicks max (2 default for auto-media, up to 3 for explicit @clickN_)
     $maxBeats = if ($isMorphSlide) { 2 } else { 4 }
 
-    if ($charts.Count -gt 0) {
+    if ($clickGroups.Count -gt 0) {
+      # Strategy 0 (v5.1): Explicit grouped progressive reveal (@click1_*, @click2_*, @click3_*)
+      $groupLimit = if ($isMorphSlide) { 3 } else { 4 }
+      foreach ($gKey in ($clickGroups.Keys | Sort-Object)) {
+        if ($slideClicks -ge $groupLimit) { break }
+        $firstInGroup = $true
+        foreach ($gSh in $clickGroups[$gKey]) {
+          $trig = if ($firstInGroup) { $msoAnimTriggerOnPageClick } else { $msoAnimTriggerWithPrevious }
+          $eff = $seq.AddEffect($gSh, $msoAnimEffectFade, 0, $trig)
+          $eff.Timing.TriggerDelayTime = [single]0
+          $eff.Timing.Duration = [single]$EffectSec
+          $firstInGroup = $false
+        }
+        $slideClicks++
+        $totalClicks++
+      }
+    } elseif ($charts.Count -gt 0) {
       # Strategy A: Native PowerPoint charts -> animate bar-by-bar (ByCategory) on click, then table (if any) in 1 click
       foreach ($ch in ($charts | Sort-Object -Property Left)) {
         if ($slideClicks -ge $maxBeats) { break }

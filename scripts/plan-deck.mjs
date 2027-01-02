@@ -39,6 +39,13 @@ const DOMAIN_DIRECTIONS = {
     preferred_visuals: ['clean light-framed CAD/FEA hero', 'load-path SVG', 'asymmetric MoS breakdown'],
     accent_focus: { primary: '#0284C7', secondary: '#0F766E', positive: '#059669', alert: '#DC2626', caution: '#D97706' },
   },
+  'soft-skills': {
+    default_theme: 'industrial-contrast',
+    alt_theme: 'swiss-editorial',
+    visual_direction: 'Warm Alabaster editorial clarity grounded in engineering practice: 3-ring alignment Venn, 2x2 competency audit matrix, Dual-Donut benchmarks (WEF / 70-20-10), native horizontal NACE bar chart, PDCA continuous excellence loop, and @click1_/@click2_ interactive classroom scenario discussions.',
+    preferred_visuals: ['3-ring alignment Venn (300 DPI)', '2x2 competency audit matrix', 'Dual-Donut WEF + 70-20-10', 'horizontal NACE bar chart', 'PDCA/Kaizen loop', 'interactive @click1_ scenario debate'],
+    accent_focus: { primary: '#0369A1', secondary: '#0F766E', positive: '#059669', alert: '#DC2626', caution: '#C2410C' },
+  },
   general: {
     default_theme: 'scientific-monograph',
     alt_theme: 'keynote-light',
@@ -55,6 +62,7 @@ function inferDomain(spec, explicitDomain) {
   if (/pomp|hydraul|débit|hmt|y-12/.test(hay)) return 'pumping';
   if (/cvc|hvac|climat|thermique|chambre/.test(hay)) return 'hvac';
   if (/fuselage|fea|cad|cao|structure|mécanique|moteur|rsce/.test(hay)) return 'mechanical';
+  if (/aptitude|soft\s*skill|intégrit|éthique|leadership|communication|compétence|management|excellence\s+au\s+travail|professionnel/.test(hay)) return 'soft-skills';
   return 'general';
 }
 

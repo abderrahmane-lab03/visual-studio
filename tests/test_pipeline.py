@@ -651,6 +651,77 @@ class VisualStudioPipelineTests(unittest.TestCase):
             st_s = {m["check"]: m["status"] for m in rep_s["matrix"]}
             self.assertEqual(st_s["Zero AI-cliché vertical accent bars"], "WARN")
 
+    def test_v51_concept_visuals_soft_skills_rehearsal_and_fr_decimal_audit(self):
+        """v5.1: generate-concept-visuals.py (venn3/matrix2x2/pdca), soft-skills planner, binôme rehearsal split, FR decimal check, and @clickN_ guard."""
+        from PIL import Image
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_dir = Path(tmp)
+            # 1. Generate all 3 conceptual 300-DPI visuals
+            for vtype in ("venn3", "matrix2x2", "pdca"):
+                out_png = tmp_dir / f"{vtype}.png"
+                subprocess.run(
+                    ["python", str(SCRIPTS / "generate-concept-visuals.py"), "--type", vtype, "--out", str(out_png), "--dpi", "150"],
+                    check=True, capture_output=True, text=True,
+                )
+                self.assertTrue(out_png.exists())
+                with Image.open(out_png) as im:
+                    self.assertGreaterEqual(im.size[0], 700)
+
+            # 2. plan-deck.mjs infers soft-skills domain
+            brief_out = tmp_dir / "soft-brief.json"
+            subprocess.run(
+                [
+                    "node", str(SCRIPTS / "plan-deck.mjs"),
+                    "--project-id", "soft-test",
+                    "--title", "Chapitre 3 : Développer ses aptitudes professionnelles",
+                    "--out", str(brief_out),
+                ],
+                check=True, capture_output=True, text=True,
+            )
+            brief = json.loads(brief_out.read_text(encoding="utf-8"))
+            self.assertEqual(brief["engineering_domain"], "soft-skills")
+
+            # 3. generate-rehearsal.py emits balanced binôme handoff table when presenters[] >= 2
+            spec_p = tmp_dir / "binome.json"
+            out_md = tmp_dir / "rehearsal.md"
+            out_pptx = tmp_dir / "binome.pptx"
+            spec_p.write_text(json.dumps({
+                "meta": {
+                    "title": "Aptitudes professionnelles",
+                    "language": "fr",
+                    "presenters": ["Abderrahmane El Haimar", "Ilyas Eddafir"],
+                    "supervisor": "Pr. Hlimi Mohamed",
+                    "mode": "academic-defense",
+                    "requirePlan": False,
+                },
+                "slides": [
+                    {"id": "s1", "pattern": "01-title", "title": "Aptitudes professionnelles", "notes": "Introduction orale de la présentation en binôme."},
+                    {"id": "s2", "pattern": "04-hero-kpi", "title": "Qualités mesurées", "notes": "Cette diapositive contient volontairement un point anglais pour tester l'audit.", "props": {"kpiValue": "88.3 %", "kpiLabel": "Résolution de problèmes"}},
+                    {"id": "s3", "pattern": "04-hero-kpi", "title": "Prise d'initiative", "notes": "Deuxième indicateur en virgule française pour le test.", "props": {"kpiValue": "73,7 %", "kpiLabel": "Initiative"}},
+                    {"id": "s4", "pattern": "04-hero-kpi", "title": "Conclusion", "notes": "Synthèse finale de la présentation en binôme.", "props": {"kpiValue": "70 %", "kpiLabel": "Expérience terrain"}},
+                ],
+            }, ensure_ascii=False), encoding="utf-8")
+
+            subprocess.run(
+                ["python", str(SCRIPTS / "generate-rehearsal.py"), "--deck", str(spec_p), "--out", str(out_md), "--target-min", "15"],
+                check=True, capture_output=True, text=True,
+            )
+            md_txt = out_md.read_text(encoding="utf-8")
+            self.assertIn("Répartition conseillée du binôme", md_txt)
+            self.assertIn("Abderrahmane El Haimar", md_txt)
+            self.assertIn("Ilyas Eddafir", md_txt)
+
+            # 4. audit-pptx.py warns on English decimal dot '%' inside French deck
+            subprocess.run(["node", str(SCRIPTS / "build-deck.mjs"), str(spec_p), str(out_pptx)], check=True, capture_output=True, text=True)
+            res_a = subprocess.run(["python", str(SCRIPTS / "audit-pptx.py"), str(out_pptx), "--spec", str(spec_p), "--json"], capture_output=True, text=True)
+            rep_a = json.loads(res_a.stdout)
+            st_a = {m["check"]: m["status"] for m in rep_a["matrix"]}
+            self.assertEqual(st_a["French decimal consistency (comma vs dot)"], "WARN")
+
+            # 5. apply-animations.ps1 supports @click1_*..@click3_* & render-preview.ps1 supports -IncludeHiddenInPdf
+            self.assertIn("@click([1-3])_", (SCRIPTS / "apply-animations.ps1").read_text(encoding="utf-8"))
+            self.assertIn("IncludeHiddenInPdf", (SCRIPTS / "render-preview.ps1").read_text(encoding="utf-8"))
+
 
 if __name__ == "__main__":
     unittest.main()

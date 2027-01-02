@@ -1,9 +1,11 @@
 <#
 .SYNOPSIS
-  Visual Studio (v5.0) - Windows PPTX -> PDF -> Per-Slide PNGs + Contact Sheet Renderer
+  Visual Studio (v5.1) - Windows PPTX -> PDF -> Per-Slide PNGs + Hidden Annex PNGs + Contact Sheet Renderer
 .DESCRIPTION
   Uses Microsoft PowerPoint COM automation when installed (100% native Windows fidelity),
   falling back to LibreOffice (soffice) + PyMuPDF if PowerPoint is unavailable.
+  Automatically exports hidden Q&A annex slides (show="0") as slide-NN-annex.png for full QA coverage,
+  and supports -IncludeHiddenInPdf when a complete handout PDF including hidden annexes is desired.
 #>
 param(
   [Parameter(Mandatory = $true)]
@@ -12,7 +14,8 @@ param(
   [Parameter(Mandatory = $true)]
   [string]$OutDir,
 
-  [int]$WidthPx = 1920
+  [int]$WidthPx = 1920,
+  [switch]$IncludeHiddenInPdf
 )
 
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
@@ -25,6 +28,7 @@ $baseName = [System.IO.Path]::GetFileNameWithoutExtension($absPptx)
 $pdfPath = Join-Path $absOut "$baseName.pdf"
 
 $rendererUsed = "none"
+$hiddenExported = 0
 
 # Strategy 1: Microsoft PowerPoint COM automation
 $pptExe = (Get-ItemProperty "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\powerpnt.exe" -ErrorAction SilentlyContinue).'(default)'
@@ -37,14 +41,43 @@ if ($pptExe -and (Test-Path $pptExe)) {
     $ppt = New-Object -ComObject PowerPoint.Application
     # Open read-only, untitled=false, withWindow=false
     $pres = $ppt.Presentations.Open($absPptx, $true, $false, $false)
-    # 32 = ppSaveAsPDF
-    $pres.SaveAs($pdfPath, 32)
+    if ($IncludeHiddenInPdf) {
+      # ppFixedFormatTypePDF=2, ppFixedFormatIntentScreen=1, msoFalse=0, ppPrintHandoutHorizontalFirst=1,
+      # ppPrintOutputSlides=1, msoFalse=0, PrintRange=$null, RangeType=1 (ppPrintAll), SlideShowName="",
+      # IncludeDocProperties=$false, KeepIRMSettings=$true, DocStructureTags=$true, BitmapMissingFonts=$true,
+      # UseISO19005_1=$false — toggle Hidden=0 transiently in read-only memory copy to include hidden slides cleanly
+      $hiddenIndices = @()
+      for ($i = 1; $i -le $pres.Slides.Count; $i++) {
+        if ($pres.Slides.Item($i).SlideShowTransition.Hidden -eq -1) {
+          $hiddenIndices += $i
+          $pres.Slides.Item($i).SlideShowTransition.Hidden = 0
+        }
+      }
+      $pres.SaveAs($pdfPath, 32)
+      foreach ($hi in $hiddenIndices) {
+        $pres.Slides.Item($hi).SlideShowTransition.Hidden = -1
+      }
+    } else {
+      # 32 = ppSaveAsPDF (visible slides only; hidden Q&A annexes stay hidden in presentation PDF)
+      $pres.SaveAs($pdfPath, 32)
+    }
+
+    # v5.1: Always export hidden Q&A annex slides as high-res PNGs so visual QA never misses them
+    $heightPx = [int][math]::Round($WidthPx * 9.0 / 16.0)
+    for ($i = 1; $i -le $pres.Slides.Count; $i++) {
+      $sl = $pres.Slides.Item($i)
+      if ($sl.SlideShowTransition.Hidden -eq -1) {
+        $annexPng = Join-Path $absOut ("slide-{0:D2}-annex.png" -f $i)
+        $sl.Export($annexPng, "PNG", $WidthPx, $heightPx)
+        $hiddenExported++
+      }
+    }
     $rendererUsed = "Microsoft PowerPoint COM"
   }
   finally {
     if ($pres) { $pres.Close(); [System.Runtime.InteropServices.Marshal]::ReleaseComObject($pres) | Out-Null }
     if ($ppt) {
-      # v5.0 safety guard: NEVER quit PowerPoint if the user already had it open
+      # v5.0+ safety guard: NEVER quit PowerPoint if the user already had it open
       if (-not $wasRunning) { $ppt.Quit() }
       [System.Runtime.InteropServices.Marshal]::ReleaseComObject($ppt) | Out-Null
     }
@@ -115,4 +148,5 @@ print(f"Rendered {len(png_paths)} slide PNGs + {contact_path.name}")
 '@ | python - $pdfPath $absOut $WidthPx
 
 Write-Output "Renderer used: $rendererUsed"
+if ($hiddenExported -gt 0) { Write-Output "Hidden Q&A annex PNGs exported: $hiddenExported" }
 Write-Output "PDF: $pdfPath"

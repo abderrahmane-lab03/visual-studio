@@ -354,3 +354,74 @@ test('v5.0 patterns (19-dual-donut, 17-plan timeline, 15-conclusion airy, 18-tha
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });
+
+test('v5.1 features: barColors[], locale-proof French chart commas, and meta.presenters[] / meta.supervisor auto-cover', async () => {
+  const JSZip = (await import('jszip')).default;
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vs-v51-'));
+  try {
+    const customJs = path.join(tmpDir, 'custom-slides.mjs');
+    fs.writeFileSync(
+      customJs,
+      `export function frChartSlide(slide, data, ctx) {
+        ctx.primitives.addNativeChart(
+          slide,
+          {
+            labels: ['Attention au détail', 'Maîtrise technique', 'Éthique du travail', 'Résolution'],
+            values: [65.9, 73.2, 73.2, 88.3],
+            barDir: 'bar',
+            barColors: ['#0F766E', '#57534E', '#059669', '#0369A1'],
+            labelColors: ['#1C1917', '#57534E', '#059669', '#0369A1'],
+            labelBold: [false, true, true, true],
+            valueFormat: '0.0" %"',
+            minVal: 0,
+            maxVal: 100
+          },
+          { x: 0.8, y: 1.7, w: 7.0, h: 4.5 },
+          ctx.tokens,
+          { lang: 'fr' }
+        );
+      }\n`,
+      'utf8'
+    );
+    const specPath = path.join(tmpDir, 'deck-v51.json');
+    const outPath = path.join(tmpDir, 'deck-v51.pptx');
+    fs.writeFileSync(
+      specPath,
+      JSON.stringify({
+        meta: {
+          title: 'Aptitudes professionnelles v5.1',
+          language: 'fr',
+          presenters: ['Abderrahmane El Haimar', 'Ilyas Eddafir'],
+          supervisor: 'Pr. Hlimi Mohamed',
+          module: 'Compétences professionnelles',
+          academicYear: '2026–2027',
+          mode: 'academic-defense',
+          requirePlan: false,
+        },
+        slides: [
+          { id: 's01', pattern: '01-title', title: 'Aptitudes professionnelles', notes: 'Couverture académique avec binôme et encadrant.' },
+          { id: 's02', pattern: 'custom', renderer: 'frChartSlide', title: 'Qualités clés NACE 2025', notes: 'Graphique horizontal NACE 2025 avec virgules françaises garanties.' },
+          { id: 's03', pattern: '18-thank-you', unnumbered: true, title: 'Merci pour votre attention', notes: 'Clôture avec signature automatique du binôme.' },
+        ],
+      }),
+      'utf8'
+    );
+
+    const res = await buildDeck(specPath, outPath);
+    assert.equal(res.frenchChartsPatched, 1);
+    const zip = await JSZip.loadAsync(fs.readFileSync(outPath));
+    const chartPath = Object.keys(zip.files).find((k) => /^ppt\/charts\/chart\d+\.xml$/.test(k));
+    assert.ok(chartPath, 'Expected a native chart XML inside built .pptx');
+    const chartXml = await zip.file(chartPath).async('string');
+    assert.ok(chartXml.includes('<a:t>88,3 %</a:t>'), 'Expected locale-proof French comma 88,3 % in chart1.xml');
+    assert.ok(chartXml.includes('<a:t>73,2 %</a:t>'), 'Expected locale-proof French comma 73,2 % in chart1.xml');
+    assert.ok(!chartXml.includes('88.3 %'), 'English dot percentage must not appear in French chart labels');
+    const s1Xml = await zip.file('ppt/slides/slide1.xml').async('string');
+    assert.ok(s1Xml.includes('Pr. Hlimi Mohamed'), 'Expected auto-populated supervisor on Slide 1');
+    assert.ok(s1Xml.includes('Ilyas Eddafir'), 'Expected auto-populated co-presenter on Slide 1');
+    const s3Xml = await zip.file('ppt/slides/slide3.xml').async('string');
+    assert.ok(s3Xml.includes('Abderrahmane El Haimar &amp; Ilyas Eddafir'), 'Expected joined binôme signature on Slide 18-thank-you');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});

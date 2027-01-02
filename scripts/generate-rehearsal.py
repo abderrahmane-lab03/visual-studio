@@ -185,6 +185,77 @@ def _spoken_word_count(raw_notes: str) -> int:
     return len(" ".join(spoken_lines).split())
 
 
+def _resolve_presenters(meta: dict) -> list:
+    """Extract list of presenter names from meta.presenters[] or split meta.author ('A & B' / 'A, B')."""
+    pres = meta.get("presenters")
+    if isinstance(pres, list):
+        cleaned = [str(x).strip() for x in pres if str(x).strip()]
+        if cleaned:
+            return cleaned
+    author = str(meta.get("author") or "").strip()
+    if author:
+        parts = [p.strip() for p in re.split(r"\s*(?:&|\bet\b|,|;|\n)\s*", author) if p.strip()]
+        if parts:
+            return parts
+    return []
+
+
+def _build_team_split_lines(slides: list, visible_indices: list, vis_weights: dict, talk_budget_sec: float, total_w: float, presenters: list) -> list:
+    """Build a balanced presenter-turn handoff table when >= 2 presenters share the deck (v5.1)."""
+    if len(presenters) < 2 or len(visible_indices) < 4:
+        return []
+    n_p = len(presenters)
+    # Partition visible slides cleanly into contiguous blocks (alternating per 2-3 slides / logical axes)
+    blocks = []
+    # Prefer natural 2-slide chunks after Cover+Plan when count permits, else balanced contiguous slices
+    cur_start = 0
+    vis_n = len(visible_indices)
+    chunk_size = max(2, round(vis_n / max(n_p * 2, n_p)))
+    if vis_n >= n_p * 4:
+        # Alternating rhythm (e.g., 1-4, 5-6, 7-8, 9-12) keeps audience attention high
+        boundaries = [0]
+        # First block covers Cover + Plan + first 2 content slides if >= 8 visible slides
+        if vis_n >= 8 and n_p == 2:
+            boundaries = [0, 4, 6, 8, vis_n]
+        else:
+            step = max(2, vis_n // (n_p * 2))
+            pos = step
+            while pos < vis_n - 1:
+                boundaries.append(pos)
+                pos += step
+            boundaries.append(vis_n)
+    else:
+        boundaries = [round(k * vis_n / n_p) for k in range(n_p + 1)]
+
+    for b_idx in range(len(boundaries) - 1):
+        a, b = boundaries[b_idx], boundaries[b_idx + 1]
+        if a >= b:
+            continue
+        sl_slice = visible_indices[a:b]
+        who = presenters[b_idx % n_p]
+        sec = sum(talk_budget_sec * (vis_weights.get(si, 30) / total_w) for si in sl_slice)
+        mm = int(round(sec / 60.0))
+        sec_str = f"~{max(1, mm)} min"
+        first_num = a + 1
+        last_num = b
+        lbl = f"Slide {first_num:02d}" if first_num == last_num else f"Slides {first_num:02d}–{last_num:02d}"
+        first_title = (slides[sl_slice[0]].get("title") or "").strip()
+        last_title = (slides[sl_slice[-1]].get("title") or "").strip()
+        scope = first_title if first_num == last_num else f"{first_title} → {last_title}"
+        blocks.append((scope.replace("|", "\\|"), lbl, who.replace("|", "\\|"), sec_str))
+
+    out = [
+        "## 👥 Répartition conseillée du binôme / de l'équipe",
+        "",
+        "| Séquence | Slides | Présentateur conseillé | Temps estimé |",
+        "|---|---|---|---|",
+    ]
+    for scope, lbl, who, sec_str in blocks:
+        out.append(f"| {scope} | {lbl} | **{who}** | {sec_str} |")
+    out.append("")
+    return out
+
+
 def generate_rehearsal(deck_path: Path, out_path: Path, prov_path: Path = None, target_min: float = 15.0, wpm: int = 125):
     deck = json.loads(deck_path.read_text(encoding="utf-8"))
     prov = json.loads(prov_path.read_text(encoding="utf-8")) if prov_path and prov_path.exists() else {"entries": []}
@@ -267,6 +338,12 @@ def generate_rehearsal(deck_path: Path, out_path: Path, prov_path: Path = None, 
                 mng = str(kn.get("meaning") or kn.get("role") or kn.get("note") or "").replace("|", "\\|")
                 lines.append(f"| **{lbl}** | `{val}` | {mng} |")
         lines.append("")
+
+    # Optional balanced team / binôme handoff table when >= 2 presenters are declared (v5.1)
+    presenters = _resolve_presenters(deck.get("meta", {}))
+    team_lines = _build_team_split_lines(slides, visible_indices, vis_weights, talk_budget_sec, total_w, presenters)
+    if team_lines:
+        lines.extend(team_lines)
 
     lines.extend(["---", ""])
 

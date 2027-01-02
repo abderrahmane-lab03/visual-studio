@@ -1,10 +1,11 @@
 import { addChrome, addCard, addPill, resolveTone, padNum } from './_shared.mjs';
 
 /**
- * Pattern 17: Mandatory Slide 2 — Plan / Presentation Agenda (v5.0)
+ * Pattern 17: Mandatory Slide 2 — Plan / Presentation Agenda (v5.1)
  * Supports two clean Apple Keynote layouts:
- *   - 'timeline' (default for 3-4 axes): horizontal connected roadmap (01 › 02 › 03 › 04)
- *     with circular numbered badges, horizontal connector rail, crisp cards & optional framingNote.
+ *   - 'timeline' (default for 3-4 axes): pure horizontal connected roadmap (01 › 02 › 03 › 04)
+ *     with circular numbered badges, horizontal connector rail & crisp cards.
+ *     Omit `framingNote` by default for maximum Apple Keynote breathing room (opt-in only).
  *   - 'grid' (auto for 1-2 or 5-6 axes, or explicit props.layout === 'grid'): 2- or 3-column Keynote grid.
  */
 export function render(slide, data, ctx) {

@@ -319,8 +319,9 @@ def check_ooxml_zero_repair(pptx_path: Path):
             if alt_boxes:
                 alt_boxes_by_slide[idx] = alt_boxes
 
-        # 7. Native chart showLegendKey check (must be disabled: val="0")
+        # 7. Native chart showLegendKey check (must be disabled: val="0") + v5.1 chart decimal style inspection
         chart_xmls = sorted(f for f in names_set if re.fullmatch(r"ppt/charts/chart\d+\.xml", f))
+        chart_en_dot_pct = []
         for ch_path in chart_xmls:
             chart_files_checked += 1
             ch_root = etree.fromstring(z.read(ch_path))
@@ -329,6 +330,17 @@ def check_ooxml_zero_repair(pptx_path: Path):
                 if val in ("1", "true"):
                     chart_legend_key_enabled.append(Path(ch_path).name)
                     break
+            # Inspect explicit rich-text labels or un-overridden English format codes on decimal percentage charts
+            rich_lbls = [t.text for t in ch_root.xpath(".//c:dLbls/c:dLbl//a:t", namespaces=ns) if t.text]
+            if rich_lbls:
+                if any(re.search(r"\b\d+\.\d+\s*%", t) for t in rich_lbls):
+                    chart_en_dot_pct.append(Path(ch_path).name)
+            else:
+                nf_els = ch_root.xpath(".//c:dLbls/c:numFmt", namespaces=ns)
+                vals = [v.text for v in ch_root.xpath(".//c:val//c:v", namespaces=ns) if v.text]
+                has_dec = any("." in v and not v.endswith(".0") for v in vals)
+                if has_dec and any("0.0" in (nf.get("formatCode") or "") and "%" in (nf.get("formatCode") or "") for nf in nf_els):
+                    chart_en_dot_pct.append(Path(ch_path).name)
 
     return {
         "dup_cnvpr": dup_cnvpr,
@@ -344,6 +356,7 @@ def check_ooxml_zero_repair(pptx_path: Path):
         "chart_legend_key_enabled": chart_legend_key_enabled,
         "chart_files_checked": chart_files_checked,
         "vertical_bar_chart_slides": vertical_bar_chart_slides,
+        "chart_en_dot_pct": chart_en_dot_pct,
     }
 
 
@@ -525,13 +538,16 @@ def audit_pptx(pptx_path: Path, spec_path: Path = None, provenance_path: Path = 
     raw_footer_filename_errs = []
     kicker_section_nums = []
     ai_vertical_bar_slides = []
+    fr_decimal_dot_hits = []
     body_area_total = 12.033 * 5.32  # usable body zone in sq inches
 
     spec_plan_axes = None
     spec_slides_ref = []
+    deck_lang = "auto"
     if spec_path and spec_path.exists():
         _sp_meta = json.loads(spec_path.read_text(encoding="utf-8"))
         spec_slides_ref = _sp_meta.get("slides", [])
+        deck_lang = (_sp_meta.get("meta", {}).get("language") or "auto").lower()
         if len(spec_slides_ref) >= 2 and spec_slides_ref[1].get("pattern") == "17-plan":
             spec_plan_axes = len(spec_slides_ref[1].get("props", {}).get("sections", []))
 
@@ -581,10 +597,20 @@ def audit_pptx(pptx_path: Path, spec_path: Path = None, provenance_path: Path = 
                     pass
 
             # Accumulate clipped body-zone occupancy (skip full-slide background rects covering >=78% of canvas)
-            if (w * h) < (w_in * h_in * 0.78):
-                bx1, by1, bx2, by2 = max(x1, 0.4), max(y1, 1.35), min(x2, w_in - 0.4), min(y2, 6.95)
+            # v5.1: For PptxGenJS tables, use sum of row heights when larger than frame ext height
+            eff_h = h
+            if sh.has_table:
+                try:
+                    row_h_sum = sum(emu_to_in(row.height) for row in sh.table.rows)
+                    if row_h_sum > eff_h:
+                        eff_h = row_h_sum
+                except Exception:
+                    pass
+            eff_y2 = y1 + eff_h
+            if (w * eff_h) < (w_in * h_in * 0.78):
+                bx1, by1, bx2, by2 = max(x1, 0.4), max(y1, 1.35), min(x2, w_in - 0.4), min(eff_y2, 6.95)
                 if bx2 > bx1 and by2 > by1:
-                    if sh.shape_type in (13, 3) or sh.has_table or (w >= 1.4 and h >= 0.6):
+                    if sh.shape_type in (13, 3) or sh.has_table or (w >= 1.4 and eff_h >= 0.6):
                         body_shape_area += (bx2 - bx1) * (by2 - by1)
 
             if sh.shape_type == 3:  # CHART
@@ -679,6 +705,9 @@ def audit_pptx(pptx_path: Path, spec_path: Path = None, provenance_path: Path = 
                     overlap_errs += 1
 
         joined = "\n".join(slide_all_text)
+        # v5.1: Detect mixed English decimal dots on French slides (e.g. '88.3 %' alongside '73,2 %')
+        if re.search(r"\b\d+\.\d+\s*%", joined):
+            fr_decimal_dot_hits.append(f"S{s_idx}")
         for pat in FORBIDDEN_PLACEHOLDERS:
             if re.search(pat, joined):
                 errors.append(f"Slide {s_idx}: forbidden placeholder/meta-tag matching /{pat}/")
@@ -826,6 +855,22 @@ def audit_pptx(pptx_path: Path, spec_path: Path = None, provenance_path: Path = 
         record("Zero AI-cliché vertical accent bars", "WARN", f"{len(ai_vertical_bar_slides)} bar(s): {', '.join(sorted(set(ai_vertical_bar_slides))[:4])}")
     else:
         record("Zero AI-cliché vertical accent bars", "PASS", "0 thick colored vertical left-accent stripes")
+
+    # v5.1: French decimal consistency check (warn if English decimal dots like '88.3 %' appear in French slides or charts)
+    is_fr_deck = deck_lang == "fr" or (deck_lang == "auto" and any(
+        any(tok in (s.get("title") or "").lower() for tok in ("présentation", "conclusion", "compétence", "résultat", "énerg", "dimensionnement", "méthodologie"))
+        for s in spec_slides_ref
+    ))
+    if is_fr_deck:
+        dot_issues = list(fr_decimal_dot_hits) + [f"chart:{c}" for c in zr.get("chart_en_dot_pct", [])]
+        if dot_issues:
+            warnings.append(f"French decimal inconsistency (English dot '%' found): {', '.join(dot_issues)} — use French comma (e.g. '88,3 %')")
+            record("French decimal consistency (comma vs dot)", "WARN", ", ".join(dot_issues))
+        else:
+            record("French decimal consistency (comma vs dot)", "PASS", "0 English decimal '%' inconsistencies")
+    else:
+        record("French decimal consistency (comma vs dot)", "NOT TESTED", f"Deck language={deck_lang}")
+
     record("Explanatory prose density (~25-45w target)", "PASS", f"{len(prose_warnings)} advisory warning(s)")
 
     # Identify unnumbered slides (hidden annexes + '18-thank-you' / unnumbered: true)

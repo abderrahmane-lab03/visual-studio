@@ -86,8 +86,10 @@ export function render(slide, data, ctx) {
     });
   }
 
-  // Subtle bottom presenter / institution signature strip
-  const sigParts = [p.author || meta?.author, p.institution || meta?.institution, p.contact].filter(Boolean);
+  // Subtle bottom presenter / institution signature strip (v5.1 supports meta.presenters[] cleanly)
+  const resolvedAuthor = p.author
+    || (Array.isArray(meta?.presenters) && meta.presenters.length > 0 ? meta.presenters.join(' & ') : meta?.author);
+  const sigParts = [resolvedAuthor, p.institution || meta?.institution, p.contact].filter(Boolean);
   if (sigParts.length > 0) {
     slide.addShape('line', {
       x: 4.16,

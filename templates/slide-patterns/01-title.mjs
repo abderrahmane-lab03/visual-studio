@@ -149,8 +149,27 @@ export function render(slide, data, ctx) {
     addImageSlot(slide, p.imageSlot, { x: 8.25, y: 1.65, w: 4.43, h: 4.35 }, tokens);
   }
 
-  // Bottom metadata strip (PRÉSENTÉ PAR | ENCADRÉ PAR | ANNÉE UNIVERSITAIRE)
-  const metaItems = p.metaItems || [];
+  // Bottom metadata strip (PRÉSENTÉ PAR | ENCADRÉ PAR | MODULE | ANNÉE UNIVERSITAIRE)
+  // v5.1: Auto-populates cleanly from meta.presenters[] / meta.supervisor / meta.module / meta.academicYear when props.metaItems is omitted
+  let metaItems = Array.isArray(p.metaItems) ? [...p.metaItems] : [];
+  if (metaItems.length === 0 && isAcademic) {
+    const presenters = Array.isArray(ctx.meta?.presenters) && ctx.meta.presenters.length > 0
+      ? ctx.meta.presenters
+      : (ctx.meta?.author ? [ctx.meta.author] : []);
+    if (presenters.length > 0) {
+      metaItems.push({ label: 'PRÉSENTÉ PAR', value: presenters.join('\n') });
+    }
+    if (ctx.meta?.supervisor) {
+      metaItems.push({ label: 'ENCADRÉ PAR', value: ctx.meta.supervisor });
+    }
+    if (ctx.meta?.module) {
+      metaItems.push({ label: 'MODULE', value: ctx.meta.module });
+    }
+    if (ctx.meta?.academicYear) {
+      metaItems.push({ label: 'ANNÉE UNIVERSITAIRE', value: ctx.meta.academicYear });
+    }
+  }
+
   slide.addShape('line', {
     x: grid.marginX,
     y: 6.32,
@@ -165,7 +184,7 @@ export function render(slide, data, ctx) {
       const mx = grid.marginX + i * colW;
       slide.addText(m.label || '', {
         x: mx,
-        y: 6.46,
+        y: 6.44,
         w: colW - 0.15,
         h: 0.22,
         fontFace: typography.fontFamily,
@@ -176,13 +195,14 @@ export function render(slide, data, ctx) {
       });
       slide.addText(m.value || '', {
         x: mx,
-        y: 6.7,
+        y: 6.68,
         w: colW - 0.15,
-        h: 0.32,
+        h: 0.56,
         fontFace: typography.fontFamily,
         fontSize: 11,
         bold: true,
         color: colors.textPrimary,
+        valign: 'top',
         margin: 0,
       });
     });
